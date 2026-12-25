@@ -82,3 +82,10 @@ docs/              notas e notas de versão (docs/versoes/X.Y.Z.md vira o texto 
 - `Sistema/Bandeja.cs`: janela própria da classe `Shell_TrayWnd` numa linha própria, sempre HWND_TOPMOST e com o retângulo da barra do Explorer (Shell_NotifyIcon acha a primeira `Shell_TrayWnd` por z-order). Todo WM_COPYDATA é repassado à barra do Explorer (SendMessageTimeout) e a resposta dele volta ao app; dwData=1 (NOTIFYICONDATA 32 bits, depois de assinatura+comando) é lido para a lista. WM_COMMAND e >= WM_USER: PostMessage ao Explorer. Ao ligar, broadcast de TaskbarCreated (Janela ignora por 5 s).
 - `Nativo.BarraDoExplorer()`: a `Shell_TrayWnd` do explorer.exe (Barra.cs usa; o Guardião também).
 - Clique: v4 → WM_xBUTTONDOWN/UP + NIN_SELECT ou WM_CONTEXTMENU, wParam = x|y<<16, lParam = msg|id<<16; antigos: wParam = id, lParam = msg. AllowSetForegroundWindow(pid do app).
+
+## Jogos (0.26)
+
+- `Sistema/Jogos.cs`: cliente do app de jogos (Covil) por canal local do Windows. Contrato: `docs/PONTE-ILHOTA.md` em `Gabriel-Surdin/covil-versoes`. Descoberta por `HKCU\Software\Surdin\Jogos`; sem ela, `jgTem` é falso e nada de jogos aparece.
+- Só liga sozinho se o Covil já estiver aberto (confere a cada 5 s com `WaitNamedPipe`, sem custo). Só abre o Covil (`--fundo`) quando a pessoa entra na aba ou pede algo.
+- Página: funções `jg*` em `app.js`. O resumo refaz a tela só quando algo muda; `jogosBaixando` chega a cada segundo, sem capas, e mexe só nos números. Nome de jogo nunca vai para o log.
+- `tests/jogos.cjs` + `tests/jogos.ps1`: abre a Ilhota de verdade ao lado do Covil publicado. Roda no ramo `trabalho`.

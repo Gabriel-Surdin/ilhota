@@ -34,6 +34,7 @@ sealed class Gerente : ApplicationContext
         Sistema.Copiados.Mudou = () => Todas("window.ilhota && ilhota.copiados && ilhota.copiados(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
         Sistema.Copiados.Iniciar();
         Sistema.PonteExterna.Ligar();
+        Sistema.Jogos.Comecar(Todas, () => telaCheia);
         relogio.Tick += (s, e) => Tique();
         relogio.Start();
         ponteiro.Tick += (s, e) => Ponteiro();
@@ -524,6 +525,7 @@ sealed class Gerente : ApplicationContext
 
     public void JanelaPronta(Janela j) { InicializarBandeja(); janelasAntes.Remove(j); AtualizarJanelas(); MandarIndice(j); MandarAvisos(j);
         j.JsDeFora("window.ilhota && ilhota.interacoes(" + JsonSerializer.Serialize(Sistema.Interacoes.Estado()) + ")");
+        j.JsDeFora(Sistema.Jogos.Estado());
         j.JsDeFora("window.ilhota && ilhota.assistenteRepor(" + JsonSerializer.Serialize(eventosAssistente) + ")");
         MandarBandeja(j); PedirMidia(); cobertosAntes.Clear(); cobertosAntes.Add("?"); }
 

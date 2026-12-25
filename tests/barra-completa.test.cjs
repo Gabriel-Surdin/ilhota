@@ -35,7 +35,7 @@ function ambiente({ casa = 'topo', altura = 1080, aba = 'inicio', dpi = 1 } = {}
     formato: ()=>'barra', baseLugar: () => b, alturaPilula:()=>44,
     autoEscondida:false, buscando:false, popAberto:false, bandejando:false, notificando:false, avisando:false, lembrando:false, aberta:false,
     animTimer:null, animando:false, confirmando:null, seletorAberto:false, tempoAberto:false, mostrandoCompleta:false,
-    miniAberta:false, aplicarLugar(){}, $:()=>({hidden:true}), soltarOlhos(){}, esconderPop(){}, fecharMenu(){},
+    miniAberta:false, aplicarLugar(){}, $:()=>({hidden:true}), soltarOlhos(){}, jgCor(){}, esconderPop(){}, fecharMenu(){},
     setTimeout: f => { const id=++timerId; timers.set(id,f); return id; }, clearTimeout: id => timers.delete(id),
     getComputedStyle:()=>({clipPath:"none"}), marcarAnimando(){}, completaNoClique(){}, cenaTeste:"",pintarCena(){}, desenharAbas(){}, desenharConteudo(){}, pedirDados(){}, marcarConversaAtualVista(){}, astAtualizarFixa(){},
     medirEnviar(){ ctx.enviar({tipo:'forma', partes:[{x:0,y:ir.top,w:1920,h:44,r:0}, {x:900,y:100,w:60,h:40,r:14}]}); },

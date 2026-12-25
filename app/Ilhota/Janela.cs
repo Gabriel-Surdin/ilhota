@@ -181,6 +181,7 @@ sealed class Janela : Form
         switch (t.GetString())
         {
             case "forma": Forma(m); break;
+            case "jogos": { var pedido = m.Clone(); _ = Task.Run(() => Sistema.Jogos.Pedir(pedido, JsDeFora)); break; }
             case "blurBarra": AtualizarBlurBarra(m); break;
             case "blurPainel": AtualizarBlurPainel(m); break;
             case "contraste": MedirFundo(m); break;

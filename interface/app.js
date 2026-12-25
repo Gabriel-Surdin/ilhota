@@ -50,7 +50,7 @@
     ['musica', 'musica', 'Música'], ['whatsapp', 'msg', 'Conversas'], ['prateleira', 'prateleira', 'Prateleira'], ['claude', 'claude', 'Assistente'],
     ['personalizar', 'engrenagem', 'Ajustes'], ['energia', 'power', 'Energia']
   ];
-  var CHEGA = { jogos: '0.4', claude: 'parte 2' };
+  var CHEGA = { claude: 'parte 2' };
   // Ajustes > Abas: o que aparece (Início e Ajustes sempre aparecem)
   var SUBS = {
     musica: [['spotify', 'spotify', 'Spotify'], ['ytmusic', 'yt', 'YouTube Music']],
@@ -70,6 +70,7 @@
   function subLigada(id) { return (config.subOff || []).indexOf(id) < 0; }
   function abaLigada(id) {
     if (FIXAS.indexOf(id) >= 0) return true;
+    if (id === 'jogos' && !jgTem) return false; // sem o app de jogos instalado, nada de jogos aparece
     if ((config.abasOff || []).indexOf(id) >= 0) return false;
     var sb = SUBS[id];
     return !sb || sb.some(function (x) { return subLigada(x[0]); });
@@ -271,12 +272,12 @@
 
   // ---------- 0.14: modelos da ilha fechada (Compacta e Completa), cada um com as suas peças e tamanhos.
   // Os olhinhos não são peça: sempre ficam (é por eles que a ilha abre), sempre na frente.
-  var PECAS = [['hora', 'relogio', 'Hora'], ['apps', 'app', 'Apps fixados e abertos'], ['midia', 'musica', 'Música tocando'], ['solta', 'pip', 'Janela solta'],
+  var PECAS = [['hora', 'relogio', 'Hora'], ['apps', 'app', 'Apps fixados e abertos'], ['midia', 'musica', 'Música tocando'], ['jogo', 'jogos', 'Jogo aberto ou baixando'], ['solta', 'pip', 'Janela solta'],
     ['bandeja', 'bandeja', 'Apps em segundo plano'], ['sino', 'sino', 'Sino'], ['data', 'agenda', 'Data'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
     .concat(ATALHOS_SUB.map(function (a) { return [a.id, a.icone, 'Atalho: ' + a.nome]; }));
   var MEDIDAS = { alt: [32, 60, 'px'], ico: [20, 40, 'px'], max: [1, 20, ''], raio: [0, 100, '%'], fundo: [0, 100, '%'], blur: [0, 100, '%'], conteudo: [0, 100, '%'] };
   function modeloPadrao(n) {
-    var liga = n === 'compacta' ? ['hora', 'midia', 'data'] : PECAS.filter(function (p) { return !atalhoSub(p[0]); }).map(function (p) { return p[0]; });
+    var liga = n === 'compacta' ? ['hora', 'midia', 'jogo', 'data'] : PECAS.filter(function (p) { return !atalhoSub(p[0]); }).map(function (p) { return p[0]; });
     return { pecas: PECAS.map(function (p) { return { id: p[0], on: liga.indexOf(p[0]) >= 0 }; }), alt: 44, ico: 32, max: n === 'compacta' ? 6 : 12, raio: 100, fundo: 100, conteudo: 100, corConteudo: 'auto', blur: 0 };
   }
   // garante config.modelos completo (e converte os ajustes antigos: "compacta" e "translúcida")
@@ -296,7 +297,7 @@
       Object.keys(MEDIDAS).forEach(function (k) { if (typeof m[k] !== 'number') m[k] = d[k]; });
       if (['auto', 'branco', 'preto'].indexOf(m.corConteudo) < 0) m.corConteudo = 'auto'; // 'destaque' (0.14.3) virou automática
       if (!Array.isArray(m.pecas)) m.pecas = d.pecas;
-      PECAS.forEach(function (p) { if (!m.pecas.some(function (x) { return x.id === p[0]; })) m.pecas.push({ id: p[0], on: !atalhoSub(p[0]) }); }); // peça nova numa versão futura
+      PECAS.forEach(function (p) { if (!m.pecas.some(function (x) { return x.id === p[0]; })) m.pecas.splice(p[0] === 'jogo' ? m.pecas.findIndex(function (x) { return x.id === 'midia'; }) + 1 || m.pecas.length : m.pecas.length, 0, { id: p[0], on: !atalhoSub(p[0]) }); }); // peça nova numa versão futura
       m.pecas = m.pecas.filter(function (x) { return PECAS.some(function (p) { return p[0] === x.id; }); });
     });
     // 0.14.6: o "Branco" que veio como padrão na 0.14.3 vira Automática uma vez (quem escolher Branco depois, fica)
@@ -722,7 +723,7 @@
     if (notificando) { fecharNotifs(); return; }
     if (calendariando) { fecharCalendario(); return; }
     if (!aberta) return;
-    aberta = false; confirmando = null; seletorAberto = false; tempoAberto = false; soltarOlhos(); ilha.classList.remove('mostrar-parada', 'olhos-na-ilha');
+    aberta = false; jgCor(); confirmando = null; seletorAberto = false; tempoAberto = false; soltarOlhos(); ilha.classList.remove('mostrar-parada', 'olhos-na-ilha');
     if (cenaTeste) { pararDia(); cenaTeste = ''; pintarCena(); }
     if (mostrandoCompleta && !seguraCompleta && (!ilha.classList.contains('sob-mouse') || config.mouseCompleta === false)) { mostrandoCompleta = false; aplicarPecas(); ilha.style.setProperty('--larg-pilula', larguraPilula()); }
     clearTimeout(animTimer); animando = false;
@@ -1266,6 +1267,7 @@
     if (a === 'inicio') { conteudo.innerHTML = telaInicio(); ligarDeslizantes(); atualizarRolo(document.getElementById('rolo-inicio')); }
     else if (a === 'personalizar') { conteudo.innerHTML = telaPersonalizar(); if (seletorAberto) ligarSeletor(); ligarDeslizantes(); atualizarPrevia(); astLigarAjustes(); }
     else if (a === 'energia') conteudo.innerHTML = telaEnergia();
+    else if (a === 'jogos') conteudo.innerHTML = telaJogos();
     else if (a === 'controles') { conteudo.innerHTML = telaControles(); ligarDeslizantes(); }
     else if (a === 'pc') conteudo.innerHTML = telaPc();
     else if (a === 'musica') { conteudo.innerHTML = telaMusica(); ligarDeslizantes(); }
@@ -1279,6 +1281,7 @@
     }
     atualizarHora();
     areaSite();
+    jgCor();
   }
 
   // ---------- Início: calendário + o que está tocando
@@ -2187,7 +2190,7 @@
   }
   // Peças (0.17.1): um lugar só para ligar, ordenar e, na Barra completa, escolher o lado de cada uma
   function telaPecas() {
-    var barra = formatoEscolhido() === 'barra', todas = modeloValendo().pecas.map(function (x, i) { return { id: x.id, on: x.on, i: i }; });
+    var barra = formatoEscolhido() === 'barra', todas = modeloValendo().pecas.map(function (x, i) { return { id: x.id, on: x.on, i: i }; }).filter(function (x) { return x.id !== 'jogo' || jgTem; });
     function lado(id) { return barra ? segsHtml('data-zona-peca="' + id + '" data-zona', [['e', 'Esquerda'], ['m', 'Meio'], ['d', 'Direita']], zonaDe(id)) : ''; }
     function linha(x) {
       var p = PECAS.filter(function (q) { return q[0] === x.id; })[0];
@@ -2232,7 +2235,7 @@
     return ['inicio'].concat(ids, ['personalizar']);
   }
   function telaAberta() {
-    var linhas = abasOrdenadas().filter(function (id) { return FIXAS.indexOf(id) < 0; }).map(function (id, i) {
+    var linhas = abasOrdenadas().filter(function (id) { return FIXAS.indexOf(id) < 0 && (id !== 'jogos' || jgTem); }).map(function (id, i) {
       var a = ABAS.filter(function (x) { return x[0] === id; })[0], on = (config.abasOff || []).indexOf(id) < 0;
       var h = '<div class="ordem-linha" data-i="' + i + '" data-aba-id="' + id + '"><span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span><div class="ordem-corpo">' +
         linhaChave(svg(a[1], 18) + '<b>' + a[2] + '</b>', 'aba', id, on);
@@ -2785,6 +2788,7 @@
   function pedirDados() {
     clearTimeout(pedidoTimer);
     if (!aberta) return;
+    if (config.aba === 'jogos') jgEntrar();
     if (config.aba === 'controles') { if (!arrastando) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 3000); }
     else if (config.aba === 'pc') { enviar({ tipo: 'pcOrdem', ordem: config.pcOrdem || 0 }); pedidoTimer = setTimeout(pedirDados, 2000); }
     else if (config.aba === 'inicio') { pedirTempo(); pedirAgenda(); if (!arrastando && pecaInicio('rapidos')) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 5000); }
@@ -3568,6 +3572,9 @@
     var apps = indiceApps.map(function (a) { return { a: a, p: pontos(a.nome, b) + (usos[a.id] || 0) * (b ? 3 : 10) }; })
       .filter(function (x) { return b ? x.p > (usos[x.a.id] || 0) * 3 : true; }).sort(function (x, y) { return y.p - x.p; }).slice(0, b ? 6 : 8);
     apps.forEach(function (x) { r.push({ grupo: b || !Object.keys(usos).length ? 'APPS' : 'MAIS USADOS', tipo: 'app', id: x.a.id, nome: x.a.nome, sub: 'App', icone: x.a.icone }); });
+    // Jogos: em cima só quando o nome combina mais que o dos apps, para o Enter não abrir o jogo errado
+    var js = jgProcurar(b).map(function (x) { return { p: x.p, r: { grupo: 'JOGOS', tipo: 'jogo', id: x.j.id, nome: x.j.nome, sub: x.j.instalado ? 'Jogar' : 'Não instalado', instalado: x.j.instalado, icone: jgUrl(x.j.capa) === 'none' ? '' : x.j.capa, ic: 'jogos' } }; });
+    if (js.length) r.splice.apply(r, [!apps.length || js[0].p > pontos(apps[0].a.nome, b) && js[0].r.instalado ? r.length - apps.length : r.length, 0].concat(js.map(function (x) { return x.r; })));
     if (b) {
       janelasAbertas.filter(function (j) { return pontos(j.titulo, b) || pontos(j.app, b); }).slice(0, 3)
         .forEach(function (j) { r.push({ grupo: 'JANELAS ABERTAS', tipo: 'janela', id: j.id, nome: j.titulo, sub: j.app, icone: j.icone }); });
@@ -3638,6 +3645,7 @@
     if (!x) return;
     var usos = config.usos || (config.usos = {});
     if (x.tipo === 'app') { enviar({ tipo: 'abrirApp', id: x.id }); usos[x.id] = (usos[x.id] || 0) + 1; salvar(); }
+    else if (x.tipo === 'jogo') { if (x.instalado) jgAbrir('jogar', x.id); else jgPedir('abrir', { tela: 'jogo', jogo: x.id }); }
     else if (x.tipo === 'janela') enviar({ tipo: 'janela', acao: 'alternar', id: x.id });
     else if (x.tipo === 'arquivo') enviar({ tipo: 'abrirArquivo', caminho: x.caminho });
     else if (x.tipo === 'comando') enviar({ tipo: 'comando', nome: x.id });
@@ -3646,7 +3654,7 @@
     fecharBusca();
   }
   $('#busca-recolher').addEventListener('click', function () { fecharBusca(); });
-  q.addEventListener('input', function () { sel = 0; desenharBusca(); });
+  q.addEventListener('input', function () { sel = 0; desenharBusca(); if (jg && q.value.trim().length > 1) jgPedir('buscar', { q: q.value.trim() }); });
   q.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(resultados.length - 1, sel + 1); desenharBusca(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); desenharBusca(); }
@@ -3907,6 +3915,121 @@
       clearTimeout(olharLonge); olharLonge = setTimeout(function () { o.classList.remove('voltando'); }, 450);
     });
   }
+
+  // ---------- Jogos: a aba, a peça da pílula e a pesquisa. Os dados vêm do Covil pela ponte (docs/PONTE-ILHOTA.md dele)
+  // jgTem: o Covil está instalado (sem ele, nada de jogos aparece). jg: o último resumo; nulo com ele fechado
+  var jgTem = false, jgNome = 'Covil', jg = null, jgFoco = '', jgAbrindo = '', jgAbrindoTimer = null, jgErro = '', jgCerteza = false, jgArtes = {}, jgPediuArte = {}, jgAchados = { q: '', l: [] };
+  function jgEntrar() { if (jgTem && !jg) { jgErro = ''; jgPedir('entrar'); } }
+  function jgSoltar() { clearTimeout(jgAbrindoTimer); if (!jgAbrindo) return; jgAbrindo = ''; var d = $('#jg-destaque'); if (d && jg) d.innerHTML = jgDestaque(); }
+  function jgUrl(s) { return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s || '') ? 'url(' + s + ')' : 'none'; } // só imagem pronta, nada de endereço
+  function jgPedir(tipo, x) { enviar(Object.assign({ tipo: 'jogos', pedido: tipo }, x || {})); }
+  function jgFundo(j) { // a arte larga vem à parte, uma vez; enquanto não chega, a capa
+    if (!j) return 'none'; var a = jgArtes[j.id]; if (!a && !jgPediuArte[j.id]) { jgPediuArte[j.id] = 1; jgPedir('arte', { jogo: j.id }); }
+    return jgUrl(a || j.capa);
+  }
+  function jgQuando(iso) { // "jogou hoje", "jogou ontem", "jogou em 18/12"
+    if (!iso) return ''; var d = new Date(iso), h = new Date(); d.setHours(0, 0, 0, 0); h.setHours(0, 0, 0, 0); var n = Math.round((h - d) / 864e5);
+    return n <= 0 ? 'jogou hoje' : n === 1 ? 'jogou ontem' : 'jogou em ' + dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + (d.getFullYear() !== h.getFullYear() ? '/' + d.getFullYear() : '');
+  }
+  function jgHa() { var m = jg && jg.jogandoDesde ? Math.max(0, Math.floor((Date.now() - new Date(jg.jogandoDesde)) / 6e4)) : 0; return m < 60 ? Math.max(1, m) + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''); }
+  function jgHoras(j) { return j.horas >= 1 ? Math.round(j.horas) + ' h' : j.horas ? Math.round(j.horas * 60) + ' min' : ''; }
+  function jgEscolhido() { return jg && (jg.recentes.filter(function (x) { return x.id === jgFoco; })[0] || jg.jogando || jg.recentes[0]); }
+  function jgCor() { // o painel pega a cor do jogo, como já faz com a capa da música
+    var j = aberta && config.aba === 'jogos' && jgEscolhido(), h = document.documentElement;
+    if (!j || !j.capa || visual() !== 'musica') { if (h.classList.contains('cor-jogo')) { h.classList.remove('cor-jogo'); pintarVisualMusica(); } return; }
+    var im = new Image(); im.onload = function () {
+      var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 24; x.drawImage(im, 0, 0, 24, 24);
+      var l = coresPrincipais(x.getImageData(0, 0, 24, 24).data); if (!l.length || config.aba !== 'jogos') return;
+      var a = escurecer(avivar(l[1] || l[0]), .108), b = escurecer(avivar(l[0]), .05), d = b.map(function (v) { return Math.round(v * .42); });
+      clearTimeout(visualSomeTimer); h.classList.add('com-capa', 'cor-jogo'); h.style.setProperty('--mc1', 'rgb(' + a + ')'); h.style.setProperty('--mc2', 'rgb(' + b + ')'); h.style.setProperty('--mc3', 'rgb(' + d + ')');
+    }; im.src = j.capa;
+  }
+  function jgBotoes(j) {
+    var joga = jg.jogando && jg.jogando.id === j.id;
+    if (joga) return '<button class="botao principal" data-jg="voltar">' + svg('tocar', 16, true) + 'Voltar ao jogo</button><button class="botao jg-claro' + (jgCerteza ? ' perigo' : '') + '" data-jg="parar" data-id="' + esc(j.id) + '"' + (jgAbrindo === j.id ? ' disabled' : '') + '>' + (jgAbrindo === j.id ? 'Fechando…' : jgCerteza ? 'Fechar mesmo?' : 'Fechar o jogo') + '</button>';
+    return '<button class="botao principal" data-jg="' + (j.instalado ? 'jogar' : 'instalar') + '" data-id="' + esc(j.id) + '"' + (jgAbrindo === j.id ? ' disabled' : '') + '>' + (jgAbrindo === j.id ? 'Abrindo…' : j.instalado ? svg('tocar', 16, true) + 'Jogar' : 'Instalar') + '</button>';
+  }
+  function jgDestaque() {
+    var j = jgEscolhido(), joga = jg.jogando && jg.jogando.id === j.id;
+    return '<div class="jg-txt"><b class="jg-nome">' + esc(j.nome) + '</b><span class="jg-meta">' + (joga ? 'Jogando há ' + jgHa() : [jgHoras(j), jgQuando(j.ultima)].filter(Boolean).join(', ')) + '</span><div class="jg-bts">' + jgBotoes(j) + '</div></div>';
+  }
+  function telaJogos() {
+    if (!jg) return '<div class="em-breve">' + (jgErro ? '<b style="font-size:16px">' + esc(jgErro) + '</b><button class="botao principal" data-jg="entrar">Tentar de novo</button>' : '<span class="fraco">Chamando o ' + esc(jgNome) + '…</span>') + '</div>';
+    var j = jgEscolhido(), selos = '';
+    if (!j) return '<div class="em-breve"><b style="font-size:16px">Nenhum jogo ainda</b><button class="botao principal" data-jg="tela" data-tela="inicio">Abrir o ' + esc(jgNome) + '</button></div>';
+    if (jg.gratisNovos) selos += '<button class="jg-selo" data-jg="tela" data-tela="gratis">' + svg('presente', 15, true) + jg.gratisNovos + (jg.gratisNovos === 1 ? ' jogo grátis' : ' jogos grátis') + '</button>';
+    if (jg.desejosNoPreco) selos += '<button class="jg-selo" data-jg="tela" data-tela="loja">' + svg('coracao', 15, true) + jg.desejosNoPreco + (jg.desejosNoPreco === 1 ? ' desejo no preço' : ' desejos no preço') + '</button>';
+    return '<div class="jg"><div class="jg-cima"><div class="jg-heroi" id="jg-heroi" style="background-image:' + jgFundo(j) + '"><div class="jg-veu"></div><div class="jg-selos">' + selos + '<button class="jg-selo" data-jg="tela" data-tela="inicio">' + svg('jogos', 15, true) + 'Abrir o ' + esc(jgNome) + '</button></div><div id="jg-destaque">' + jgDestaque() + '</div></div>' + jgFila() + '</div>' +
+      '<div class="jg-fila">' + jg.recentes.map(function (x) { return '<button class="jg-capa' + (x.id === j.id ? ' on' : '') + '" data-jg="capa" data-id="' + esc(x.id) + '" aria-label="' + esc(x.nome) + '" aria-pressed="' + (x.id === j.id) + '" style="background-image:' + jgUrl(x.capa) + '">' + (x.capa ? '' : '<span>' + esc(x.nome) + '</span>') + '</button>'; }).join('') + '</div></div>';
+  }
+  // O que está baixando e a fila, ao lado do jogo. Sem download, o jogo ocupa tudo.
+  function jgFila() {
+    if (!jg.downloads.length) return '';
+    return '<div class="card jg-down"><button class="jg-dt" data-jg="tela" data-tela="downloads" aria-label="Abrir os downloads no ' + esc(jgNome) + '">Downloads' + svg('dir', 14) + '</button><div class="rola">' + jg.downloads.map(function (d) {
+      var anda = d.estado === 'baixando' || d.estado === 'pausado';
+      return '<div class="jg-item"><span class="jg-mini" style="background-image:' + jgUrl(d.capa) + '">' + (d.capa ? '' : svg('jogos', 18, true)) + '</span><div class="jg-bx"><b class="reticencias">' + esc(d.nome) + '</b>' + (anda ? '<div class="barrinha"><i data-jg-barra="' + esc(d.id) + '" style="width:' + d.porcento + '%"></i></div>' : '') + '<span class="fraco" data-jg-baixa="' + esc(d.id) + '">' + jgBaixa(d) + '</span></div>' +
+        (anda && d.pausa ? '<button class="redondo" data-jg="pausa" data-id="' + esc(d.id) + '" aria-label="' + (d.estado === 'pausado' ? 'Continuar' : 'Pausar') + '" data-dica="' + (d.estado === 'pausado' ? 'Continuar' : 'Pausar') + '">' + svg(d.estado === 'pausado' ? 'tocar' : 'pausar', 15, true) + '</button>' : '') + '</div>';
+    }).join('') + '</div></div>';
+  }
+  function jgBaixa(d) { return d.estado === 'fila' ? 'Na fila' : d.estado === 'instalando' ? 'Instalando…' : d.estado === 'erro' ? 'Parou. Veja no ' + jgNome : d.estado === 'pausado' ? 'Pausado em ' + Math.floor(d.porcento) + '%' : Math.floor(d.porcento) + '%' + (d.velocidade > 1e5 ? ', ' + (d.velocidade / 1048576).toFixed(d.velocidade < 1e7 ? 1 : 0).replace('.', ',') + ' MB/s' : ''); }
+  function jgFocar(id) {
+    if (jgFoco === id && jgEscolhido().id === id) return; jgFoco = id; var j = jgEscolhido();
+    document.querySelectorAll('.jg-capa').forEach(function (b) { b.classList.toggle('on', b.dataset.id === j.id); b.setAttribute('aria-pressed', b.dataset.id === j.id); });
+    var h = $('#jg-heroi'); if (h) { h.style.backgroundImage = jgFundo(j); $('#jg-destaque').innerHTML = jgDestaque(); } jgCor();
+  }
+  // A peça da pílula (Ajustes > Ilha > Peças): só existe com um jogo aberto ou baixando agora
+  function jgPilula() {
+    var g = $('#pilula-jogo'), j = jg && jg.jogando, d = !j && jg && jg.downloads.filter(function (y) { return y.estado === 'baixando' || y.estado === 'instalando'; })[0], x = j || d, antes = g.hidden + g.className + g.textContent.length;
+    g.hidden = !x;
+    if (x) {
+      var ch = (j ? 'j' : 'd') + x.id + (x.capa ? 1 : 0); if (g.dataset.ch !== ch) { g.dataset.ch = ch; g.innerHTML = '<span class="pj-anel"><i style="background-image:' + jgUrl(x.capa) + '"></i></span><b></b>'; g.dataset.dica = x.nome; g.setAttribute('aria-label', (j ? 'Voltar ao jogo ' : 'Baixando ') + x.nome); }
+      g.classList.toggle('baixando', !j); g.style.setProperty('--p', j ? 0 : d.porcento); g.querySelector('b').textContent = j ? jgHa() : Math.floor(d.porcento) + '%';
+    }
+    if (antes !== g.hidden + g.className + g.textContent.length) ajustarPilula();
+  }
+  $('#pilula-jogo').addEventListener('click', function (e) { e.stopPropagation(); if (jg && jg.jogando) jgPedir('voltar'); else if (aberta && config.aba === 'jogos') fechar(); else if (aberta) $('[data-aba="jogos"]') && $('[data-aba="jogos"]').click(); else abrir('jogos'); });
+  conteudo.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-jg]'); if (jgCerteza && (!b || b.dataset.jg !== 'parar')) { jgCerteza = false; if (jg && $('#jg-destaque')) $('#jg-destaque').innerHTML = jgDestaque(); }
+    if (!b || b.disabled) return; var a = b.dataset.jg, id = b.dataset.id;
+    if (a === 'capa') return jgFocar(id); // clicar só mostra; quem abre é o botão Jogar
+    if (a === 'entrar') { jgEntrar(); return desenharConteudo(); }
+    if (a === 'tela') return jgPedir('abrir', { tela: b.dataset.tela });
+    if (a === 'voltar') return jgPedir('voltar');
+    if (a === 'pausa') { var d = jg.downloads.filter(function (x) { return x.id === id; })[0]; b.disabled = true; return jgPedir('download', { jogo: id, acao: d && d.estado === 'pausado' ? 'continuar' : 'pausar' }); }
+    if (a === 'parar' && !jgCerteza) { jgCerteza = true; $('#jg-destaque').innerHTML = jgDestaque(); return; }
+    jgCerteza = false; jgAbrir(a, id); $('#jg-destaque').innerHTML = jgDestaque();
+  });
+  // Jogar, instalar ou fechar: o botão responde na hora e se solta sozinho se nada acontecer
+  function jgAbrir(tipo, id) { jgAbrindo = id; clearTimeout(jgAbrindoTimer); jgAbrindoTimer = setTimeout(jgSoltar, tipo === 'jogar' ? 120000 : 15000); jgPedir(tipo, { jogo: id }); }
+  function jgReceber(e) {
+    var tinha = jgTem, antes = jg, r = e.resumo; jgTem = !!e.instalado; jgNome = e.nome || 'Covil'; jg = r ? Object.assign({ recentes: [], downloads: [], gratisNovos: 0, desejosNoPreco: 0 }, r) : null;
+    if (jg) { jgErro = ''; Object.keys(jgPediuArte).forEach(function (k) { if (!jgArtes[k]) delete jgPediuArte[k]; }); } else { jgAbrindo = ''; if (antes) jgErro = 'O ' + jgNome + ' foi fechado'; }
+    if (tinha !== jgTem) { if (aberta) { if (!jgTem && config.aba === 'jogos') { config.aba = 'inicio'; desenharConteudo(); } desenharAbas(); } }
+    jgPilula(); var abriu = jg && jg.jogando && !(antes && antes.jogando && antes.jogando.id === jg.jogando.id);
+    if (jg && jgAbrindo && (abriu || antes && antes.jogando && !jg.jogando)) { jgSoltar(); if (abriu && aberta) return fechar(); } // abriu daqui: a ilha sai da frente
+    if (!(aberta && config.aba === 'jogos')) return;
+    var cara = function (x) { return x && JSON.stringify([x.jogando && x.jogando.id, x.gratisNovos, x.desejosNoPreco, x.downloads.map(function (y) { return [y.id, y.estado, !!y.capa]; }), x.recentes.map(function (y) { return [y.id, y.instalado, y.horas, !!y.capa]; })]); };
+    if (antes && jg && cara(antes) === cara(jg)) { jgNumeros(); jgFundoNovo(); } else desenharConteudo();
+  }
+  function jgFundoNovo() { var h = $('#jg-heroi'), j = jgEscolhido(); if (h && j) h.style.backgroundImage = jgFundo(j); }
+  function jgNumeros() { // só os números andam: a tela não é refeita
+    jg.downloads.forEach(function (d) { conteudo.querySelectorAll('[data-jg-barra]').forEach(function (b) { if (b.dataset.jgBarra === d.id) b.style.width = d.porcento + '%'; }); conteudo.querySelectorAll('[data-jg-baixa]').forEach(function (t) { if (t.dataset.jgBaixa === d.id) t.textContent = jgBaixa(d); }); });
+  }
+  function jgBaixando(l) { // a cada segundo, sem as capas
+    if (!jg || !Array.isArray(l)) return; var capas = {}, antes = jg.downloads.map(function (x) { capas[x.id] = x.capa; return x.id + x.estado; }).join();
+    jg.downloads = l.map(function (x) { return Object.assign({}, x, { capa: capas[x.id] || '' }); }); jgPilula(); if (!(aberta && config.aba === 'jogos')) return;
+    if (antes === jg.downloads.map(function (x) { return x.id + x.estado; }).join()) jgNumeros(); else desenharConteudo();
+  }
+  function jgFalhou(e) {
+    jgSoltar(); if (e.pedido === 'entrar') { if (!jg) { jgErro = e.texto; if (aberta && config.aba === 'jogos') desenharConteudo(); } return; }
+    if (!aberta) abrir('jogos'); aviso(e.texto); if (e.pedido === 'download' && config.aba === 'jogos') desenharConteudo();
+  }
+  // Pesquisa (tecla Windows): os recentes na hora, a biblioteca inteira logo depois. Não abre o Covil por causa de uma pesquisa
+  function jgProcurar(b) {
+    if (!b || !jgTem || !jg) return []; var l = jg.recentes.slice(); if (jgAchados.q === b) jgAchados.l.forEach(function (x) { if (!l.some(function (y) { return y.id === x.id; })) l.push(x); });
+    return l.map(function (j) { return { j: j, p: pontos(j.nome, b) }; }).filter(function (x) { return x.p; }).sort(function (x, y) { return y.p - x.p || y.j.instalado - x.j.instalado; }).slice(0, 3);
+  }
+  setInterval(function () { if (jg && jg.jogando) { jgPilula(); var m = $('.jg-meta'); if (m && jgEscolhido().id === jg.jogando.id) m.textContent = 'Jogando há ' + jgHa(); } }, 20000);
 
   // ---------- chamadas do programa
 
@@ -4342,6 +4465,9 @@
     spotifyBusca: function (r) { if (spTexto.trim() !== r.q) return; spBusca = r; if (aberta && config.aba === 'musica') desenharMantendoBusca(); },
     spotifyConectou: function (ok) { spConectando = false; if (!ok) aviso('Não deu certo. Tente de novo.'); enviar({ tipo: 'spotify' }); },
     aviso: function (t) { aviso(t); },
+    jogos: jgReceber, jogosBaixando: jgBaixando, jogosErro: jgFalhou,
+    jogosArte: function (d) { if (!d || !d.jogo || !d.arte) return; jgArtes[d.jogo] = d.arte; var j = jgEscolhido(); if (j && j.id === d.jogo) jgFundoNovo(); },
+    jogosBusca: function (b, d) { jgAchados = { q: norm(b), l: d && d.jogos || [] }; if (buscando && norm(q.value.trim()) === jgAchados.q) desenharBusca(); },
     fundoAtras: function (v, pedido) { receberFundo(v, pedido); },
     vidroPronto: function () { if (vidroLigado) document.documentElement.classList.add('vidro-ok'); },
     blurFalhou: function () {
