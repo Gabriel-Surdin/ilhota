@@ -8,15 +8,15 @@ $dados = "$env:LOCALAPPDATA\Covil"
 try {
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota; Parte 'sem'
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null
-  Invoke-WebRequest 'https://github.com/Gabriel-Surdin/covil-versoes/releases/latest/download/Covil-Instalador.exe' -OutFile "$t\covil.exe"; Start-Process "$t\covil.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait; Start-Sleep 3
+  Invoke-WebRequest 'https://github.com/Gabriel-Surdin/covil-versoes/releases/latest/download/Covil-Instalador.exe' -OutFile "$t\covil.exe"; $i = Start-Process "$t\covil.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru; if (-not $i.WaitForExit(120000)) { throw 'o instalador do Covil não terminou' }; Start-Sleep 3 # com -Wait, esperaria também o Covil que ele abre
   $exe = "$env:LOCALAPPDATA\Programs\Covil\Covil.exe"; if (-not (Get-Process Covil -ErrorAction SilentlyContinue)) { Start-Process $exe '--fundo' }; Start-Sleep 20
   $pasta = (Get-Content "$dados\config.json" -Raw | ConvertFrom-Json).ajustes.pasta_avulsos_padrao; if (-not $pasta) { throw 'o Covil não criou a pasta dos outros jogos' }
   New-Item -ItemType Directory "$pasta\Jogo de Teste" -Force | Out-Null; [IO.File]::WriteAllText("$t\jogo.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Jogo de Teste", Width = 900, Height = 500, BackColor = System.Drawing.Color.DarkSlateBlue, StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen }); } }')
   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$pasta\Jogo de Teste\JogoDeTeste.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$t\jogo.cs"; if ($LASTEXITCODE -ne 0) { throw 'jogo de teste' }
   (Get-Item "$pasta\Jogo de Teste").LastWriteTime = (Get-Date).AddMinutes(-5)
-  Start-Process $exe '--fechar' -Wait; Start-Sleep 3; if (Get-Process Covil -ErrorAction SilentlyContinue) { throw 'o Covil não fechou' }
+  (Start-Process $exe '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; if (Get-Process Covil -ErrorAction SilentlyContinue) { throw 'o Covil não fechou' }
   Start-Sleep 6; Parte 'abre'; Parte 'joga'; Parte 'fecha'
 } finally {
   Foto 'fim'; Write-Host '--- log da Ilhota'; Get-ChildItem "$env:APPDATA\Ilhota", "$env:LOCALAPPDATA\Ilhota" -Filter *.txt -ErrorAction SilentlyContinue | Where-Object Name -match 'log' | ForEach-Object { Get-Content $_.FullName -Tail 40 }; Write-Host '--- log do Covil'; Get-ChildItem $dados -Filter *log* -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 25 }
-  Start-Process $Ilhota '--fechar' -Wait; Get-Process Covil, JogoDeTeste -ErrorAction SilentlyContinue | Stop-Process -Force
+  (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Get-Process Covil, JogoDeTeste -ErrorAction SilentlyContinue | Stop-Process -Force
 }
