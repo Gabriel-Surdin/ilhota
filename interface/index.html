@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ilhota</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="ima" id="ima-topo" aria-hidden="true">Soltar aqui: em cima</div><div class="ima" id="ima-baixo" aria-hidden="true">Soltar aqui: embaixo</div>
+<div id="ilha" class="ilha fechada">
+  <div class="ilha-grad" aria-hidden="true"><i class="ig-estrelas"></i><i class="ig-sol"></i><i class="ig-lua"></i><i class="ig-chuva"></i></div>
+  <!-- Fechada: a pílula (olhinhos e hora abrem a ilha; no meio, os apps abertos deste monitor) -->
+  <div id="pilula" class="pilula">
+    <button class="pilula-abrir" data-abrir data-peca="olhos" aria-label="Abrir a Ilhota" aria-expanded="false">
+      <span class="olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span><span class="olhos-rot">Pesquisar</span>
+    </button>
+    <i class="esp-barra" id="esp-e" aria-hidden="true"></i><i class="esp-barra" id="esp-d" aria-hidden="true"></i>
+    <button class="pilula-abrir p-hora" data-abrir data-peca="hora" aria-label="Abrir a Ilhota"><b class="hora" data-hora>--:--</b></button>
+    <div id="apps" data-peca="apps" class="apps rolo" role="toolbar" aria-label="Apps fixados e abertos"><div class="rolo-lista" id="apps-lista"></div></div>
+    <div id="pilula-midia" data-peca="midia" class="pilula-midia" hidden>
+      <button class="pm-capa" data-abrir aria-label="Abrir o que está tocando"></button>
+      <span class="pm-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <button class="pm-btn" data-pm="anterior" aria-label="Anterior"><span data-icone="anterior" data-tamanho="14" data-cheio></span></button>
+      <button class="pm-btn" data-pm="tocar" aria-label="Tocar ou pausar" id="pm-tocar"></button>
+      <button class="pm-btn" data-pm="proxima" aria-label="Próxima"><span data-icone="proxima" data-tamanho="14" data-cheio></span></button>
+    </div>
+    <button class="pilula-sino" data-peca="solta" id="flut-btn" aria-label="Janela solta: trazer de volta para a ilha" data-dica="Trazer de volta para a ilha" hidden><span data-icone="pip" data-tamanho="17"></span></button>
+    <button class="pilula-sino" data-peca="bandeja" id="bandeja-btn" aria-label="Apps em segundo plano" aria-controls="bandeja" aria-expanded="false" data-dica="Apps em segundo plano" hidden><span data-icone="bandeja" data-tamanho="17"></span></button>
+    <button class="pilula-sino" data-peca="sino" id="sino" aria-label="Notificações" aria-controls="notifs" aria-expanded="false" data-dica="Notificações"><span data-icone="sino" data-tamanho="17"></span><b id="sino-num" hidden></b></button>
+    <button class="pilula-sino" data-peca="desktop" id="desktop-btn" aria-label="Mostrar área de trabalho"><span class="ic-desk-tela" data-icone="desktop2" data-tamanho="17"></span><span class="ic-desk-anel"></span></button>
+    <button class="pilula-abrir pilula-data" data-peca="data" data-abrir aria-label="Abrir a Ilhota" aria-controls="calendario-caixa" aria-expanded="false"><span data-data-curta></span><span class="hd"><b data-hora></b><span data-data-num></span></span></button>
+  </div>
+
+  <!-- Aviso que desce na ilha quando chega uma notificação -->
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Bandeja: apps em segundo plano -->
+  <div id="bandeja" class="bandeja" hidden>
+    <div class="notifs-topo"><b>Em segundo plano</b><span style="flex:1"></span><button class="redondo" id="bandeja-recolher" aria-label="Recolher a bandeja" data-dica="Recolher"><span data-icone="bandeja" data-tamanho="17"></span></button></div>
+    <div id="bandeja-lista" class="bandeja-lista"></div>
+    <span class="fraco bandeja-dica">Clique abre · botão direito mostra o menu do app</span>
+  </div>
+
+  <!-- Caixa do sino -->
+  <div id="notifs" class="notifs" hidden>
+    <div class="notifs-topo"><b>Notificações</b><span style="flex:1"></span><button class="mini-btn" id="limpar-tudo">Limpar tudo</button><button class="redondo" id="notifs-recolher" aria-label="Recolher as notificações" data-dica="Recolher"><span data-icone="sino" data-tamanho="17"></span></button></div>
+    <div id="notifs-lista" class="notifs-lista"><div id="notifs-interacoes" hidden></div><div id="notifs-normais"></div></div>
+  </div>
+
+  <!-- Calendário independente da barra completa, ancorado na data -->
+  <div id="calendario-caixa" class="calendario-caixa" role="dialog" aria-label="Calendário" hidden>
+    <div class="notifs-topo"><b>Calendário</b><span style="flex:1"></span><button class="redondo" id="calendario-fechar" aria-label="Recolher calendário"><span data-icone="agenda" data-tamanho="17"></span></button></div>
+    <div id="calendario-conteudo"></div>
+  </div>
+
+  <!-- Busca (tecla Windows) -->
+  <div id="busca" class="busca" hidden>
+    <div class="busca-campo"><button class="redondo" id="busca-recolher" aria-label="Recolher pesquisa"><span class="olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span></button><input id="q" autocomplete="off" spellcheck="false" placeholder="Buscar apps, arquivos, comandos ou fazer uma conta" aria-label="Buscar"><span class="tecla">Esc</span></div>
+    <div id="resultados" class="resultados" role="listbox" aria-label="Resultados"></div>
+  </div>
+
+  <!-- Aberta: o painel -->
+  <div id="painel" class="painel" hidden>
+    <div id="cena" class="cena" aria-hidden="true" hidden></div>
+    <header class="topo">
+      <b class="hora topo-hora" data-hora>--:--</b>
+      <span class="olhos grandes" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span>
+      <button id="recolher" class="redondo topo-fechar" aria-label="Recolher a Ilhota" data-dica="Recolher"><span data-icone="cima" data-tamanho="17"></span></button>
+    </header>
+    <div class="corpo">
+      <nav id="abas" class="abas" aria-label="Abas"></nav>
+      <main id="conteudo" class="conteudo"></main>
+    </div>
+  </div>
+</div>
+<div id="dica" class="dica" role="tooltip" hidden></div>
+<!-- Botão direito num app (pílula ou Início): fixar / fechar -->
+<div id="menu-ctx" class="menu-ctx" role="menu" hidden></div>
+<!-- Várias janelas do mesmo app: miniaturas ao vivo para escolher -->
+<div id="mini-pop" class="mini-pop" hidden></div>
+<!-- Mouse parado nos controles de mídia: título e barra de tempo para arrastar -->
+<!-- Parte 2: pergunta do assistente que fica fixa até responder -->
+<div id="pede-fixa" class="pede-fixa" role="alertdialog" aria-label="Pergunta do assistente" hidden></div>
+<div id="midia-pop" class="midia-pop" hidden>
+  <div class="mp-grad" aria-hidden="true"></div>
+  <div class="mp-txt"><b id="mp-tit"></b><span id="mp-art"></span></div>
+  <div class="barrinha ajustavel" data-ajustar="midia" data-qual="pop" role="slider" aria-label="Posição da música"><i data-tempo-barra="pop"></i></div>
+  <div class="mp-tempos"><span data-tempo-atual="pop"></span><span id="mp-dur"></span></div>
+  <button class="mp-letra" id="mp-letra" aria-label="Letra flutuante"><span data-icone="letra-mic" data-tamanho="13"></span><span>Letra flutuante</span></button>
+</div>
+<script src="icones.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

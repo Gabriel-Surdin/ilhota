@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Letra</title>
+<style>
+@font-face{font-family:Inter;src:url(fontes/inter-latin-400-normal.woff2) format("woff2");font-weight:400}@font-face{font-family:Inter;src:url(fontes/inter-latin-500-normal.woff2) format("woff2");font-weight:500}@font-face{font-family:Inter;src:url(fontes/inter-latin-600-normal.woff2) format("woff2");font-weight:600}@font-face{font-family:Inter;src:url(fontes/inter-latin-700-normal.woff2) format("woff2");font-weight:700}
+:root{--cor:#FFFFFF;--mola:cubic-bezier(.3,1.12,.4,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0c0c0c;color:#fff;font-family:Inter,Segoe UI,system-ui,sans-serif;user-select:none}
+#fundo{position:fixed;inset:-40px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.4);opacity:.35;transition:background-image .6s}
+#fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.75))}
+#topo{position:fixed;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:grab;z-index:2}
+#topo:active{cursor:grabbing}
+.olhos{display:flex;gap:4px}.olhos i{width:4px;height:9px;border-radius:2px;background:var(--cor);display:block;animation:pisca 5s infinite}
+@keyframes pisca{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+#musica{flex:1;font-size:11px;font-weight:600;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{width:26px;height:26px;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;opacity:0;transition:opacity .2s,background .15s}
+body:hover button{opacity:1}
+button:hover{background:rgba(255,255,255,.24)}
+#linhas{position:absolute;left:0;right:0;top:36px;bottom:44px;overflow:hidden;z-index:1;-webkit-mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent)}
+#rolo{position:absolute;left:0;right:0;top:0;padding:0 22px;text-align:center;transition:transform .6s var(--mola)}
+.l{font-size:14px;font-weight:600;line-height:1.3;opacity:.34;padding:5px 0;transition:opacity .4s,color .4s,transform .45s var(--mola);transform:scale(.94)}
+.l.agora{opacity:1;color:var(--cor);transform:none;font-size:19px;font-weight:700}
+.l.passou{opacity:.22}
+.l.solta{opacity:.88;transform:none;font-size:15px}
+#rolo.reto{transition:transform .25s linear}
+.l small{display:block;font-size:.72em;font-weight:500;opacity:.75;color:#fff;margin-top:2px}
+body.semtrad .l small{display:none}
+#aviso{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:rgba(255,255,255,.55)}
+#aviso[hidden],#pt[hidden]{display:none}#pt{width:auto;padding:0 8px;font:700 11px Inter,system-ui,sans-serif}
+#pt.on{background:var(--cor);color:#000}
+#controles{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
+body.pequena #controles{display:none}body.pequena #linhas{bottom:10px}
+#canto{position:fixed;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:3}
+</style></head>
+<body>
+<div id="fundo"></div>
+<div id="topo"><span class="olhos"><i></i><i></i></span><span id="musica">Letra</span>
+<button id="pt" title="Mostrar a tradução" hidden>PT</button><button data-c="menor" title="Menor / maior"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z"/></svg></button><button data-c="fechar" title="Fechar"><svg viewBox="0 0 256 256" width="14" height="14" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></div>
+<div id="linhas"><div id="rolo"></div><div id="aviso">Esperando uma música…</div></div>
+<div id="controles"><button data-m="anterior" title="Anterior"><svg viewBox="0 0 256 256" width="15" height="15" fill="currentColor"><path d="M208,47.88V208.12a16,16,0,0,1-24.43,13.43L64,146.77V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0v69.23L183.57,34.45A15.95,15.95,0,0,1,208,47.88Z"/></svg></button><button data-m="tocar" id="tocar" title="Tocar / pausar"><svg viewBox="0 0 256 256" width="15" height="15" fill="currentColor"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg></button><button data-m="proxima" title="Próxima"><svg viewBox="0 0 256 256" width="15" height="15" fill="currentColor"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"/></svg></button></div>
+<div id="canto"></div>
+<script>
+(function () {
+  var I = {"tocar": "<svg viewBox=\"0 0 256 256\" width=\"15\" height=\"15\" fill=\"currentColor\"><path d=\"M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z\"/></svg>", "pausar": "<svg viewBox=\"0 0 256 256\" width=\"15\" height=\"15\" fill=\"currentColor\"><path d=\"M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z\"/></svg>"};
+  var m = null, l = null, atual = -2, montada = '';
+  var trad = true; try { trad = localStorage.getItem('letraTraduzir') !== '0'; } catch (e) { }
+  function falar(o) { try { window.chrome.webview.postMessage(o); } catch (e) { } }
+  function $(id) { return document.getElementById(id); }
+  function pos() { if (!m) return 0; return m.pos + (m.tocando ? Math.max(0, Date.now() - m.recebido) / 1000 : 0); }
+  // 0.24.1: a medição nova pode vir um pouco atrás do que já está na tela (tempo sem frações, demora da leitura).
+  // Enquanto a mesma música só anda, o tempo não volta; se ficar atrás em 5 medições seguidas, acerta.
+  function acertarTempo(antes, novo) {
+    if (!antes || !antes.tem || !novo.tem || !antes.tocando || !novo.tocando || antes.titulo !== novo.titulo || antes.artista !== novo.artista) return;
+    var atraso = antes.pos + (novo.recebido - antes.recebido) / 1000 - novo.pos;
+    if (atraso <= 0 || atraso > 1.5) return;
+    var l = (antes.atrasos || []).concat(atraso), menor = Math.min.apply(null, l);
+    if (l.length >= 5) { novo.pos += atraso - menor; return; }
+    novo.pos += atraso; novo.atrasos = l;
+  }
+  function aviso(t) { $('aviso').textContent = t; $('aviso').hidden = false; $('rolo').hidden = true; montada = ''; atual = -2; }
+  function montar() {
+    // todas as linhas (com a tradução embaixo, se tiver); o tamanho da janela decide quantas aparecem
+    var rolo = $('rolo'); while (rolo.firstChild) rolo.removeChild(rolo.firstChild);
+    var t = l.traducao || [];
+    var solta = !l.linhas.length;
+    rolo.classList.toggle('reto', solta); desvio = 0;
+    (solta ? l.texto.split('\n').map(function (x) { return { texto: x.trim(), vazia: !x.trim() }; }) : l.linhas).forEach(function (x, i) {
+      var p = document.createElement('div'); p.className = 'l' + (solta ? ' solta' : ''); p.textContent = x.vazia ? '\u00a0' : x.texto; if (x.vazia) { rolo.appendChild(p); return; } p.textContent = x.texto || '♪';
+      if (t[i] && t[i] !== x.texto) { var sm = document.createElement('small'); sm.textContent = t[i]; p.appendChild(sm); }
+      rolo.appendChild(p);
+    });
+    $('pt').hidden = !t.length; $('pt').classList.toggle('on', trad);
+    $('aviso').hidden = true; rolo.hidden = false; montada = l.chave; atual = -2;
+  }
+  function centralizar() {
+    var ps = $('rolo').children; if (!ps.length) return;
+    var alvo = ps[Math.max(0, atual)], caixa = $('linhas');
+    $('rolo').style.transform = 'translateY(' + Math.round(caixa.clientHeight / 2 - (alvo.offsetTop + alvo.offsetHeight / 2)) + 'px)';
+  }
+  // Letra sem o tempo de cada linha: rola devagar com a música; a rodinha do mouse acerta o ponto
+  var desvio = 0;
+  function rolarSolta() {
+    var alt = $('rolo').offsetHeight, cx = $('linhas').clientHeight, sobra = Math.max(0, alt - cx * .6);
+    var f = m.dur ? Math.max(0, Math.min(1, (pos() / m.dur - .06) / .86)) : 0, y = Math.max(0, Math.min(sobra, f * sobra + desvio));
+    desvio = y - f * sobra;
+    $('rolo').style.transform = 'translateY(' + Math.round(cx * .3 - y) + 'px)';
+  }
+  document.addEventListener('wheel', function (e) { if (l && l.texto && !(l.linhas || []).length && montada) { desvio += e.deltaY * .6; rolarSolta(); } }, { passive: true });
+  function desenhar() {
+    if (!m || !m.tem) { aviso('Esperando uma música…'); return; }
+    if (!l || l.chave !== m.titulo + '|' + m.artista) { aviso('Procurando a letra…'); return; }
+    var ls = l.linhas || [];
+    if (!ls.length) { if (!l.texto) { aviso(l.erro ? 'Sem conexão para buscar a letra.' : 'Não achei a letra desta música.'); return; } if (montada !== l.chave) montar(); rolarSolta(); return; }
+    if (montada !== l.chave) montar();
+    var p = pos() + 0.3, i = -1;
+    for (var k = 0; k < ls.length; k++) { if (ls[k].t <= p) i = k; else break; }
+    if (i === atual || (i === atual - 1 && m.tocando && ls[atual].t - p < 1)) return; // acerto pequeno não volta a linha
+    atual = i;
+    var ps = $('rolo').children;
+    for (var j = 0; j < ps.length; j++) ps[j].className = 'l' + (j === i ? ' agora' : j < i ? ' passou' : '');
+    setTimeout(centralizar, 0);
+  }
+  document.body.classList.toggle('semtrad', !trad);
+  $('pt').addEventListener('click', function (e) {
+    e.stopPropagation(); trad = !trad; try { localStorage.setItem('letraTraduzir', trad ? '1' : '0'); } catch (x) { }
+    document.body.classList.toggle('semtrad', !trad); this.classList.toggle('on', trad); if (l && (l.linhas || []).length) setTimeout(centralizar, 0);
+  });
+  window.addEventListener('resize', function () { setTimeout(function () { if (l && (l.linhas || []).length) centralizar(); }, 0); });
+  window.letra = {
+    midia: function (d) {
+      var trocou = !m || d.titulo !== m.titulo || d.artista !== m.artista;
+      // A janela recebe a mesma medição várias vezes: vale a hora em que ela foi feita, não a hora em que chegou
+      if (m && d.amostra && d.amostra === m.amostra && !trocou) { d.pos = m.pos; d.recebido = m.recebido; d.atrasos = m.atrasos; }
+      else { d.recebido = +d.amostra || Date.now(); acertarTempo(m, d); }
+      m = d;
+      $('musica').textContent = d.tem ? d.titulo + (d.artista ? ' · ' + d.artista : '') : 'Letra';
+      $('tocar').innerHTML = d.tocando ? I.pausar : I.tocar;
+      if (trocou) { atual = -2; $('fundo').style.backgroundImage = d.capa ? 'url("' + d.capa + '")' : 'none'; }
+      desenhar();
+    },
+    letra: function (x) { l = x; atual = -2; montada = ''; desenhar(); },
+    cor: function (c) { if (c) document.documentElement.style.setProperty('--cor', c); },
+    pequena: function (s) { document.body.classList.toggle('pequena', s); }
+  };
+  setInterval(desenhar, 200);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c) falar({ tipo: b.dataset.c });
+    if (b.dataset.m) falar({ tipo: 'comando', c: b.dataset.m });
+  });
+  // arrastar (topo) e mudar o tamanho (canto)
+  var arr = null;
+  function comecar(e, modo) {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    e.preventDefault(); arr = { x: e.screenX, y: e.screenY };
+    e.target.setPointerCapture(e.pointerId); falar({ tipo: 'inicio', modo: modo });
+  }
+  function mover(e) { if (!arr) return; var k = window.devicePixelRatio || 1; falar({ tipo: 'passo', dx: Math.round((e.screenX - arr.x) * k), dy: Math.round((e.screenY - arr.y) * k) }); }
+  function soltar() { arr = null; }
+  [['topo', 'mover'], ['canto', 'tamanho'], ['linhas', 'mover']].forEach(function (p) {
+    var el = $(p[0]);
+    el.addEventListener('pointerdown', function (e) { comecar(e, p[1]); });
+    el.addEventListener('pointermove', mover); el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})();
+</script>
+</body></html>

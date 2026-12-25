@@ -1,0 +1,18 @@
+# Antes: npm install --prefix icones @phosphor-icons/core@2   Depois, na raiz do projeto: python docs/gerar-icones.py
+import re,json
+base='icones/node_modules/@phosphor-icons/core/assets'
+def inner(n,p): return re.search(r'<svg[^>]*>(.*)</svg>',open(f'{base}/{p}/{n}-{p}.svg').read(),re.S).group(1)
+mapa={'casa':'house','controles':'sliders-horizontal','pc':'desktop','jogos':'game-controller','musica':'music-notes','msg':'chat',
+'claude':'sparkle','pincel':'paint-brush','power':'power','cadeado':'lock','lua':'moon','girar':'arrow-clockwise','mais':'plus',
+'som':'speaker-high','mudo':'speaker-slash','wifi':'wifi-high','wifi0':'wifi-none','wifi1':'wifi-low','wifi2':'wifi-medium','semrede':'wifi-slash','bt':'bluetooth','sol':'sun',
+'sino':'bell','fone':'headphones','tv':'television','caixa':'speaker-hifi','check':'check','app':'app-window','x':'x','cima':'caret-up','tocar':'play','pausar':'pause','proxima':'skip-forward','anterior':'skip-back','esq':'caret-left','dir':'caret-right','busca':'magnifying-glass','coracao':'heart','lista':'playlist','pessoa':'user','sair':'sign-out','yt':'youtube-logo','spotify':'spotify-logo','zap':'whatsapp-logo','bandeja':'caret-circle-down','alfinete':'push-pin','ok':'check','letra-mic':'microphone-stage','tela-cheia':'arrows-out','tela-normal':'arrows-in','pra-ilha':'arrow-square-in','pip':'picture-in-picture','menor':'minus','prateleira':'tray','copiados':'clipboard-text','arquivos':'files','nuvem':'cloud','nuvem-sol':'cloud-sun','nuvem-lua':'cloud-moon','chuva':'cloud-rain','raio':'cloud-lightning','neve':'cloud-snow','neblina':'cloud-fog','link':'link','imagem':'image','texto':'text-aa','soltar':'download-simple','alarme':'alarm','agenda':'calendar-dots','pdf':'file-pdf','planilha':'file-xls','doc':'file-doc','zip':'file-zip','video':'file-video','audio':'file-audio','arq-imagem':'file-image','local':'map-pin','copiar':'copy','gota':'drop','lixo':'trash','fone':'headphones','mouse':'mouse','teclado':'keyboard','celular':'device-mobile','controle':'game-controller','seta-dir':'caret-right','anterior2':'caret-left','proxima2':'caret-right','voltar':'arrow-left','discord':'discord-logo','slack':'slack-logo','teams':'microsoft-teams-logo','calc':'calculator','arquivo':'file','pasta':'folder','globo':'globe','janelas':'app-window','engrenagem':'gear','lixeira':'trash','tarefas':'chart-line','enter':'arrow-elbow-down-left','desktop2':'monitor','relogio':'clock','alca':'dots-six-vertical','ilha-f':'pill','ilha-a':'app-window','desfazer':'arrow-counter-clockwise','olho':'eye'}
+d={k:{'b':inner(n,'bold'),'f':inner(n,'fill')} for k,n in mapa.items()}
+# Nosso, no mesmo traço do Phosphor bold (24 numa grade de 256): telinha cortada + cabo na vertical à direita
+cabo='<g fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><path d="M168,48H48A16,16,0,0,0,32,64V160a16,16,0,0,0,16,16H168"/><path d="M100,176v32"/><path d="M68,208h64"/><path d="M216,32V96"/><rect x="196" y="96" width="40" height="48" rx="8"/><path d="M216,144v80"/></g>'
+d['cabo']={'b':cabo,'f':cabo}
+open('interface/icones.js','w').write("// Ícones Phosphor (licença MIT, phosphoricons.com): b grosso, f preenchido. 'cabo' é nosso, no mesmo traço. Gerado por docs/gerar-icones.py; não editar à mão.\nwindow.ICONES = "+json.dumps(d,separators=(',',':'))+";\n")
+html='<html><body style="background:#000;color:#fff;display:flex;gap:36px;padding:24px;font:13px sans-serif;align-items:end">'
+for k in ['cabo','msg','wifi','bt']:
+    for t in (19,56):
+        html+=f'<div style="text-align:center"><svg width="{t}" height="{t}" viewBox="0 0 256 256" fill="currentColor">{d[k]["b"]}</svg><br>{k}</div>'
+open('icones/prev.html','w').write(html+'</body></html>')
