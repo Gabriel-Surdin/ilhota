@@ -3951,7 +3951,7 @@
   }
   function jgDestaque() {
     var j = jgEscolhido(), joga = jg.jogando && jg.jogando.id === j.id;
-    return '<div class="jg-txt"><b class="jg-nome">' + esc(j.nome) + '</b><span class="jg-meta">' + (joga ? 'Jogando há ' + jgHa() : [jgHoras(j), jgQuando(j.ultima)].filter(Boolean).join(', ')) + '</span><div class="jg-bts">' + jgBotoes(j) + '</div></div>';
+    return '<div class="jg-txt"><b class="jg-nome">' + esc(j.nome) + '</b><span class="jg-meta">' + (joga ? 'Jogando há ' + jgHa() : [jgHoras(j), jgQuando(j.ultima)].filter(Boolean).join(', ').replace(/^j/, 'J')) + '</span><div class="jg-bts">' + jgBotoes(j) + '</div></div>';
   }
   function telaJogos() {
     if (!jg) return '<div class="em-breve">' + (jgErro ? '<b style="font-size:16px">' + esc(jgErro) + '</b><button class="botao principal" data-jg="entrar">Tentar de novo</button>' : '<span class="fraco">Chamando o ' + esc(jgNome) + '…</span>') + '</div>';
@@ -3982,7 +3982,7 @@
     var g = $('#pilula-jogo'), j = jg && jg.jogando, d = !j && jg && jg.downloads.filter(function (y) { return y.estado === 'baixando' || y.estado === 'instalando'; })[0], x = j || d, antes = g.hidden + g.className + g.textContent.length;
     g.hidden = !x;
     if (x) {
-      var ch = (j ? 'j' : 'd') + x.id + (x.capa ? 1 : 0); if (g.dataset.ch !== ch) { g.dataset.ch = ch; g.innerHTML = '<span class="pj-anel"><i style="background-image:' + jgUrl(x.capa) + '"></i></span><b></b>'; g.dataset.dica = x.nome; g.setAttribute('aria-label', (j ? 'Voltar ao jogo ' : 'Baixando ') + x.nome); }
+      var ch = (j ? 'j' : 'd') + x.id + (x.capa ? 1 : 0); if (g.dataset.ch !== ch) { g.dataset.ch = ch; g.innerHTML = '<span class="pj-anel"><i style="background-image:' + jgUrl(x.capa) + '">' + (x.capa ? '' : svg('jogos', 17, true)) + '</i></span><b></b>'; g.dataset.dica = x.nome; g.setAttribute('aria-label', (j ? 'Voltar ao jogo ' : 'Baixando ') + x.nome); }
       g.classList.toggle('baixando', !j); g.style.setProperty('--p', j ? 0 : d.porcento); g.querySelector('b').textContent = j ? jgHa() : Math.floor(d.porcento) + '%';
     }
     if (antes !== g.hidden + g.className + g.textContent.length) ajustarPilula();
