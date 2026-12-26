@@ -16,6 +16,7 @@ try {
   (Get-Item "$pasta\Jogo de Teste").LastWriteTime = (Get-Date).AddMinutes(-5)
   (Start-Process $exe '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; if (Get-Process Covil -ErrorAction SilentlyContinue) { throw 'o Covil não fechou' }
   Start-Sleep 6; Parte 'abre'; Parte 'joga'; Parte 'fecha'
+  $npm = "$env:APPDATA\npm"; New-Item -ItemType Directory $npm -Force | Out-Null; $node = (Get-Command node).Source; [IO.File]::WriteAllText("$npm\claude.cmd", "@`"$node`" `"$PSScriptRoot\claude-falso.cjs`" %*`r`n"); Parte 'assistente'
 } finally {
   Foto 'fim'; Write-Host '--- log da Ilhota'; Get-ChildItem "$env:APPDATA\Ilhota", "$env:LOCALAPPDATA\Ilhota" -Filter *.txt -ErrorAction SilentlyContinue | Where-Object Name -match 'log' | ForEach-Object { Get-Content $_.FullName -Tail 40 }; Write-Host '--- log do Covil'; Get-ChildItem $dados -Filter *log* -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 25 }
   (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Get-Process Covil, JogoDeTeste -ErrorAction SilentlyContinue | Stop-Process -Force

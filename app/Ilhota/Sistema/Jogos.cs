@@ -132,6 +132,66 @@ static class Jogos
         chamando = false; if (!ligado) throw new Exception("O " + nome + " não respondeu");
     }
 
+    // ---------- para o Assistente: os mesmos pedidos, sem as capas (são imagens grandes e não ajudam a responder)
+    public static bool Instalado => Procurar().Exe != null;
+    public static string Nome => Procurar().Nome ?? "Covil";
+    static readonly ConcurrentDictionary<string, string> nomes = new(); // id → nome: o cartão de permissão mostra o nome
+    public static string NomeDe(string id) => nomes.TryGetValue(id ?? "", out var n) ? n : "o jogo aberto";
+
+    static async Task<JsonElement> Perguntar(string pedido, JsonObject x)
+    {
+        await Garantir(); var p = ponte ?? throw new Exception("O app de jogos foi fechado"); return await Enviar(p, pedido, x);
+    }
+    static JsonObject Limpo(JsonElement e, params string[] campos)
+    {
+        var r = new JsonObject(); if (e.ValueKind != JsonValueKind.Object) return r;
+        foreach (var c in campos) if (e.TryGetProperty(c, out var v)) r[c] = JsonNode.Parse(v.GetRawText());
+        if (e.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String && e.TryGetProperty("nome", out var n) && n.ValueKind == JsonValueKind.String) nomes[i.GetString()] = n.GetString();
+        return r;
+    }
+    static JsonObject UmJogo(JsonElement e) => Limpo(e, "id", "nome", "loja", "instalado", "horas", "ultima");
+    static JsonArray Lista(JsonElement e, string campo, Func<JsonElement, JsonObject> um)
+    {
+        var l = new JsonArray(); if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(campo, out var a) && a.ValueKind == JsonValueKind.Array) foreach (var x in a.EnumerateArray()) l.Add(um(x)); return l;
+    }
+    static string Falha(Exception e) => "Não deu: " + (e is IOException or ObjectDisposedException or System.ComponentModel.Win32Exception ? "o app de jogos não respondeu" : e.Message);
+
+    public static async Task<string> Ver()
+    {
+        try
+        {
+            var d = await Perguntar("resumo", null); var r = Limpo(d, "jogandoDesde", "gratisNovos", "desejosNoPreco"); r["app"] = Nome;
+            r["jogando"] = d.TryGetProperty("jogando", out var j) && j.ValueKind == JsonValueKind.Object ? UmJogo(j) : null;
+            r["jogados_por_ultimo"] = Lista(d, "recentes", UmJogo); r["downloads"] = Lista(d, "downloads", x => Limpo(x, "id", "nome", "estado", "porcento", "velocidade", "pausa"));
+            return r.ToJsonString(Legivel);
+        }
+        catch (Exception e) { return Falha(e); }
+    }
+    public static async Task<string> Achar(string q)
+    {
+        if (string.IsNullOrWhiteSpace(q)) return "Diga o nome do jogo.";
+        try { var l = Lista(await Perguntar("buscar", new JsonObject { ["q"] = q.Trim() }), "jogos", UmJogo); return l.Count == 0 ? "Nenhum jogo com esse nome na biblioteca." : l.ToJsonString(Legivel); }
+        catch (Exception e) { return Falha(e); }
+    }
+    public static async Task<string> Fazer(string acao, string jogo, string tela)
+    {
+        var x = new JsonObject(); string pedido;
+        switch (acao)
+        {
+            case "jogar" or "instalar": pedido = acao; break;
+            case "fechar": pedido = "parar"; break;
+            case "voltar": pedido = acao; break;
+            case "pausar" or "continuar": pedido = "download"; x["acao"] = acao; break;
+            case "abrir_tela": pedido = "abrir"; x["tela"] = string.IsNullOrEmpty(tela) ? jogo != "" ? "jogo" : "inicio" : tela; break;
+            default: return "Ação desconhecida.";
+        }
+        if (pedido is "jogar" or "instalar" or "parar" or "download" && string.IsNullOrEmpty(jogo)) return "Falta o id do jogo (veja em jogos_ver ou jogos_procurar).";
+        if (!string.IsNullOrEmpty(jogo) && pedido != "voltar") x["jogo"] = jogo;
+        try { AllowSetForegroundWindow(-1); await Perguntar(pedido, x); return pedido == "jogar" ? "Pedi para abrir. Pode levar um pouco, conforme a loja." : pedido == "instalar" ? "Abri a instalação. O usuário confirma por lá." : "Feito."; }
+        catch (Exception e) { return Falha(e); }
+    }
+    static readonly JsonSerializerOptions Legivel = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     // Pedido da página. 'entrar' só acorda a conversa; os outros são os do contrato
     public static async Task Pedir(JsonElement m, Action<string> responder)
     {

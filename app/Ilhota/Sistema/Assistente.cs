@@ -280,6 +280,7 @@ A Ilhota é a ilha preta com dois olhinhos que substitui a barra de tarefas do W
 - Apagar sempre vai para a Lixeira (ferramenta apagar).
 - Guardar algo na Prateleira: mcp__ilhota__guardar_na_prateleira (copia para a pasta Ilhota do Google Drive).
 - Mensagem no WhatsApp: mcp__ilhota__whatsapp_rascunho. Você escreve; quem escolhe o contato e envia é o usuário.
+{(Jogos.Instalado ? $"- Jogos: o usuário tem o {Jogos.Nome}, o app que junta os jogos dele (Steam, Epic e outras lojas). Você conversa com ele por mcp__ilhota__jogos_ver (o que está jogando, últimos jogados, horas, downloads, quantos grátis e desejos no preço), mcp__ilhota__jogos_procurar (acha um jogo na biblioteca) e mcp__ilhota__jogos_fazer (jogar, instalar, fechar, pausar download, abrir uma tela). Não procure os arquivos do {Jogos.Nome} no PC. A biblioteca inteira, os preços e quais são os jogos grátis só aparecem no próprio {Jogos.Nome}: ofereça abrir a tela certa." : "")}
 - Nunca peça, digite ou guarde senhas. Não compre nada. Não mexa em configurações do Windows nem em arquivos de programas.
 
 Pastas do usuário:
@@ -466,6 +467,9 @@ Pastas do usuário:
             "mover" => "Movendo arquivos",
             "renomear" => "Renomeando " + Nome(Str(inp, "caminho")),
             "apagar" => "Mandando para a Lixeira",
+            "jogos_ver" => "Olhando os seus jogos",
+            "jogos_procurar" => "Procurando o jogo “" + Str(inp, "nome") + "”",
+            "jogos_fazer" => Str(inp, "acao") switch { "jogar" => "Abrindo o jogo", "instalar" => "Abrindo a instalação", "fechar" => "Fechando o jogo", "voltar" => "Voltando ao jogo", "pausar" => "Pausando o download", "continuar" => "Continuando o download", _ => "Abrindo o " + Jogos.Nome },
             "Read" => "Lendo " + Nome(Str(inp, "file_path")),
             "Glob" or "Grep" => "Procurando nos arquivos",
             "WebSearch" => "Pesquisando na internet",
@@ -494,6 +498,12 @@ Pastas do usuário:
                     var l = inp.TryGetProperty("caminhos", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Select(x => x.GetString() ?? "").ToList() : new();
                     foreach (var c in l) itens.Add(new { texto = c, sub = "" });
                     return new Card("Apagar " + l.Count + (l.Count == 1 ? " item" : " itens"), "Vão para a Lixeira: dá para recuperar por lá.", itens, true);
+                }
+            case "jogos_fazer":
+                {
+                    string ac = Str(inp, "acao"), qual = Str(inp, "jogo") is var jid && jid != "" ? Jogos.NomeDe(jid) : "";
+                    return ac == "fechar" ? new Card("Fechar o jogo", qual + ". O que não foi salvo pode se perder.", itens, true)
+                        : new Card(ac switch { "jogar" => "Abrir o jogo", "instalar" => "Instalar o jogo", "voltar" => "Voltar ao jogo", "pausar" => "Pausar o download", "continuar" => "Continuar o download", _ => "Abrir o " + Jogos.Nome }, qual, itens, false);
                 }
             case "renomear":
                 return new Card("Renomear", Str(inp, "caminho") + " → " + Str(inp, "novo_nome"), itens, false);
@@ -592,7 +602,15 @@ Pastas do usuário:
             required = campos.Where(c => c.obrig).Select(c => c.nome).ToArray(),
         };
 
-        public static readonly object[] Lista =
+        // As de jogos só existem para quem tem o Covil instalado
+        public static object[] Lista => Jogos.Instalado ? Sempre.Concat(DeJogos).ToArray() : Sempre;
+        static readonly object[] DeJogos =
+        {
+            new { name = "jogos_ver", description = "Os jogos do usuário agora: o que está jogando e desde quando, os 8 jogados por último (com horas e se está instalado), downloads em andamento, quantos jogos grátis novos e quantos desejos chegaram no preço.", inputSchema = Obj() },
+            new { name = "jogos_procurar", description = "Procura um jogo pelo nome na biblioteca do usuário, em todas as lojas. Devolve até 8, com id, horas e se está instalado.", inputSchema = Obj(("nome", "string", "nome ou parte do nome", true)) },
+            new { name = "jogos_fazer", description = "Faz algo no app de jogos. Só quando o usuário pedir. Fechar um jogo pede a aprovação dele.", inputSchema = Obj(("acao", "string", "jogar | instalar | fechar | voltar (traz o jogo aberto para a frente) | pausar | continuar (download) | abrir_tela", true), ("jogo", "string", "id que veio de jogos_ver ou jogos_procurar", false), ("tela", "string", "para abrir_tela: inicio | biblioteca | jogo | loja | gratis | downloads | ajustes", false)) },
+        };
+        static readonly object[] Sempre =
         {
             new { name = "ilhota_agora", description = "O que está acontecendo agora: data e hora, música tocando, compromissos de hoje, clima, janelas abertas, últimos textos copiados, notificações recentes e arquivos da Prateleira.", inputSchema = Obj() },
             new { name = "procurar_arquivos", description = "Procura arquivos e pastas pelo nome (sem diferenciar maiúsculas e acentos) na Área de trabalho, Documentos, Downloads, Imagens, Vídeos, Músicas e no Google Drive. Devolve até 40 resultados, os mais novos primeiro.", inputSchema = Obj(("consulta", "string", "parte do nome", true), ("pasta", "string", "procurar só dentro desta pasta (opcional)", false)) },
@@ -623,7 +641,7 @@ Pastas do usuário:
         {
             token.ThrowIfCancellationRequested();
             // A aprovação é exigida aqui, onde a mutação realmente acontece, não só no cliente do modelo.
-            if (nome is "mover" or "renomear" or "apagar" or "escrever_arquivo" || (ia == "chatgpt" && nome is not ("ilhota_agora" or "procurar_arquivos" or "listar_pasta" or "ler_arquivo" or "perguntar")))
+            if (nome is "mover" or "renomear" or "apagar" or "escrever_arquivo" || (nome == "jogos_fazer" && Arg(a, "acao") == "fechar") || (ia == "chatgpt" && nome is not ("ilhota_agora" or "jogos_ver" or "jogos_procurar" or "procurar_arquivos" or "listar_pasta" or "ler_arquivo" or "perguntar")))
             {
                 var d = await PedirFerramenta(ia, nome, a, token);
                 if (!d.sim || token.IsCancellationRequested) return "O usuário não autorizou. Não tente de outro jeito.";
@@ -653,6 +671,9 @@ Pastas do usuário:
                         return "Texto gravado em " + c;
                     }
                 case "ilhota_agora": return await Agora();
+                case "jogos_ver": return await Jogos.Ver();
+                case "jogos_procurar": return await Jogos.Achar(Arg(a, "nome"));
+                case "jogos_fazer": return await Jogos.Fazer(Arg(a, "acao"), Arg(a, "jogo"), Arg(a, "tela"));
                 case "procurar_arquivos": return Procurar(Arg(a, "consulta"), Arg(a, "pasta"));
                 case "listar_pasta":
                     {

@@ -88,4 +88,5 @@ docs/              notas e notas de versão (docs/versoes/X.Y.Z.md vira o texto 
 - `Sistema/Jogos.cs`: cliente do app de jogos (Covil) por canal local do Windows. Contrato: `docs/PONTE-ILHOTA.md` em `Gabriel-Surdin/covil-versoes`. Descoberta por `HKCU\Software\Surdin\Jogos`; sem ela, `jgTem` é falso e nada de jogos aparece.
 - Só liga sozinho se o Covil já estiver aberto (confere a cada 5 s com `WaitNamedPipe`, sem custo). Só abre o Covil (`--fundo`) quando a pessoa entra na aba ou pede algo.
 - Página: funções `jg*` em `app.js`. O resumo refaz a tela só quando algo muda; `jogosBaixando` chega a cada segundo, sem capas, e mexe só nos números. Nome de jogo nunca vai para o log.
+- Assistente (0.26.1): `jogos_ver`, `jogos_procurar` e `jogos_fazer` usam a mesma conversa, sem as capas. Só entram na lista com o Covil instalado; fechar um jogo pede o cartão. A ponte não entrega a biblioteca inteira, preços nem os nomes dos grátis.
 - `tests/jogos.cjs` + `tests/jogos.ps1`: abre a Ilhota de verdade ao lado do Covil publicado. Roda no ramo `trabalho`.
