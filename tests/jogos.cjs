@@ -13,7 +13,7 @@ const ok = (c, t) => { console.log((c ? '[teste] ok: ' : '[teste] FALHOU: ') + t
   // O Assistente de verdade, com um Claude de mentira (claude-falso.cjs) que usa as ferramentas da ilha
   if (parte === 'assistente') {
     const fs = require('fs'), saida = process.env.TEMP + '\\ilhota-jogos\\assistente.json';
-    await p.evaluate(() => window.chrome.webview.postMessage({ tipo: 'assistenteEnviar', ia: 'claude', texto: 'quais jogos eu tenho?' }));
+    await p.evaluate(() => window.chrome.webview.postMessage(JSON.stringify({ tipo: 'assistenteEnviar', ia: 'claude', texto: 'quais jogos eu tenho?' })));
     let r; for (let i = 0; i < 120 && !r; i++) { try { r = JSON.parse(fs.readFileSync(saida, 'utf8')); } catch { await p.waitForTimeout(500); } }
     ok(r, 'o Assistente respondeu'); console.log(JSON.stringify(r).slice(0, 3000));
     ok(r.lista.includes('jogos_ver') && r.lista.includes('jogos_procurar') && r.lista.includes('jogos_fazer') && r.livres && r.instrucoes, 'ele conhece as ferramentas de jogos');
