@@ -223,7 +223,9 @@ sealed partial class Gerente
     void AcertarMesa(JsonElement cfg)
     {
         bool on = cfg.TryGetProperty("mesa", out var m) && m.ValueKind == JsonValueKind.Object && m.TryGetProperty("pecas", out var p) && p.ValueKind == JsonValueKind.Array && p.GetArrayLength() > 0;
-        if (cfg.TryGetProperty("mesa", out var m2) && m2.ValueKind == JsonValueKind.Object && m2.TryGetProperty("semIcones", out var si)) Sistema.Mesa.Icones(si.ValueKind != JsonValueKind.True);
+        // sem a escolha gravada (ex.: voltou tudo ao padrão) os ícones também voltam; só mexe se fomos nós que escondemos
+        bool sem = cfg.TryGetProperty("mesa", out var m2) && m2.ValueKind == JsonValueKind.Object && m2.TryGetProperty("semIcones", out var si) && si.ValueKind == JsonValueKind.True;
+        Sistema.Mesa.Icones(!sem);
         if (!on) { foreach (var x in mesas) x.Close(); mesas.Clear(); return; }
         if (mesas.Count == 0) foreach (var t in Screen.AllScreens) { var j = new JanelaMesa(this, t); mesas.Add(j); j.Show(); }
         else foreach (var x in mesas) x.Config(cfg.GetRawText());
