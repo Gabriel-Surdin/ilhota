@@ -2908,7 +2908,7 @@
   function lzTirarProg() { lz.progs = (lz.progs || []).filter(function (x) { return x.id !== lz.prog; }); lz.prog = null; lz.progFase = ''; }
   function lzReceber(o, d) {
     if (o === 'medindo') { lz.medindo = d ? true : lz.disco ? false : null; lzDesenhar('limpeza'); }
-    else if (o === 'espaco') { lz.disco = d; lz.medindo = false; lzDesenhar('limpeza'); }
+    else if (o === 'espaco') { lz.disco = d; lz.medindo = !!d.parcial; lzDesenhar('limpeza'); }
     else if (o === 'itens') { if (lz.fase !== 'limpando') { lz.itens = d; lzDesenhar('limpeza'); } }
     else if (o === 'limpando') { lz.indo = d.id; lzDesenhar('limpeza'); }
     else if (o === 'limpou') {

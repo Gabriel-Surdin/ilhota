@@ -215,8 +215,8 @@ static class Limpeza
     static int medindo;
     static void Espaco(Action<string> responder, bool denovo)
     {
-        bool novo = false;
-        try { if (File.Exists(ArqEspaco)) { responder("window.ilhota && ilhota.limpeza('espaco'," + File.ReadAllText(ArqEspaco) + ")"); novo = (DateTime.UtcNow - File.GetLastWriteTimeUtc(ArqEspaco)).TotalMinutes < 30; } } catch { }
+        bool novo = false, jaTinha = false;
+        try { if (File.Exists(ArqEspaco)) { responder("window.ilhota && ilhota.limpeza('espaco'," + File.ReadAllText(ArqEspaco) + ")"); jaTinha = true; novo = (DateTime.UtcNow - File.GetLastWriteTimeUtc(ArqEspaco)).TotalMinutes < 30; } } catch { }
         if (novo && !denovo) return;
         if (Interlocked.Exchange(ref medindo, 1) == 1) return;
         try
@@ -224,7 +224,7 @@ static class Limpeza
             responder(Js("medindo", true));
             Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
             var t = Stopwatch.StartNew();
-            string json = JsonSerializer.Serialize(MedirDisco());
+            string json = JsonSerializer.Serialize(MedirDisco(p => { if (!jaTinha) responder(Js("espaco", p)); }));
             try { File.WriteAllText(ArqEspaco, json); } catch { }
             Dados.Log($"limpeza: disco medido em {t.Elapsed.TotalSeconds:0.0} s");
             responder("window.ilhota && ilhota.limpeza('espaco'," + json + ")");
@@ -239,33 +239,38 @@ static class Limpeza
         try { return new DirectoryInfo(d).EnumerateDirectories("*", tudo).Where(x => !Atalho(x.Attributes)).Select(x => x.FullName).ToList(); } catch { return Array.Empty<string>(); }
     }
 
-    static object MedirDisco()
+    // mostrar: chamado a cada parte que fica pronta (as rápidas primeiro), para a tela não ficar esperando o disco inteiro
+    static object MedirDisco(Action<object> mostrar)
     {
         string raiz = Path.GetPathRoot(Environment.SystemDirectory);
-        var disco = new DriveInfo(raiz); double usado = Mb(disco.TotalSize - disco.TotalFreeSpace);
-        var jogos = Jogos(raiz); var fora = jogos.Select(j => j.caminho).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var programas = PastasDeProgramas().SelectMany(Pastas).Where(p => !fora.Contains(p)).AsParallel().WithDegreeOfParallelism(4).Select(p => new Parte(Path.GetFileName(p), Mb(Tamanho(p, fora)), p)).ToList();
-        var usuario = PartesDoUsuario(fora);
-        var memoria = new List<Parte>();
+        var disco = new DriveInfo(raiz); double usado = Mb(disco.TotalSize - disco.TotalFreeSpace), win = 0;
+        List<Parte> jogos = new(), programas = new(), usuario = new(), memoria = new();
+        double Soma(IEnumerable<Parte> l) => l.Sum(x => x.mb);
+        object Montar(bool parcial)
+        {
+            double conhecido = Soma(jogos) + Soma(programas) + Soma(usuario) + Soma(memoria);
+            double w = Math.Max(0, Math.Min(win, usado - conhecido)); // o Windows conta alguns arquivos dele mais de uma vez
+            var partes = new List<object>();
+            void Por(string id, string nome, double mb, List<Parte> itens) { if (mb >= 100) partes.Add(new { id, nome, mb = Math.Round(mb), itens }); }
+            Por("jogos", "Jogos", Soma(jogos), Maiores(jogos));
+            Por("usuario", "Seus arquivos e dados dos apps", Soma(usuario), Maiores(usuario));
+            Por("programas", "Programas", Soma(programas), Maiores(programas));
+            Por("windows", "Windows", w, new());
+            Por("memoria", "Memória e hibernação", Soma(memoria), Maiores(memoria));
+            if (!parcial) Por("resto", "Restauração e partes protegidas", usado - conhecido - w, new());
+            return new { total = Mb(disco.TotalSize), usado, letra = raiz[..2], quando = DateTimeOffset.Now.ToUnixTimeMilliseconds(), partes, parcial };
+        }
         try
         {
             foreach (var f in new DirectoryInfo(raiz).EnumerateFiles("*.sys", tudo))
-                if (f.Name.ToLowerInvariant() is var n && n is "pagefile.sys" or "swapfile.sys" or "hiberfil.sys") memoria.Add(new(f.Name.StartsWith("hiber", StringComparison.OrdinalIgnoreCase) ? "Hibernação" : f.Name.StartsWith("page", StringComparison.OrdinalIgnoreCase) ? "Memória em disco" : "Memória dos apps da Loja", Mb(f.Length), ""));
+                if (f.Name.ToLowerInvariant() is "pagefile.sys" or "swapfile.sys" or "hiberfil.sys") memoria.Add(new(f.Name.StartsWith("hiber", StringComparison.OrdinalIgnoreCase) ? "Hibernação" : f.Name.StartsWith("page", StringComparison.OrdinalIgnoreCase) ? "Memória em disco" : "Memória dos apps da Loja", Mb(f.Length), ""));
         }
         catch { }
-        double win = Mb(Pastas(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).AsParallel().WithDegreeOfParallelism(4).Sum(p => Tamanho(p)));
-        double Soma(IEnumerable<Parte> l) => l.Sum(x => x.mb);
-        double conhecido = Soma(jogos) + Soma(programas) + Soma(usuario) + Soma(memoria);
-        win = Math.Max(0, Math.Min(win, usado - conhecido)); // o Windows conta alguns arquivos dele mais de uma vez
-        var partes = new List<object>();
-        void Por(string id, string nome, double mb, List<Parte> itens) { if (mb >= 100) partes.Add(new { id, nome, mb = Math.Round(mb), itens }); }
-        Por("jogos", "Jogos", Soma(jogos), Maiores(jogos));
-        Por("usuario", "Seus arquivos e dados dos apps", Soma(usuario), Maiores(usuario));
-        Por("programas", "Programas", Soma(programas), Maiores(programas));
-        Por("windows", "Windows", win, new());
-        Por("memoria", "Memória e hibernação", Soma(memoria), Maiores(memoria));
-        Por("resto", "Restauração e partes protegidas", usado - conhecido - win, new());
-        return new { total = Mb(disco.TotalSize), usado, letra = raiz[..2], quando = DateTimeOffset.Now.ToUnixTimeMilliseconds(), partes };
+        jogos = Jogos(raiz); var fora = jogos.Select(j => j.caminho).ToHashSet(StringComparer.OrdinalIgnoreCase); mostrar(Montar(true));
+        usuario = PartesDoUsuario(fora); mostrar(Montar(true));
+        win = Mb(Pastas(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).AsParallel().WithDegreeOfParallelism(4).Sum(p => Tamanho(p))); mostrar(Montar(true));
+        programas = PastasDeProgramas().SelectMany(Pastas).Where(p => !fora.Contains(p)).AsParallel().WithDegreeOfParallelism(4).Select(p => new Parte(Path.GetFileName(p), Mb(Tamanho(p, fora)), p)).ToList();
+        return Montar(false);
     }
 
     static IEnumerable<string> PastasDeProgramas() => new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData }
