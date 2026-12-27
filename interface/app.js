@@ -31,7 +31,7 @@
   var formaDaIlha = null;
   function mandarForma(o) {
     if (!o.voo) formaDaIlha = o;
-    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: o.partes.concat(dockPartes(), trocaPartes()) }));
+    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: o.partes.concat(dockPartes(), trocaPartes(), window.trocasPartes ? window.trocasPartes() : []) }));
   }
   function reenviarForma() { if (dentroDoApp && formaDaIlha && !(voo && voo.moveu)) mandarForma(formaDaIlha); }
 
@@ -2040,7 +2040,7 @@
   // Ajustes (0.17): menu de seções à esquerda; Ilha e Painel têm partes no topo. config.secaoAjustes guarda a página final.
   var SECOES = [
     ['ilha', 'ilha-f', 'Ilha'], ['dock', 'dock', 'Dock'], ['painel', 'ilha-a', 'Painel'], ['cores', 'pincel', 'Cores'],
-    ['notificacoes', 'sino', 'Notificações'], ['assistente', 'claude', 'Assistente'], ['sistema', 'engrenagem', 'Sistema']
+    ['notificacoes', 'sino', 'Notificações'], ['assistente', 'claude', 'Assistente'], ['lugar', 'janelas', 'Windows'], ['sistema', 'engrenagem', 'Sistema']
   ];
   var PARTES = {
     ilha: [['formato', 'Formato'], ['pecas', 'Peças'], ['tamanho', 'Tamanho'], ['posicao', 'Posição']],
@@ -2304,6 +2304,7 @@
     if (sec === 'cores') return telaCores();
     if (sec === 'notificacoes') return comEngrenagem(telaNotificacoes(), 'ms-settings:notifications', 'Notificações');
     if (sec === 'assistente') return telaAjustesAssistente();
+    if (sec === 'lugar') return telaLugar();
     return comEngrenagem(secaoAntiga('inicio'), 'ms-settings:startupapps', 'Apps que abrem com o Windows') +
       comEngrenagem(cartao('', linhaOpcoes('Barra do Windows', segsHtml('data-barra-win', [['esconder', 'Esconder'], ['manter', 'Manter junto']], config.barraWin === 'manter' ? 'manter' : 'esconder'),
           config.barraWin === 'manter' ? 'Ao escolher Manter, a ilha passa para a Compacta.' : 'A Ilhota faz o papel dela.') +
@@ -2311,6 +2312,30 @@
       comEngrenagem(secaoAntiga('atualizacoes'), 'ms-settings:windowsupdate', 'Windows Update') +
       cartao('', '<span class="fraco aj-ajuda">Volta todos os ajustes ao jeito que a Ilhota vem instalada. Fixados, agenda, Prateleira e notificações guardadas não são apagados.</span>',
         padraoConfirmando ? '<button class="padrao-btn perigo" data-padrao="tudo">' + svg('desfazer', 14) + '<span>Tem certeza? Clique de novo para voltar tudo</span></button>' : botaoPadrao('tudo', 'Voltar tudo ao padrão'));
+  }
+  // 0.28: cada coisa que a Ilhota faz no lugar do Windows, com a sua chave
+  function trocaCfg() { return config.trocas && typeof config.trocas === 'object' ? config.trocas : (config.trocas = {}); }
+  var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false };
+  function trocaOn(k) { var v = trocaCfg()[k]; return v === undefined ? TROCAS_PADRAO[k] : v === true; }
+  function telaLugar() {
+    var l = function (k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); };
+    var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao, mesa = config.mesa || {}, tem = function (t) { return (mesa.pecas || []).some(function (p) { return p.t === t; }); };
+    return cartao('ARQUIVOS', l('explorador', 'Explorador da Ilhota', 'Abre com Win+E.') + (trocaOn('explorador') ? l('pastas', 'Pastas também abrem nele', 'Vale para as pastas abertas na área de trabalho e por outros programas.', true) : '') +
+        '<button class="botao aj-solto" data-explorador>Abrir o explorador</button>') +
+      cartao('TECLADO', l('volume', 'Volume', 'Mostra o nosso ao usar as teclas de volume. Com Shift, muda o brilho do monitor onde está o mouse.') +
+        l('print', 'Print', 'Win+Shift+S.') + (trocaOn('print') ? l('printTecla', 'Usar também a tecla Print Screen', 'Desligue o Lightshot antes, se ele usar essa tecla.', true) : '') +
+        l('colar', 'Copiados', 'Win+V: escolha e ele já cola.')) +
+      cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, ou use Win+Z.') +
+        (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) : '')) +
+      cartao('ÁREA DE TRABALHO', '<span class="fraco aj-ajuda">As peças ficam atrás dos programas. Arraste para mudar de lugar; botão direito muda o tamanho ou tira.</span>' +
+        MESA_PECAS.map(function (p) { return linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'mesaPeca', p[0], tem(p[0])); }).join('') +
+        linhaChave('<span><b>Esconder os ícones do Windows</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('lugar');
+  }
+  var MESA_PECAS = [['relogio', 'relogio', 'Relógio grande'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'O que está na área de trabalho']];
+  function mesaTroca(t) {
+    var m = config.mesa && typeof config.mesa === 'object' ? config.mesa : (config.mesa = {}); if (!Array.isArray(m.pecas)) m.pecas = [];
+    if (m.pecas.some(function (p) { return p.t === t; })) m.pecas = m.pecas.filter(function (p) { return p.t !== t; });
+    else m.pecas.push({ t: t, tela: chaveTela(), g: 'm' }); // sem x e y: a própria área de trabalho acha um lugar livre
   }
   function manterRolagem(f) { var sc = document.querySelector('.secao'), y = sc ? sc.scrollTop : 0; f(); var sc2 = document.querySelector('.secao'); if (sc2) sc2.scrollTop = y; }
   // Arrastar pela alça para mudar a ordem (peças da ilha fechada e abas): a linha segue o mouse e as outras abrem espaço
@@ -2364,6 +2389,7 @@
     if (qual === 'aberta' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
     if (qual === 'cores' || tudo) { delete config.midiaGrad; delete config.eqCor; delete config.visual; delete config.fundoVisual; config.cor = '#FFFFFF'; aplicarVisual(); }
     if (qual === 'notificacoes' || tudo) { config.notifApps = {}; delete config.semToast; config.baloes = 'so'; enviar({ tipo: 'baloes', so: true }); }
+    if (qual === 'lugar' || tudo) { delete config.trocas; config.mesa = {}; }
     if (tudo) config.barraWin = 'esconder';
     if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; config.casaIlha = 'topo'; config.lugares = {}; }
     if (tudo) { config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
@@ -2467,6 +2493,8 @@
     if (e.target.closest('[data-voltar-casa]')) { voltarParaCasa(); setTimeout(desenharConteudo, 500); return; }
     var mo = e.target.closest('[data-modo]');
     if (mo) { config.modoIlha = mo.dataset.modo; salvar(); aplicarModo(); desenharConteudo(); return; }
+    if (e.target.closest('[data-explorador]')) { fechar(); enviar({ tipo: 'explorador' }); return; }
+    var va = e.target.closest('[data-vao]'); if (va) { trocaCfg().vao = +va.dataset.vao; salvar(); manterRolagem(desenharConteudo); return; }
     var ch = e.target.closest('[data-chave]');
     if (ch) { trocarChave(ch.dataset.chave, ch.dataset.id); return; }
     var se = e.target.closest('[data-secao]');
@@ -3507,6 +3535,12 @@
       if (j >= 0) s2.splice(j, 1); else { s2.push(id); enviar({ tipo: 'siteDesligar', nome: id }); }
     } else if (tipo === 'teclaWin') {
       config.teclaWin = config.teclaWin === false; enviar({ tipo: 'teclaWin', ligada: config.teclaWin });
+    } else if (tipo === 'troca') {
+      trocaCfg()[id] = !trocaOn(id);
+    } else if (tipo === 'mesaPeca') {
+      mesaTroca(id);
+    } else if (tipo === 'mesaIcones') {
+      config.mesa = config.mesa || {}; config.mesa.semIcones = config.mesa.semIcones !== true;
     } else if (tipo === 'altTab') {
       config.altTab = config.altTab === false; enviar({ tipo: 'altTab', ligada: config.altTab });
     } else if (tipo === 'comWindows') {
@@ -4826,7 +4860,7 @@
       atualizarVisibilidadeBandeja();
       desenharSino();
     },
-    foraDeFoco: function () { dockFecharVol(); fecharMenu(); fecharMiniaturas(); fechar(); },
+    foraDeFoco: function () { if (window.trocas) window.trocas.fora(); dockFecharVol(); fecharMenu(); fecharMiniaturas(); fechar(); },
     janelas: function (l) { janelasAbertas = l || []; desenharApps(); if (aberta && config.aba === 'inicio') desenharAppsInicio(); },
     indice: function (l) { indiceApps = l || []; desenharApps(); /* ícones dos fixados na ilha fechada chegam com o índice */ if (buscando) desenharBusca(); if (aberta && config.aba === 'inicio') { if (escolhendoFixado) desenharConteudo(); else desenharAppsInicio(); } },
     recentes: function (l) { recentes = l || []; if (buscando) desenharBusca(); },
@@ -4941,6 +4975,7 @@
     spotifyBusca: function (r) { if (spTexto.trim() !== r.q) return; spBusca = r; if (aberta && config.aba === 'musica') desenharMantendoBusca(); },
     spotifyConectou: function (ok) { spConectando = false; if (!ok) aviso('Não deu certo. Tente de novo.'); enviar({ tipo: 'spotify' }); },
     aviso: function (t) { aviso(t); },
+    ajustes: function (sec) { config.secaoAjustes = sec; abrir('personalizar'); },
     jogos: jgReceber, jogosBaixando: jgBaixando, jogosErro: jgFalhou,
     jogosArte: function (d) { if (!d || !d.jogo || !d.arte) return; jgArtes[d.jogo] = d.arte; var j = jgEscolhido(); if (j && j.id === d.jogo) jgFundoNovo(); },
     jogosBusca: function (b, d) { jgAchados = { q: norm(b), l: d && d.jogos || [] }; if (buscando && norm(q.value.trim()) === jgAchados.q) desenharBusca(); },
@@ -4967,6 +5002,14 @@
       // então funciona mesmo quando um app por cima "rouba" a faixa fina do topo (aconteceu com o ChatGPT)
       if (autoEscondida && (paraCima() ? y / k > window.innerHeight - 4 : y / k < 4) && Math.abs(x / k - window.innerWidth / 2) < Math.max(ilha.getBoundingClientRect().width + 160, 480) / 2) { mostrarAuto(); enviar({ tipo: 'topo' }); } },
     atualizacao: function (e) { estadoAtualizacao = e || {}; if (aberta) { desenharAbas(); if (config.aba === 'personalizar') desenharConteudo(); } }
+  };
+
+  // o que as outras peças usam daqui (trocas.js)
+  window.pecasIlha = {
+    enviar: enviar, svg: svg, esc: esc, norm: norm, parteDe: parteDe, reenviar: reenviarForma, lugar: baseLugar, alturaIlha: alturaPilula,
+    vao: function () { return ((config.trocas || {}).vao === undefined ? 8 : config.trocas.vao) / 2 / (window.devicePixelRatio || 1); },
+    fechar: function () { esconderDica(); esconderPop(); fecharMenu(); if (miniAberta) fecharMiniaturas(true); dockFecharVol(); fechar(); if (window.trocas) { var c = document.getElementById('colar'); if (c) c.hidden = true; } },
+    guardar: function (k, v) { config[k] = v; salvar(); if (aberta && config.aba === 'personalizar') desenharConteudo(); }
   };
 
   // Aberta direto no navegador (para testar o visual sem o programa)

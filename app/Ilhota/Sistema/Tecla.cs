@@ -75,6 +75,37 @@ static class Tecla
         return true;
     }
 
+    // ---------- 0.28: teclas que a Ilhota atende no lugar do Windows (ver GerenteTrocas). A mesma regra: decide na hora e avisa.
+    public static volatile bool PodeVolume, PodePrint, PodePrintTecla, PodeColar, PodeEncaixe, PodeExplorador;
+    public static Action<string> Atalho = _ => { };
+    static uint engolida; // a tecla que desceu com a gente também sobe com a gente
+    static bool Apertada(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+    static bool GanchoAtalho(KBD k, bool desce, bool sobe)
+    {
+        if (sobe && k.vk == engolida) { engolida = 0; return true; }
+        if (!desce) return false;
+        bool shift = Apertada(0x10), ctrl = Apertada(0x11), alt = Apertada(0x12), win = Apertada(0x5B) || Apertada(0x5C);
+        string o = null;
+        if (k.vk is 0xAD or 0xAE or 0xAF)
+        {
+            if (PodeVolume && !ctrl && !alt && !win) o = k.vk == 0xAD ? "mudo" : (shift ? "brilho" : "volume") + (k.vk == 0xAF ? "+" : "-");
+        }
+        else if (k.vk == 0x2C) { if (PodePrintTecla && !ctrl && !alt && !win && !shift) o = "print"; }
+        else if (win && !ctrl && !alt)
+        {
+            if (k.vk == 0x53 && shift && PodePrint) o = "print";
+            else if (!shift) o = k.vk switch { 0x56 when PodeColar => "colar", 0x5A when PodeEncaixe => "encaixe", 0x45 when PodeExplorador => "explorador", _ => null };
+        }
+        if (o == null) return false;
+        // segurando: só o volume e o brilho repetem
+        bool repete = engolida == k.vk; engolida = k.vk;
+        if (!repete || o[^1] is '+' or '-') { var oo = o; ThreadPool.QueueUserWorkItem(_ => Atalho(oo)); }
+        // o Windows não viu a letra: sem isto, soltar o Win abriria o menu Iniciar
+        if (win && !repete) { outraTecla = true; keybd_event(0xE8, 0, 0, IntPtr.Zero); keybd_event(0xE8, 0, 2, IntPtr.Zero); }
+        return true;
+    }
+    public static void CtrlV() { keybd_event(0x11, 0, 0, IntPtr.Zero); keybd_event(0x56, 0, 0, IntPtr.Zero); keybd_event(0x56, 0, 2, IntPtr.Zero); keybd_event(0x11, 0, 2, IntPtr.Zero); }
+
     public static void Parar() { if (linha != 0) PostThreadMessage(linha, 0x0012, IntPtr.Zero, IntPtr.Zero); } // WM_QUIT
 
     static IntPtr Gancho(int codigo, IntPtr w, IntPtr l)
@@ -83,6 +114,7 @@ static class Tecla
         var k = Marshal.PtrToStructure<KBD>(l);
         bool desce = w == (IntPtr)0x100 || w == (IntPtr)0x104, sobe = w == (IntPtr)0x101 || w == (IntPtr)0x105;
         if (k.vk != 0xE8 && GanchoTroca(k, desce, sobe)) return (IntPtr)1;
+        if (k.vk != 0xE8 && GanchoAtalho(k, desce, sobe)) return (IntPtr)1;
         if (Ligada)
         {
             bool win = k.vk == 0x5B || k.vk == 0x5C;

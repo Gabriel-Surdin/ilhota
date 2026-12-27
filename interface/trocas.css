@@ -1,0 +1,35 @@
+/* 0.28: volume e brilho, copiados (Win+V), encaixe e print. As cores vêm do estilo.css (mudam com o visual). */
+.tc { position: fixed; box-sizing: border-box; color: var(--texto); background: var(--painel-bg); outline: none; }
+.tc svg { flex: none; }
+@keyframes tc-desce { from { transform: translateY(-14px) scale(.94); opacity: 0; } }
+.osd { z-index: 12; display: flex; align-items: center; gap: 12px; width: 268px; height: 48px; padding: 0 18px 0 16px; border-radius: 24px; animation: tc-desce .2s var(--mola); transition: opacity .18s, transform .18s; }
+.osd.saindo { opacity: 0; transform: translateY(-10px); } .osd-ic { display: flex; }
+.osd-barra { flex: 1; height: 6px; border-radius: 3px; background: var(--trilho); overflow: hidden; } .osd-barra b { display: block; height: 100%; border-radius: 3px; background: var(--cor); transition: width .12s ease-out; }
+.osd.mudo .osd-barra b { background: var(--marca); } .osd-num { min-width: 30px; text-align: right; font: 600 14px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.osd.sem .osd-barra { display: none; } .osd.sem .osd-num, .osd.recado .osd-num { flex: 1; text-align: left; } .osd.recado { width: auto; max-width: min(520px, 90vw); } .osd.recado .osd-barra { display: none; }
+
+.colar { z-index: 12; width: 420px; max-width: calc(100vw - 16px); border-radius: 26px; padding: 12px; display: flex; flex-direction: column; gap: 8px; animation: tc-desce .22s var(--mola); }
+.cl-busca { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 16px; background: var(--card); color: var(--fraco); } .cl-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--texto); font: 15px Inter, sans-serif; }
+.cl-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--trilho) transparent; }
+.cl-item { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.4; } .cl-item.sel { background: var(--sobre); }
+.cl-txt { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; } .cl-img { width: 96px; height: 54px; border-radius: 8px; background: var(--card) center / cover no-repeat; } .cl-item .fraco { flex: 1; }
+.cl-vazio { margin: auto; color: var(--fraco); font-size: 14px; }
+
+.enc { z-index: 13; display: flex; gap: 10px; padding: 14px; border-radius: 26px; animation: tc-desce .2s var(--mola); } .enc-d { position: relative; width: 92px; height: 58px; }
+.enc-z { position: absolute; padding: 2px; border: 0; background: none; cursor: pointer; } .enc-z i { display: block; width: 100%; height: 100%; border-radius: 6px; background: var(--card3); transition: background .1s; } .enc-z.sel i { background: var(--cor); }
+body.encaixando .ilha { visibility: hidden; }
+.enc-prev { z-index: 11; border-radius: 16px; background: color-mix(in srgb, var(--cor) 22%, transparent); box-shadow: inset 0 0 0 2px var(--cor); transition: left .16s var(--mola), top .16s var(--mola), width .16s var(--mola), height .16s var(--mola); }
+
+.print { z-index: 40; inset: 0; background: transparent; cursor: crosshair; user-select: none; touch-action: none; overflow: hidden; } .print.chegando { opacity: 0; }
+.pr-foto, .pr-risco { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pr-sel, .pr-alvo { position: absolute; box-sizing: border-box; box-shadow: 0 0 0 4000px rgba(0, 0, 0, .5); pointer-events: none; } .pr-sel { outline: 1.5px solid #fff; } .pr-alvo { outline: 2px solid #fff; border-radius: 6px; }
+.print:not(.com-sel)::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .35); pointer-events: none; }
+.pr-sel i { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); } .pr-sel i:nth-child(1) { left: -6px; top: -6px; } .pr-sel i:nth-child(2) { right: -6px; top: -6px; } .pr-sel i:nth-child(3) { right: -6px; bottom: -6px; } .pr-sel i:nth-child(4) { left: -6px; bottom: -6px; }
+.pr-tam { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; font: 600 12px Inter, sans-serif; white-space: nowrap; }
+.pr-dica { position: absolute; z-index: 1; left: 50%; top: 14%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 14px 22px; border-radius: 24px; background: var(--painel-bg); font: 600 15px Inter, sans-serif; pointer-events: none; width: max-content; max-width: 90vw; } .pr-dica[hidden] { display: none; } .pr-dica span { color: var(--fraco); font-weight: 500; }
+.pr-barra { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 20px; background: var(--painel-bg); cursor: default; width: max-content; max-width: calc(100vw - 16px); flex-wrap: wrap; } .pr-barra[hidden] { display: none; } .pr-g { display: flex; gap: 2px; align-items: center; }
+.pr-barra button { height: 36px; min-width: 36px; border: 0; border-radius: 12px; background: none; color: var(--texto); cursor: pointer; display: grid; place-items: center; font: 600 13px Inter, sans-serif; } .pr-barra button:hover { background: var(--sobre); } .pr-barra button.on { background: var(--cor); color: var(--cor-txt); } .pr-barra button:disabled { opacity: .35; cursor: default; }
+.pr-barra .pr-t { padding: 0 13px; background: var(--card2); margin-left: 4px; } .pr-barra .pr-forte { background: var(--cor); color: var(--cor-txt); } .pr-barra .pr-forte:hover { background: var(--cor); opacity: .9; }
+.pr-cores button { min-width: 28px; } .pr-cores button::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--trilho); } .pr-cores button.on { background: var(--card3); } .pr-cores button.on::before { box-shadow: 0 0 0 2px var(--card3), 0 0 0 4px var(--cor); }
+.print[data-ferr="mover"].com-sel .pr-sel { cursor: move; } .pr-escreve { position: absolute; z-index: 3; min-width: 40px; padding: 0; border: 0; outline: 1px dashed rgba(255, 255, 255, .8); outline-offset: 5px; background: none; font: 600 22px/28px Inter, sans-serif; resize: none; overflow: hidden; white-space: pre; cursor: text; }
+@media (prefers-reduced-motion: reduce) { .tc, .enc-prev { animation: none; transition: none; } }

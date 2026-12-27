@@ -130,6 +130,7 @@ sealed class Janela : Form
         web.Settings.AreDefaultContextMenusEnabled = false;
         web.Settings.AreDevToolsEnabled = File.Exists(Path.Combine(Dados.Pasta, "dev.txt"));
         web.SetVirtualHostNameToFolderMapping("ilhota.app", Path.Combine(Dados.Programa, "interface"), CoreWebView2HostResourceAccessKind.DenyCors);
+        Directory.CreateDirectory(Gerente.PastaPrint); web.SetVirtualHostNameToFolderMapping("print.ilhota.app", Gerente.PastaPrint, CoreWebView2HostResourceAccessKind.Allow);
         // A página da ilha só pode ser a nossa: qualquer outro endereço abre no navegador normal.
         web.NavigationStarting += (s, a) => { if (!a.Uri.StartsWith("https://ilhota.app/")) { a.Cancel = true; Abrir(a.Uri); } else EsconderBlur(); };
         web.ProcessFailed += (s, a) => EsconderBlur();
@@ -217,6 +218,11 @@ sealed class Janela : Form
                 gerente.BarraWindowsMudou();
                 break;
             // Aviso descendo: garante a ilha por cima de tudo (um app maximizado na frente não pode cobrir o aviso)
+            // 0.28: no lugar do Windows (GerenteTrocas.cs)
+            case "print": painelAberto = false; gerente.Print(this, m.Clone()); break;
+            case "colar": painelAberto = false; if (m.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String) gerente.Colar(cid.GetString()); else gerente.VoltarFoco(); break;
+            case "encaixe": if (!m.TryGetProperty("zonas", out _)) painelAberto = false; Sistema.Encaixe.Mensagem(this, m.Clone()); break;
+            case "explorador": gerente.AbrirPasta(m.TryGetProperty("caminho", out var pc) ? pc.GetString() : null); break;
             case "topo": Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); break; // HWND_TOPMOST; sem mover, sem redimensionar, sem ativar, sem mexer no dono
             case "reserva":
                 {
@@ -898,6 +904,10 @@ sealed class Janela : Form
         catch { }
     }
     public bool Pronta => pronta && Visible;
+    public Rectangle Retangulo => tela.Bounds;
+    // o espaço dos apps neste monitor (sem a ilha, a dock e a barra)
+    public Rectangle Area => Screen.AllScreens.FirstOrDefault(t => t.DeviceName == tela.DeviceName)?.WorkingArea ?? tela.WorkingArea;
+    public void TomarFoco() { painelAberto = true; Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } }
     public bool AreaCertaPublica() => (reserva <= 0 && reservaDock <= 0) || AreaCerta();
     bool AreaCerta()
     {
@@ -1139,6 +1149,7 @@ sealed class Janela : Form
             _ => null,
         };
         if (nome is "bloquear" or "suspender" or "reiniciar" or "desligar") { Energia(nome); return; }
+        if (gerente.ExploradorLigado && nome is "explorador" or "downloads" or "documentos" && gerente.ExploradorLigado) { gerente.AbrirPasta(alvo == "explorer.exe" ? null : alvo); return; }
         if (nome == "areaTrabalho") { Sistema.Janelas.AreaDeTrabalho(); return; }
         if (alvo == null) return;
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(alvo.StartsWith("shell:") ? "explorer.exe" : alvo, alvo.StartsWith("shell:") ? alvo : "") { UseShellExecute = true }); }
@@ -1224,6 +1235,7 @@ sealed class Janela : Form
     // A janela da frente é nossa? (a ilha, um site embutido, ou o navegador interno abrindo) — então não é "clicar fora"
     public bool EhNosso(IntPtr f)
     {
+        if (gerente.EhExplorador(f)) return false; // é nosso programa, mas é uma janela como as outras
         if (f == IntPtr.Zero || f == Handle || gerente.EhSite(f)) return true;
         Nativo.GetWindowThreadProcessId(f, out uint pid);
         if (pid == Environment.ProcessId) return true;

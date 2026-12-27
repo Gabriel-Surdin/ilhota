@@ -119,31 +119,34 @@ static class Indice
     }
 
     // Ícone pelo próprio Windows (o mesmo do menu Iniciar), 48 px, com transparência
-    public static string Icone(string caminhoShell, int tam = 48)
+    public static string Icone(string caminhoShell, int tam = 48) { var b = Imagem(caminhoShell, tam, 0x1); return b == null ? "" : "data:image/png;base64," + Convert.ToBase64String(b); }
+    // opcoes: 0x1 o melhor que tiver, 0x4 só o ícone, 0x8 só a miniatura (nada se não houver)
+    public static byte[] Imagem(string caminhoShell, int tam, int opcoes)
     {
         IntPtr hb = IntPtr.Zero;
         try
         {
             var iid = typeof(IShellItemImageFactory).GUID;
             SHCreateItemFromParsingName(caminhoShell, IntPtr.Zero, ref iid, out var f);
-            if (f.GetImage(new SIZE { cx = tam, cy = tam }, 0x1 /* só ícone */, out hb) != 0 || hb == IntPtr.Zero) return "";
+            if (f.GetImage(new SIZE { cx = tam, cy = tam }, opcoes, out hb) != 0 || hb == IntPtr.Zero) return null;
             Marshal.ReleaseComObject(f);
             GetObject(hb, Marshal.SizeOf<DIBSECTION>(), out var ds);
             var bm = ds.bm;
-            if (bm.bits != 32 || bm.dados == IntPtr.Zero) { using var b0 = Image.FromHbitmap(hb); return Png(b0); }
+            if (bm.bits != 32 || bm.dados == IntPtr.Zero) { using var b0 = Image.FromHbitmap(hb); return PngB(b0); }
             // De baixo para cima (altura positiva no cabeçalho) lê com passo negativo; de cima para baixo, normal
             bool deBaixo = ds.cab.h > 0;
             using var bmp = deBaixo
                 ? new Bitmap(bm.w, bm.h, -bm.largura, PixelFormat.Format32bppPArgb, bm.dados + bm.largura * (bm.h - 1))
                 : new Bitmap(bm.w, bm.h, bm.largura, PixelFormat.Format32bppPArgb, bm.dados);
             using var copia = new Bitmap(bmp);
-            return Png(copia);
+            return PngB(copia);
         }
-        catch { return ""; }
+        catch { return null; }
         finally { if (hb != IntPtr.Zero) DeleteObject(hb); }
     }
 
-    static string Png(Image i) { using var ms = new MemoryStream(); i.Save(ms, ImageFormat.Png); return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()); }
+    static byte[] PngB(Image i) { using var ms = new MemoryStream(); i.Save(ms, ImageFormat.Png); return ms.ToArray(); }
+    static string Png(Image i) => "data:image/png;base64," + Convert.ToBase64String(PngB(i));
 
     public static void AbrirApp(string id)
     {

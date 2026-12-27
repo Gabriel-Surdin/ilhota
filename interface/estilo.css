@@ -1419,3 +1419,4 @@ body.trocando .ilha { visibility: hidden; }
 .tr-fila { display: grid; justify-content: center; gap: 2px; }
 .tr-item { padding: 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; } .tr-item:hover { background: var(--sobre); } .tr-item.sel { background: var(--cor); }
 .tr-item i { display: grid; place-items: center; width: var(--tr-ic); height: var(--tr-ic); background: center / 86% no-repeat; border-radius: 10px; font: 700 18px 'Space Grotesk', sans-serif; color: var(--texto); } .tr-item.sel i { color: var(--cor-txt); }
+.aj-solto { align-self: flex-start; margin-top: 4px; }

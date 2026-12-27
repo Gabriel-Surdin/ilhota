@@ -14,6 +14,7 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length >= 2 && args[0] == "--pasta") { Sistema.Pastas.Pedir(args[1]); return 0; }
         Dados.Preparar();
 
         if (args.Contains("--devolver")) { Barra.Devolver(); return 0; }
@@ -54,12 +55,15 @@ static class Program
     static void FecharAberta()
     {
         var eu = Environment.ProcessId;
+        // o que a Ilhota troca no Windows volta ao jeito dele; ao abrir de novo, ela religa o que estava ligado
+        Sistema.Pastas.Abrir(false); Sistema.Encaixe.BarraDoWindows(true);
         var janela = Nativo.FindWindow(null, Janela.Titulo);
         if (janela != IntPtr.Zero) Nativo.PostMessage(janela, Nativo.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
         var limite = DateTime.Now.AddSeconds(5);
         while (DateTime.Now < limite && Process.GetProcessesByName("Ilhota").Any(p => p.Id != eu)) Thread.Sleep(200);
         foreach (var p in Process.GetProcessesByName("Ilhota"))
             if (p.Id != eu) { try { p.Kill(); p.WaitForExit(3000); } catch { } }
+        Sistema.Mesa.Icones(true);
         Barra.Devolver();
     }
 }

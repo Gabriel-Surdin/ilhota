@@ -1,0 +1,224 @@
+// 0.28: o que a Ilhota faz no lugar do Windows: volume e brilho, print, copiados (Win+V), encaixe de janelas,
+// explorador (Win+E) e a área de trabalho. Cada um tem a sua chave em Ajustes > No lugar do Windows; desligado, volta o do Windows.
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+namespace Ilhota;
+
+sealed partial class Gerente
+{
+    // ---------- o que está ligado (config.trocas)
+    bool tVolume = true, tPrint = true, tPrintTecla, tColar = true, tEncaixe = true, tExplorador = true, tPastas;
+    static bool Liga(JsonElement t, string k, bool padrao) => t.ValueKind == JsonValueKind.Object && t.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.True : padrao;
+    void LerTrocas(string json)
+    {
+        try
+        {
+            using var d = JsonDocument.Parse(json);
+            d.RootElement.TryGetProperty("trocas", out var t);
+            tVolume = Liga(t, "volume", true); tPrint = Liga(t, "print", true); tPrintTecla = Liga(t, "printTecla", false); tColar = Liga(t, "colar", true);
+            bool enc = Liga(t, "encaixe", true); tExplorador = Liga(t, "explorador", true); bool pastas = Liga(t, "pastas", false);
+            if (enc != tEncaixe || !encaixeLido) { tEncaixe = enc; encaixeLido = true; Sistema.Encaixe.BarraDoWindows(!enc); }
+            if (pastas != tPastas || !pastasLidas) { tPastas = pastas; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(pastas)); }
+            AcertarTrocas();
+            AcertarMesa(d.RootElement);
+        }
+        catch (Exception e) { Dados.Log("trocas: " + e.Message); }
+    }
+    bool encaixeLido, pastasLidas;
+    // com algo em tela cheia (jogo, filme) tudo volta a ser do Windows
+    void AcertarTrocas()
+    {
+        bool pode = !saindo && cheiosAntes.Count == 0;
+        Sistema.Tecla.PodeVolume = pode && tVolume; Sistema.Tecla.PodePrint = pode && tPrint; Sistema.Tecla.PodePrintTecla = pode && tPrint && tPrintTecla;
+        Sistema.Tecla.PodeColar = pode && tColar; Sistema.Tecla.PodeEncaixe = pode && tEncaixe; Sistema.Tecla.PodeExplorador = pode && tExplorador;
+    }
+
+    void ComecarTrocas()
+    {
+        Sistema.Tecla.Atalho = o => contexto?.Post(_ => Atalho(o), null);
+        Sistema.Encaixe.Comecar(this);
+        Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p); }, null));
+        LerTrocas(Dados.LerConfig());
+        LimparPrints();
+    }
+
+    Janela NoMouse() { var t = Screen.FromPoint(Cursor.Position); return janelas.FirstOrDefault(j => j.Monitor == t.DeviceName) ?? janelas.FirstOrDefault(); }
+    public IEnumerable<Janela> Ilhas => janelas;
+
+    void Atalho(string o)
+    {
+        if (saindo) return;
+        try
+        {
+            switch (o)
+            {
+                case "volume+": Volume(2); break;
+                case "volume-": Volume(-2); break;
+                case "mudo": Sistema.Som.AlternarMudo(); MostrarVolume(); break;
+                case "brilho+": BrilhoMais(5); break;
+                case "brilho-": BrilhoMais(-5); break;
+                case "print": AbrirPrint(); break;
+                case "colar": AbrirColar(); break;
+                case "encaixe": Sistema.Encaixe.PeloTeclado(); break;
+                case "explorador": AbrirPasta(null); break;
+            }
+        }
+        catch (Exception e) { Dados.Log("atalho " + o + ": " + e.Message); }
+    }
+
+    // ---------- volume e brilho
+    void Volume(int mais)
+    {
+        var s = Sistema.Som.Estado(); if (s == null) return;
+        int v = Math.Clamp(Convert.ToInt32(s["v"]) + mais, 0, 100);
+        if (mais > 0 && s.TryGetValue("mudo", out var m) && m is true) Sistema.Som.AlternarMudo();
+        Sistema.Som.Volume(v); MostrarVolume();
+    }
+    void MostrarVolume()
+    {
+        var s = Sistema.Som.Estado(); if (s == null) return;
+        string som = JsonSerializer.Serialize(s);
+        var onde = NoMouse();
+        foreach (var j in janelas) j.JsDeFora("window.ilhota && ilhota.som(" + som + ")" + (j == onde ? ";window.trocas && trocas.osd({tipo:'volume',v:" + Convert.ToInt32(s["v"]) + ",mudo:" + (s.TryGetValue("mudo", out var m) && m is true ? "true" : "false") + "})" : ""));
+    }
+    int brilhoAlvo = -1, brilhoDe = -1; bool brilhoAndando; DateTime brilhoEm;
+    void BrilhoMais(int mais)
+    {
+        var telas = Screen.AllScreens.OrderBy(s => s.Bounds.Left).ToArray();
+        int i = Array.FindIndex(telas, t => t.DeviceName == Screen.FromPoint(Cursor.Position).DeviceName); if (i < 0) return;
+        var onde = NoMouse();
+        // o monitor responde devagar: guarda onde quer chegar e manda só o último valor
+        if (brilhoDe != i || (DateTime.Now - brilhoEm).TotalSeconds > 4) { brilhoDe = i; brilhoAlvo = -1; }
+        brilhoEm = DateTime.Now;
+        if (brilhoAlvo >= 0) { brilhoAlvo = Math.Clamp(brilhoAlvo + mais, 0, 100); Mostra(brilhoAlvo); }
+        if (brilhoAndando) return;
+        brilhoAndando = true;
+        void Mostra(int v) => onde?.JsDeFora("window.trocas && trocas.osd({tipo:'brilho',v:" + v + "})");
+        Task.Run(() =>
+        {
+            try
+            {
+                if (brilhoAlvo < 0)
+                {
+                    int v = Convert.ToInt32(Sistema.Brilho.Listar()[i]["v"]);
+                    if (v < 0) { Mostra(-1); return; }
+                    brilhoAlvo = Math.Clamp(v + mais, 0, 100); Mostra(brilhoAlvo);
+                }
+                int feito = -1; while (feito != brilhoAlvo) { feito = brilhoAlvo; Sistema.Brilho.Definir(i, feito); }
+            }
+            catch (Exception e) { Dados.Log("brilho: " + e.Message); }
+            finally { brilhoAndando = false; }
+        });
+    }
+
+    // ---------- copiados (Win+V): escolhe e já cola onde você estava
+    IntPtr colarEm;
+    void AbrirColar()
+    {
+        var j = NoMouse(); if (j == null) return;
+        var f = Nativo.GetForegroundWindow(); if (!j.EhNosso(f)) colarEm = f;
+        j.TomarFoco();
+        j.JsDeFora("window.trocas && trocas.colar(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
+    }
+    public async void Colar(string id)
+    {
+        try
+        {
+            Sistema.Copiados.Copiar(id); await Task.Delay(60);
+            if (colarEm == IntPtr.Zero || !Nativo.IsWindow(colarEm)) return;
+            Sistema.Janelas.Focar(colarEm);
+            for (int i = 0; i < 20 && Nativo.GetForegroundWindow() != colarEm; i++) await Task.Delay(25);
+            if (Nativo.GetForegroundWindow() == colarEm) { await Task.Delay(40); Sistema.Tecla.CtrlV(); }
+        }
+        catch (Exception e) { Dados.Log("colar: " + e.Message); }
+    }
+    public void VoltarFoco() { if (colarEm != IntPtr.Zero && Nativo.IsWindow(colarEm)) Sistema.Janelas.Focar(colarEm); }
+
+    // ---------- print
+    public static string PastaPrint => Path.Combine(Dados.PastaLocal, "print");
+    readonly Dictionary<string, Bitmap> prints = new(); IntPtr printDe;
+    static void LimparPrints() { try { if (Directory.Exists(PastaPrint)) foreach (var f in Directory.GetFiles(PastaPrint)) File.Delete(f); } catch { } }
+    void AbrirPrint()
+    {
+        if (prints.Count > 0) return;
+        printDe = Nativo.GetForegroundWindow();
+        Directory.CreateDirectory(PastaPrint); LimparPrints();
+        var janelasTela = Sistema.Captura.Janelas(JanelasNossas());
+        long id = DateTime.Now.Ticks; int n = 0;
+        // primeiro a foto de todas as telas, depois as ilhas aparecem por cima
+        foreach (var j in janelas) if (j.Pronta) prints[j.Monitor] = Sistema.Captura.Tela(j.Retangulo);
+        foreach (var j in janelas)
+        {
+            if (!prints.TryGetValue(j.Monitor, out var b)) continue;
+            string arq = id + "-" + n++ + ".bmp"; b.Save(Path.Combine(PastaPrint, arq), System.Drawing.Imaging.ImageFormat.Bmp);
+            var r = j.Retangulo; var o = j.Bounds.Location;
+            var l = janelasTela.Where(x => x.ret.IntersectsWith(r)).Select(x => { var c = Rectangle.Intersect(x.ret, r); return new { x = c.X - o.X, y = c.Y - o.Y, w = c.Width, h = c.Height, t = x.titulo }; });
+            j.JsDeFora("window.trocas && trocas.print(" + JsonSerializer.Serialize(new { img = "https://print.ilhota.app/" + arq, w = r.Width, h = r.Height, dy = r.Y - o.Y, janelas = l }) + ")");
+        }
+        NoMouse()?.TomarFoco();
+        Dados.Log("print: aberto em " + prints.Count + " tela(s)");
+    }
+    public async void Print(Janela de, JsonElement m)
+    {
+        string acao = m.GetProperty("acao").GetString();
+        prints.TryGetValue(de.Monitor, out var b);
+        foreach (var j in janelas) j.JsDeFora("window.trocas && trocas.print(null)");
+        try
+        {
+            if (acao == "cancelar" || b == null) return;
+            using var foto = Sistema.Captura.Recortar(b, m);
+            if (acao == "texto") { string t = await Sistema.Captura.Texto(foto); if (t != "") Clipboard.SetText(t); de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(t != "" ? "Texto copiado" : "Não achei texto nesse pedaço") + ")"); return; }
+            string salvo = null;
+            if (acao == "salvar") salvo = Sistema.Captura.Salvar(foto);
+            Sistema.Captura.Copiar(foto);
+            de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(salvo != null ? "Salvo em Imagens, Capturas da Ilhota" : "Print copiado") + ")");
+        }
+        catch (Exception e) { Dados.Log("print: " + e.Message); de.JsDeFora("window.trocas && trocas.recado('Não consegui terminar o print. Tente de novo.')"); }
+        finally
+        {
+            foreach (var x in prints.Values) x.Dispose(); prints.Clear();
+            if (printDe != IntPtr.Zero && Nativo.IsWindow(printDe)) Sistema.Janelas.Focar(printDe);
+            _ = Task.Delay(1500).ContinueWith(_ => LimparPrints());
+        }
+    }
+
+    // ---------- explorador
+    readonly List<Explorador> exploradores = new();
+    public void AbrirPasta(string caminho)
+    {
+        // Win+E com o explorador já aberto e fora da frente: só traz ele
+        if (caminho == null && exploradores.Count > 0 && !exploradores.Any(x => x.Handle == Nativo.GetForegroundWindow())) { exploradores[^1].ParaFrente(); return; }
+        if (caminho != null && exploradores.Count > 0) { exploradores[^1].AbrirAba(caminho); return; }
+        NovoExplorador(caminho);
+    }
+    public void NovoExplorador(string caminho)
+    {
+        var e = new Explorador(this, caminho, exploradores.LastOrDefault()); exploradores.Add(e);
+        e.FormClosed += (_, _) => exploradores.Remove(e); e.Show(); e.ParaFrente();
+    }
+    public bool EhExplorador(IntPtr h) => exploradores.Any(x => x.IsHandleCreated && x.Handle == h) || mesas.Any(x => x.IsHandleCreated && x.Handle == h);
+    public bool ExploradorLigado => tExplorador;
+    public void AbrirAjustes(string secao) { var j = NoMouse(); if (j == null) return; j.TomarFoco(); j.JsDeFora("window.ilhota && ilhota.ajustes(" + JsonSerializer.Serialize(secao) + ")"); }
+    public void ConfigDoExplorador(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('explorador'," + json + ")");
+    void AvisarExploradores(string json) { foreach (var e in exploradores) e.Config(json); }
+
+    // ---------- área de trabalho
+    readonly List<JanelaMesa> mesas = new();
+    void AcertarMesa(JsonElement cfg)
+    {
+        bool on = cfg.TryGetProperty("mesa", out var m) && m.ValueKind == JsonValueKind.Object && m.TryGetProperty("pecas", out var p) && p.ValueKind == JsonValueKind.Array && p.GetArrayLength() > 0;
+        if (cfg.TryGetProperty("mesa", out var m2) && m2.ValueKind == JsonValueKind.Object && m2.TryGetProperty("semIcones", out var si)) Sistema.Mesa.Icones(si.ValueKind != JsonValueKind.True);
+        if (!on) { foreach (var x in mesas) x.Close(); mesas.Clear(); return; }
+        if (mesas.Count == 0) foreach (var t in Screen.AllScreens) { var j = new JanelaMesa(this, t); mesas.Add(j); j.Show(); }
+        else foreach (var x in mesas) x.Config(cfg.GetRawText());
+    }
+    public void MesaMudou(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('mesa'," + json + ")");
+    void FecharTrocas()
+    {
+        Sistema.Encaixe.Parar();
+        foreach (var x in mesas.ToArray()) try { x.Close(); } catch { } mesas.Clear();
+        foreach (var x in exploradores.ToArray()) try { x.Close(); } catch { }
+    }
+    void RefazerMesa() { foreach (var x in mesas) x.Close(); mesas.Clear(); try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { } }
+}

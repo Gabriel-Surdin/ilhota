@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arquivos</title>
+<link rel="stylesheet" href="explorador.css">
+</head>
+<body>
+<div class="borda-topo" id="borda-topo" aria-hidden="true"></div>
+<header class="abas-topo">
+  <span class="olhos" aria-hidden="true"><i></i><i></i></span>
+  <div id="abas" class="abas" role="tablist" aria-label="Abas"></div>
+  <button id="aba-nova" class="ib" aria-label="Nova aba" title="Nova aba (Ctrl+T)"></button>
+  <span class="puxa"></span>
+  <button class="ib jan" data-jan="minimizar" aria-label="Minimizar"></button><button class="ib jan" data-jan="maximizar" aria-label="Maximizar"></button><button class="ib jan fecha" data-jan="fechar" aria-label="Fechar"></button>
+</header>
+<div class="corpo">
+  <nav id="lado" class="lado" aria-label="Lugares"></nav>
+  <main class="meio">
+    <div class="barra">
+      <button class="ib" id="volta" aria-label="Voltar" title="Voltar (Alt+←)"></button><button class="ib" id="vai" aria-label="Avançar" title="Avançar (Alt+→)"></button><button class="ib" id="sobe" aria-label="Pasta de cima" title="Pasta de cima (Alt+↑)"></button>
+      <div id="trilha" class="trilha"></div>
+      <label class="procura"><span id="ic-busca"></span><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Procurar aqui" aria-label="Procurar aqui"><button class="ib mini" id="q-limpa" aria-label="Limpar a procura" hidden></button></label>
+      <button class="ib" id="modo" aria-label="Mudar entre grade e lista"></button><button class="ib" id="opcoes" aria-label="Opções"></button>
+    </div>
+    <div id="cabeca" class="cabeca" hidden></div>
+    <div id="area" class="area" tabindex="0" role="listbox" aria-multiselectable="true" aria-label="Arquivos"><div id="chao" class="chao"></div><div id="laco" class="laco" hidden></div></div>
+    <div id="vazio" class="vazio" hidden></div>
+    <div class="pe"><span id="conta"></span><span class="puxa2"></span><div id="acoes" class="acoes"></div></div>
+  </main>
+</div>
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="obras" class="obras" aria-live="polite"></div>
+<div id="veu" class="veu" hidden></div>
+<script src="icones.js"></script>
+<script src="icones-trocas.js"></script>
+<script src="explorador.js"></script>
+</body>
+</html>

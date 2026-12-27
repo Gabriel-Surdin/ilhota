@@ -6,7 +6,7 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Ilhota;
 
-sealed class Gerente : ApplicationContext
+sealed partial class Gerente : ApplicationContext
 {
     readonly List<Janela> janelas = new();
     readonly Dictionary<string, Site> sites = new();
@@ -48,6 +48,7 @@ sealed class Gerente : ApplicationContext
         var ui = SynchronizationContext.Current; contexto = ui;
         Sistema.Tecla.Comecar(() => ui?.Post(_ => AbrirBusca(), null));
         Sistema.Tecla.Troca = o => ui?.Post(_ => Trocar(o), null);
+        ComecarTrocas();
         Sistema.Indice.Pronto += () => ui?.Post(_ => MandarIndice(null), null);
         Sistema.Indice.Atualizar();
         Sistema.Indice.VigiarIniciar();
@@ -290,7 +291,7 @@ sealed class Gerente : ApplicationContext
         foreach (var j in janelas.ToArray()) j.Close();
         janelas.Clear();
         Recriando = false;
-        CriarJanelas();
+        CriarJanelas(); RefazerMesa();
         AplicarTelaCheia(); // a ilha nova nasce sabendo da tela cheia (antes ficava por cima do jogo)
         Barra.Esconder(); // a barra do monitor novo também
     }
@@ -429,6 +430,7 @@ sealed class Gerente : ApplicationContext
         Dados.SalvarConfig(json);
         try { using var cfg = JsonDocument.Parse(json); bandejaInicializada = true; LigarBandeja(BandejaNaConfig(cfg.RootElement)); }
         catch (Exception e) { Dados.Log("bandeja/config: " + e.Message); }
+        LerTrocas(json); AvisarExploradores(json);
         foreach (var j in janelas) if (j != origem) j.JsDeFora($"window.ilhota && ilhota.config({json}, true)");
     }
     // arrastando um tamanho nos Ajustes: as outras telas acompanham sem gravar
@@ -449,6 +451,7 @@ sealed class Gerente : ApplicationContext
         Sistema.Tecla.Parar(); Sistema.Janelas.Parar(); Sistema.Avisos.Parar(); Sistema.Bandeja.Parar();
         Sistema.PonteExterna.Parar(); Sistema.Assistente.CancelarLogin(); Sistema.Assistente.Nova(); Sistema.CodexAssistente.Nova();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= MonitoresMudaram;
+        FecharTrocas();
         foreach (var s in sites.Values) { try { s.Close(); } catch { } }
         foreach (var j in janelas.ToArray()) { try { j.Close(); } catch { } }
         Dados.CopiaFinal();
@@ -565,7 +568,7 @@ sealed class Gerente : ApplicationContext
     // ---------- 0.28: Alt+Tab com miniaturas. Toque rápido troca direto; segurando o Alt, mostra as janelas.
     bool altTabLigado = true;
     public bool AltTabLigado { get => altTabLigado; set { altTabLigado = value; AcertarTroca(); } }
-    void AcertarTroca() => Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && cheiosAntes.Count == 0;
+    void AcertarTroca() { Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && cheiosAntes.Count == 0; AcertarTrocas(); }
     List<Sistema.Janelas.Info> trocaLista; int trocaSel, trocasNoLog; Janela trocaOnde; bool trocaVista; System.Windows.Forms.Timer trocaTimer;
     void Trocar(string o)
     {
@@ -636,6 +639,7 @@ sealed class Gerente : ApplicationContext
     HashSet<IntPtr> JanelasNossas()
     {
         var nossas = janelas.Select(j => j.Handle).Concat(sites.Values.Where(s => s.IsHandleCreated).Select(s => s.Handle)).ToHashSet();
+        foreach (var x in mesas) if (x.IsHandleCreated) nossas.Add(x.Handle);
         if (letra != null && !letra.IsDisposed && letra.IsHandleCreated) nossas.Add(letra.Handle); // a letra flutuante é nossa (antes ela "tapava" a tela cheia)
         return nossas;
     }
