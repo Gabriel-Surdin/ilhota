@@ -221,6 +221,7 @@ sealed class Janela : Form
             // 0.28: no lugar do Windows (GerenteTrocas.cs)
             case "print": painelAberto = false; gerente.Print(this, m.Clone()); break;
             case "colar": painelAberto = false; if (m.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String) gerente.Colar(cid.GetString()); else gerente.VoltarFoco(); break;
+            case "anotar": if (anotadas++ < 40) Dados.Log("ilha: " + m.GetProperty("texto").GetString()); break;
             case "encaixe": if (!m.TryGetProperty("zonas", out _)) painelAberto = false; Sistema.Encaixe.Mensagem(this, m.Clone()); break;
             case "explorador": gerente.AbrirPasta(m.TryGetProperty("caminho", out var pc) ? pc.GetString() : null); break;
             case "topo": Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); break; // HWND_TOPMOST; sem mover, sem redimensionar, sem ativar, sem mexer no dono
@@ -904,6 +905,7 @@ sealed class Janela : Form
         catch { }
     }
     public bool Pronta => pronta && Visible;
+    int anotadas;
     public Rectangle Retangulo => tela.Bounds;
     // o espaço dos apps neste monitor (sem a ilha, a dock e a barra)
     public Rectangle Area => Screen.AllScreens.FirstOrDefault(t => t.DeviceName == tela.DeviceName)?.WorkingArea ?? tela.WorkingArea;

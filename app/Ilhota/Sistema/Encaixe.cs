@@ -69,7 +69,7 @@ static class Encaixe
     // Win+Z: para a janela da frente
     public static void PeloTeclado()
     {
-        var f = Nativo.GetForegroundWindow(); var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(Centro(f))) ?? gerente.Ilhas.FirstOrDefault();
+        var f = gerente.DeFora(); var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(Centro(f))) ?? gerente.Ilhas.FirstOrDefault();
         if (j == null || !j.Pronta || j.EhNosso(f) || !Serve(f)) return;
         daTecla = f; Mostrar(j, true); j.TomarFoco();
     }

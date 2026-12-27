@@ -2,20 +2,22 @@
 Add-Type -Namespace T -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);'
 function Botao($n) { [T.M]::mouse_event($n, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }
 function Vai($x, $y, $de) { for ($i = 1; $i -le 12; $i++) { [T.M]::SetCursorPos([int]($de[0] + ($x - $de[0]) * $i / 12), [int]($de[1] + ($y - $de[1]) * $i / 12)) | Out-Null; Start-Sleep -Milliseconds 35 } }
+function Clica($p) { $r = Ret $p.MainWindowHandle; [T.M]::SetCursorPos($r[0] + 180, $r[1] + 14) | Out-Null; Start-Sleep -Milliseconds 150; Botao 2; Botao 4; Start-Sleep 1; Write-Host "cliquei em $($p.MainWindowTitle), na frente: $(Frente)" }
 function Ret($h) { $r = New-Object 'int[]' 4; [T.M]::GetWindowRect($h, $r) | Out-Null; $r }
 function Troca($n) { node "$PSScriptRoot/trocas.cjs" $n $args[0]; $c = $LASTEXITCODE; Foto $n; if ($c -ne 0) { throw "FALHOU: $n" } }
 function Combina { foreach ($v in $args) { Tecla $v }; [array]::Reverse($args); foreach ($v in $args) { Tecla $v 1 } }
 $tela = [Windows.Forms.Screen]::PrimaryScreen; $um = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Um'; $dois = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Dois'
 
+Clica $dois
 # print: teclado e mouse do Windows
 Combina 0x5B 0x10 0x53; Start-Sleep 2; Troca 'print'; [T.M]::SetCursorPos(200, 200) | Out-Null; Botao 2; Vai 620 480 @(200, 200); Botao 4; Start-Sleep 1; Troca 'printsel'
 $p = Get-ChildItem "$([Environment]::GetFolderPath('MyPictures'))\Capturas da Ilhota" -Filter *.png -ErrorAction SilentlyContinue | Select-Object -First 1; Exige $p 'o print foi salvo'; $i = [Drawing.Image]::FromFile($p.FullName); Exige ([Math]::Abs($i.Width - 420) -lt 6 -and [Math]::Abs($i.Height - 280) -lt 6) "do tamanho escolhido ($($i.Width)x$($i.Height))"; $i.Dispose(); Exige ([Windows.Forms.Clipboard]::ContainsImage()) 'e copiado'
 
 # copiados: Win+V cola na janela em que a pessoa estava
-$sh.AppActivate('Janela Um') | Out-Null; Start-Sleep 1; Set-Clipboard 'ilhota colou'; Start-Sleep 3; Combina 0x5B 0x56; Start-Sleep 2; Troca 'colar'; Combina 0x0D; Start-Sleep 2; Exige ((Frente) -eq 'colado: ilhota colou') "colou onde estava ($(Frente))"
+Clica $um; Set-Clipboard 'ilhota colou'; Start-Sleep 3; Combina 0x5B 0x56; Start-Sleep 2; Troca 'colar'; Combina 0x0D; Start-Sleep 2; Exige ((Frente) -eq 'colado: ilhota colou') "colou onde estava ($(Frente))"
 
 # encaixe: arrasta a janela pela barra de título até a ilha
-[T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null; $sh.AppActivate('Janela Dois') | Out-Null; Start-Sleep 1; $r = Ret $dois.MainWindowHandle; $x = $r[0] + 200; $y = $r[1] + 14; $c = $tela.Bounds.Width / 2
+[T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null; Clica $dois; $r = Ret $dois.MainWindowHandle; $x = $r[0] + 200; $y = $r[1] + 14; $c = $tela.Bounds.Width / 2
 [T.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200; Botao 2; Vai $c 40 @($x, $y); Start-Sleep 1; Troca 'encaixe'; $z = (Get-Content "$env:TEMP\zona.txt").Split(' '); Vai ([int]$z[0]) ([int]$z[1]) @($c, 40); Start-Sleep -Milliseconds 500; Troca 'encaixemarca'; Botao 4; Start-Sleep 1
 $r = Ret $dois.MainWindowHandle; $a = $tela.WorkingArea; Write-Host "encaixou em $r, área $a"; Exige ([Math]::Abs($r[0] - ($a.Left + $a.Width / 2)) -lt 16 -and [Math]::Abs($r[2] - $a.Right) -lt 16 -and [Math]::Abs($r[3] - $a.Bottom) -lt 16) 'ficou na metade da direita'; Foto 'encaixou'
 Combina 0x5B 0x5A; Start-Sleep 1; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 1; $r = Ret $dois.MainWindowHandle; Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"

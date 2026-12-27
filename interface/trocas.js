@@ -189,7 +189,7 @@
   window.trocas = {
     osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar,
     // clicou fora: a caixa de copiados e a do encaixe fecham; o print também, para não prender a tela
-    fora: function () { fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); if (!print.hidden) prFim('cancelar'); },
+    fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); if (!print.hidden) prFim('cancelar'); },
     guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden; }
   };
 })();

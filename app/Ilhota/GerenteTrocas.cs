@@ -114,10 +114,12 @@ sealed partial class Gerente
 
     // ---------- copiados (Win+V): escolhe e já cola onde você estava
     IntPtr colarEm;
+    // a janela em que a pessoa estava (a ilha pode ter ficado na frente por um instante)
+    public IntPtr DeFora() { var j = janelas.FirstOrDefault(); var f = Nativo.GetForegroundWindow(); if (j == null || !j.EhNosso(f)) return f; return Sistema.Janelas.Recentes.FirstOrDefault(h => !j.EhNosso(h) && Nativo.IsWindow(h) && Nativo.IsWindowVisible(h) && !Nativo.IsIconic(h)); }
     void AbrirColar()
     {
         var j = NoMouse(); if (j == null) return;
-        var f = Nativo.GetForegroundWindow(); if (!j.EhNosso(f)) colarEm = f;
+        colarEm = DeFora();
         j.TomarFoco();
         j.JsDeFora("window.trocas && trocas.colar(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
     }
@@ -142,7 +144,7 @@ sealed partial class Gerente
     void AbrirPrint()
     {
         if (prints.Count > 0) return;
-        printDe = Nativo.GetForegroundWindow();
+        printDe = DeFora();
         Directory.CreateDirectory(PastaPrint); LimparPrints();
         var janelasTela = Sistema.Captura.Janelas(JanelasNossas());
         long id = DateTime.Now.Ticks; int n = 0;
