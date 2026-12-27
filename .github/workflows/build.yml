@@ -79,12 +79,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Abre a Ilhota de verdade ao lado do Covil publicado. Só no ramo de teste
-      - name: Aba Jogos de verdade
+      - name: A Ilhota de verdade
         if: github.ref == 'refs/heads/trabalho'
-        timeout-minutes: 10
+        timeout-minutes: 25
         shell: pwsh
         run: |
           npm install --no-save --no-package-lock --silent playwright-core@1.49.1
+          tests/real.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
           tests/jogos.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
       - uses: actions/upload-artifact@v4
         if: always() && github.ref == 'refs/heads/trabalho'

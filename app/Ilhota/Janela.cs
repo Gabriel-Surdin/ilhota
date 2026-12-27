@@ -161,6 +161,21 @@ sealed class Janela : Form
 
     public void Js(string s) { try { if (pronta) web.ExecuteScriptAsync(s); } catch { } }
     public void JsDeFora(string s) { try { if (IsHandleCreated) BeginInvoke(() => Js(s)); } catch { } }
+    // PC > Limpeza: esvazia o cache dos sites (nunca cookies nem os dados deles: as contas continuam conectadas)
+    public Task LimparNavegador()
+    {
+        var t = new TaskCompletionSource();
+        try
+        {
+            BeginInvoke(async () =>
+            {
+                try { if (web != null) await web.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage); t.TrySetResult(); }
+                catch (Exception e) { t.TrySetException(e); }
+            });
+        }
+        catch (Exception e) { t.TrySetException(e); }
+        return t.Task;
+    }
     // roda JS e devolve o resultado (JSON) — o assistente usa para ler agenda e clima da página
     public Task<string> Avaliar(string s)
     {
@@ -182,6 +197,8 @@ sealed class Janela : Form
         {
             case "forma": Forma(m); break;
             case "jogos": { var pedido = m.Clone(); _ = Task.Run(() => Sistema.Jogos.Pedir(pedido, JsDeFora)); break; }
+            case "limpeza": { var pedido = m.Clone(); EmSegundoPlano(() => Sistema.Limpeza.Pedir(pedido, JsDeFora, LimparNavegador)); break; }
+            case "traduzir": { string tq = m.GetProperty("q").GetString(), tx = m.GetProperty("texto").GetString(), tp = m.GetProperty("para").GetString(); EmSegundoPlano(async () => Js_("ilhota.traducao", await Sistema.Traducao.Pedir(tq, tx, tp))); break; }
             case "blurBarra": AtualizarBlurBarra(m); break;
             case "blurPainel": AtualizarBlurPainel(m); break;
             case "contraste": MedirFundo(m); break;

@@ -10,12 +10,15 @@ namespace Ilhota
     static class Dados
     {
         public static string PastaLocal;
+        public static string Pasta => Path.GetTempPath();
         public static string Programa => AppContext.BaseDirectory;
         public static void Log(string s) => Console.Error.WriteLine(s);
     }
 }
 namespace Ilhota.Sistema
 {
+    static class Som { public static string Icone(string _) => ""; }
+    static class Processos { public static string Caminho(int _) => ""; public static string Descricao(string _) => ""; }
     static class Avisos { public static void AbrirApp(string _) { } }
     static class CodexAssistente { public static string Achar() => null; }
     static class Assistente
@@ -183,7 +186,7 @@ static class Program
         Ilhota.Dados.PastaLocal=args[0];
         Directory.CreateDirectory(args[0]);
         TestarContas();
-        await LetraTestes.Rodar();
+        await LetraTestes.Rodar(); LimpezaTestes.Rodar();
         if (args.Length==2 && args[1]=="claude") { await TestarClaudeReal(args[0]); return; }
         if (args.Length==2 && args[1]=="codex") { await TestarCodexReal(args[0]); return; }
         if (args.Length==2 && args[1]=="restore")

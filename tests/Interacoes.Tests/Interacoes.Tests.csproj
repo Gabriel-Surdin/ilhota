@@ -14,6 +14,8 @@
     <Compile Include="../../app/Ilhota/Sistema/RuntimeAssistente.cs" Link="RuntimeAssistente.cs" />
     <Compile Include="../../app/Ilhota/Sistema/ContaDoSite.cs" Link="ContaDoSite.cs" />
     <Compile Include="../../app/Ilhota/Sistema/LetraBusca.cs" Link="LetraBusca.cs" />
+    <Compile Include="../../app/Ilhota/Sistema/Limpeza.cs" Link="Limpeza.cs" />
+    <Compile Include="../../app/Ilhota/Sistema/AjustesWindows.cs" Link="AjustesWindows.cs" />
     <Compile Include="../../app/Ilhota/Monitores.cs" Link="Monitores.cs" />
     <Compile Include="../../app/Ilhota/AtualizacaoBits.cs" Link="AtualizacaoBits.cs" />
   </ItemGroup>

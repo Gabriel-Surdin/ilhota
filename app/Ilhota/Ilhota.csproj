@@ -10,7 +10,7 @@
     <RootNamespace>Ilhota</RootNamespace>
     <Product>Ilhota</Product>
     <Company>Gabriel Surdin</Company>
-    <VersionPrefix>0.26.1</VersionPrefix>
+    <VersionPrefix>0.27.0</VersionPrefix>
     <ApplicationIcon>..\..\interface\icone.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

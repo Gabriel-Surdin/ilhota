@@ -1243,7 +1243,7 @@
   var confirmando = null, relogioLigado = false;
   // 0.14.2: a rolagem fica onde estava ao clicar em algo, e volta ao mesmo ponto quando você sai de uma página e volta
   var rolagens = {}, rolagemChave = '';
-  function chaveRolagem() { return config.aba + '|' + (config.aba === 'personalizar' ? config.secaoAjustes || '' : config.aba === 'prateleira' ? config.pratSub || '' : ''); }
+  function chaveRolagem() { return config.aba + '|' + (config.aba === 'personalizar' ? config.secaoAjustes || '' : config.aba === 'prateleira' ? config.pratSub || '' : config.aba === 'pc' ? config.pcSub || '' : ''); }
   function guardarRolagem() {
     if (!rolagemChave) return;
     var l = []; conteudo.querySelectorAll('*').forEach(function (el) { if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) l.push(el.scrollTop); });
@@ -1269,7 +1269,7 @@
     else if (a === 'energia') conteudo.innerHTML = telaEnergia();
     else if (a === 'jogos') conteudo.innerHTML = telaJogos();
     else if (a === 'controles') { conteudo.innerHTML = telaControles(); ligarDeslizantes(); }
-    else if (a === 'pc') conteudo.innerHTML = telaPc();
+    else if (a === 'pc') conteudo.innerHTML = telaPcTudo();
     else if (a === 'musica') { conteudo.innerHTML = telaMusica(); ligarDeslizantes(); }
     else if (a === 'whatsapp') conteudo.innerHTML = telaConversas();
     else if (a === 'prateleira') conteudo.innerHTML = telaPrateleira();
@@ -2783,6 +2783,155 @@
       '<div class="card rola" style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span class="rotulo" style="flex:1">O QUE MAIS ESTÁ GASTANDO</span><button class="mini-btn" data-tarefas>' + svg('pc', 13) + 'Gerenciador de Tarefas</button>' + colunaPc(0, 'MEMÓRIA', 80) + colunaPc(1, 'PROC.', 52) + colunaPc(2, 'VÍDEO', 52) + '</div>' + procs + '</div></div>';
   }
 
+  // ---------- 0.27: PC > Uso, Limpeza, Programas e Windows (o trabalho é feito em Limpeza.cs e AjustesWindows.cs)
+  function tam(mb) { return mb >= 1000 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : mb >= 1 ? Math.round(mb) + ' MB' : 'menos de 1 MB'; }
+  var LZ_SUBS = [['uso', 'pc', 'Uso'], ['limpeza', 'gota', 'Limpeza'], ['programas', 'lista', 'Programas'], ['windows', 'janelas', 'Windows']];
+  var LZ_GRUPOS = [['anuncios', 'ANÚNCIOS E SUGESTÕES'], ['fundo', 'EM SEGUNDO PLANO'], ['inicio', 'ABREM JUNTO COM O WINDOWS']];
+  var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null };
+  function lzSub() { return LZ_SUBS.some(function (x) { return x[0] === config.pcSub; }) ? config.pcSub : 'uso'; }
+  function lzPedir(q, o) { o = o || {}; o.tipo = 'limpeza'; o.q = q; enviar(o); }
+  function lzEntrar() {
+    var s = lzSub();
+    if (s === 'limpeza') { lzPedir('espaco'); if (!lz.fase) lzPedir('itens'); }
+    else if (s === 'programas') { if (!lz.progFase) lzPedir('programas'); }
+    else if (s === 'windows') lzPedir('windows');
+  }
+  function lzMarcado(x) { return !x.aberto && (lz.marcados[x.id] === undefined ? x.on : lz.marcados[x.id]); }
+  function lzMarca(on) { return '<span class="lz-marca' + (on ? ' on' : '') + '" aria-hidden="true">' + (on ? svg('ok', 13) : '') + '</span>'; }
+  function lzTopo(extra) {
+    var s = lzSub();
+    return '<div class="lz-acao"><div class="fontes">' + LZ_SUBS.map(function (x) { return '<button class="fonte' + (x[0] === s ? ' ativa' : '') + '" data-lz="sub:' + x[0] + '"' + (x[0] === s ? ' aria-current="page"' : '') + '>' + svg(x[1], 16, x[0] === s) + x[2] + '</button>'; }).join('') + '</div>' + (extra || '') + '</div>';
+  }
+  function lzEspaco() {
+    var d = lz.disco;
+    if (!d) return '<div class="card lz-col"><div class="em-breve"><span class="fraco">' + (lz.medindo === null ? 'Não consegui medir o disco.' : 'Medindo o disco…') + '</span></div></div>';
+    var max = d.partes.reduce(function (m, p) { return Math.max(m, p.mb); }, 1);
+    return '<div class="card lz-col"><div class="lz-cab"><div style="flex:1"><span class="lz-num">' + tam(d.total - d.usado) + '</span><span class="fraco"> livres de ' + tam(d.total) + '</span></div>' +
+      '<button class="cal-btn" data-lz="medir" aria-label="Medir de novo" data-dica="Medir de novo"' + (lz.medindo ? ' disabled' : '') + '>' + (lz.medindo ? '<i class="lz-roda"></i>' : svg('girar', 15)) + '</button></div>' +
+      '<div class="barrinha"><i style="width:' + d.usado / d.total * 100 + '%"></i></div><div class="rola lz-lista">' +
+      d.partes.map(function (p) {
+        var tem = p.itens && p.itens.length, ab = tem && lz.aberto === p.id, tag = tem ? 'button' : 'div';
+        return '<' + tag + ' class="lz-parte"' + (tem ? ' data-lz="parte:' + p.id + '" aria-expanded="' + ab + '"' : '') + '><span class="lz-pn"><b>' + esc(p.nome) + '</b>' + (tem ? '<i class="lz-seta' + (ab ? ' aberta' : '') + '">' + svg('dir', 12) + '</i>' : '') + '<em>' + tam(p.mb) + '</em></span><span class="barrinha"><i style="width:' + p.mb / max * 100 + '%"></i></span></' + tag + '>' +
+          (ab ? '<div class="lz-dentro">' + p.itens.map(function (x, i) { return x.caminho ? '<button data-lz="pasta:' + p.id + ':' + i + '" aria-label="Abrir a pasta de ' + esc(x.nome) + '"><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></button>' : '<div><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></div>'; }).join('') + '</div>' : '');
+      }).join('') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button></div>';
+  }
+  function lzLimpeza() {
+    var its = lz.itens, corpo;
+    if (!its) corpo = '<div class="em-breve"><span class="fraco">Procurando o que dá para limpar…</span></div>';
+    else {
+      var sel = its.filter(lzMarcado), soma = sel.reduce(function (a, x) { return a + x.mb; }, 0), oc = lz.fase === 'limpando';
+      var pe = oc ? '<button class="botao principal lz-largo" disabled>Limpando…</button>'
+        : lz.fase === 'confirma' && soma ? '<span class="lz-perg">Apagar ' + (sel.length === 1 ? '1 item' : sel.length + ' itens') + '? Não vai para a Lixeira.</span><button class="botao" data-lz="nao">Cancelar</button><button class="botao perigo" data-lz="apagar">Apagar ' + tam(soma) + '</button>'
+        : '<button class="botao principal lz-largo" data-lz="limpar"' + (soma ? '' : ' disabled') + '>' + (soma ? 'Limpar ' + tam(soma) : 'Escolha o que limpar') + '</button>';
+      corpo = (lz.feito !== null ? '<div class="lz-ok">' + svg('ok', 16) + '<b>' + (lz.feito >= 1 ? tam(lz.feito) + ' liberados' : 'Nada saiu: estava tudo em uso') + '</b></div>' : '') +
+        (its.length ? '<div class="rola lz-lista">' + its.map(function (x) {
+          var on = lzMarcado(x);
+          return '<button class="lz-item' + (lz.indo === x.id ? ' indo' : '') + '" data-lz="item:' + x.id + '" role="checkbox" aria-checked="' + on + '"' + (oc || x.aberto ? ' disabled' : '') + '>' + lzMarca(on) + '<span class="bt-txt"><b>' + esc(x.nome) + '</b><span>' + (x.aberto ? 'Feche o ' + esc(x.aberto) + ' para limpar' : esc(x.sub)) + '</span></span><em>' + tam(x.mb) + '</em></button>';
+        }).join('') + '</div><div class="lz-pe">' + pe + '</div>' : '<div class="em-breve"><b>Tudo limpo</b></div>');
+    }
+    return '<div class="lz-dois">' + lzEspaco() + '<div class="card lz-col">' + corpo + '</div></div>';
+  }
+  function lzProgAtual() { return (lz.progs || []).filter(function (x) { return x.id === lz.prog; })[0]; }
+  function lzListaProgs() {
+    if (!lz.progs) return '<div class="em-breve"><span class="fraco">Lendo os programas…</span></div>';
+    var b = norm(lz.busca.trim()), l = lz.progs.filter(function (p) { return !b || norm(p.nome).indexOf(b) >= 0 || norm(p.editor).indexOf(b) >= 0 || p.id === lz.prog; });
+    if (!l.length) return '<div class="em-breve"><span class="fraco">Nenhum programa com esse nome</span></div>';
+    return l.map(function (p) {
+      var f = lz.prog === p.id ? lz.progFase : '';
+      if (f === 'restos') {
+        var on = lz.restos.filter(function (r, i) { return !lz.restosOff[i]; }), s = on.reduce(function (a, r) { return a + r.mb; }, 0);
+        return '<div class="lz-restos"><b>' + esc(p.nome) + ' saiu. Ficou isto para trás:</b>' + lz.restos.map(function (r, i) { return '<button class="lz-item" data-lz="resto:' + i + '" role="checkbox" aria-checked="' + !lz.restosOff[i] + '">' + lzMarca(!lz.restosOff[i]) + '<span class="bt-txt"><b>' + esc(r.nome) + '</b><span>' + esc(r.onde) + '</span></span><em>' + tam(r.mb) + '</em></button>'; }).join('') +
+          '<div class="lz-pe"><span class="lz-perg">Vai para a Lixeira.</span><button class="botao" data-lz="deixar">Deixar</button><button class="botao perigo" data-lz="apagarRestos"' + (on.length ? '' : ' disabled') + '>Apagar' + (s >= 1 ? ' ' + tam(s) : '') + '</button></div></div>';
+      }
+      return '<div class="lz-prog">' + (p.icone ? '<span class="lz-ic img" style="background-image:url(' + p.icone + ')"></span>' : '<span class="lz-ic">' + svg('app', 16) + '</span>') + '<span class="bt-txt"><b>' + (f === 'pergunta' ? 'Desinstalar ' + esc(p.nome) + '?' : esc(p.nome)) + '</b><span>' + (f === 'tirando' ? 'Siga a janela do desinstalador' : esc(p.editor)) + '</span></span>' +
+        (f === 'pergunta' ? '<button class="botao" data-lz="progNao">Cancelar</button><button class="botao perigo" data-lz="progSim">Desinstalar</button>'
+          : f === 'tirando' ? '<button class="botao" data-lz="progParar">Parar de esperar</button>'
+          : (p.mb ? '<em>' + tam(p.mb) + '</em>' : '') + '<button class="botao" data-lz="prog:' + esc(p.id) + '"' + (lz.progFase === 'tirando' || lz.progFase === 'restos' ? ' disabled' : '') + ' aria-label="Desinstalar ' + esc(p.nome) + '">Desinstalar</button>') + '</div>';
+    }).join('');
+  }
+  function lzProgramas() {
+    return '<div class="card lz-col" style="flex:1"><label class="lz-busca">' + svg('busca', 16) + '<input id="lz-q" placeholder="Procurar programa" aria-label="Procurar programa" autocomplete="off" spellcheck="false" value="' + esc(lz.busca) + '"></label><div class="rola lz-lista" id="lz-progs">' + lzListaProgs() + '</div></div>';
+  }
+  function lzWindows() {
+    var w = lz.win; if (!w) return lzTopo() + '<div class="em-breve"><span class="fraco">Carregando…</span></div>';
+    var falta = w.itens.filter(function (x) { return x.rec && x.on; }).length;
+    function grupo(g) {
+      var l = w.itens.filter(function (x) { return x.grupo === g[0]; });
+      return '<div class="card lz-grupo"><span class="rotulo">' + g[1] + '</span>' + l.map(function (x) {
+        return '<button class="linha-chave" data-lz="win:' + esc(x.id) + '" role="switch" aria-checked="' + x.on + '">' + (g[0] === 'inicio' ? '<i class="lz-ini"' + (x.icone ? ' style="background-image:url(' + x.icone + ')"' : '') + '></i>' : '') + '<span class="lz-wt"><span>' + esc(x.nome) + '</span>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><i class="chave' + (x.on ? ' ligada' : '') + '"></i></button>';
+      }).join('') + (g[0] === 'inicio' ? (l.length ? '' : '<span class="fraco aj-ajuda">Nenhum app seu abre sozinho.</span>') + '<button class="link-fraco" data-abrir-url="ms-settings:startupapps">Ver os outros no Windows</button>' : '') + '</div>';
+    }
+    return lzTopo('<span style="flex:1"></span>' + (w.mudou ? '<button class="padrao-btn" style="align-self:center" data-lz="winPadrao">' + svg('desfazer', 14) + '<span>Voltar como estava</span></button>' : '') +
+      (lz.antes ? '<span class="lz-ok">' + svg('ok', 16) + '<b>Pronto</b></span><button class="botao" data-lz="winDesfazer">Desfazer</button>' : falta ? '<button class="botao principal" data-lz="winTudo">Desligar ' + (falta === 1 ? 'a recomendada' : 'as ' + falta + ' recomendadas') + '</button>' : '')) +
+      '<div class="rola lz-dois solto">' + '<div class="lz-pilha">' + grupo(LZ_GRUPOS[0]) + '</div><div class="lz-pilha">' + grupo(LZ_GRUPOS[1]) + grupo(LZ_GRUPOS[2]) + '</div></div>';
+  }
+  function telaPcTudo() {
+    var s = lzSub();
+    return '<div class="lz-tela">' + (s === 'windows' ? lzWindows() : lzTopo() + (s === 'limpeza' ? lzLimpeza() : s === 'programas' ? lzProgramas() : telaPc())) + '</div>';
+  }
+  // redesenha só se a tela é a da vez, sem perder o foco do teclado nem o que está sendo digitado
+  function lzDesenhar(sub) {
+    if (!aberta || config.aba !== 'pc' || (sub && lzSub() !== sub)) return;
+    var a = document.activeElement, k = a && a.dataset && a.dataset.lz;
+    if (a && a.id === 'lz-q') { var l = document.getElementById('lz-progs'), y = l.scrollTop; l.innerHTML = lzListaProgs(); l.scrollTop = y; return; }
+    desenharConteudo(); if (k) lzFoco(k);
+  }
+  function lzFoco(k) { var n = [].filter.call(conteudo.querySelectorAll('[data-lz]'), function (x) { return x.dataset.lz === k; })[0]; if (n) n.focus({ preventScroll: true }); }
+  function lzTirarProg() { lz.progs = (lz.progs || []).filter(function (x) { return x.id !== lz.prog; }); lz.prog = null; lz.progFase = ''; }
+  function lzReceber(o, d) {
+    if (o === 'medindo') { lz.medindo = d ? true : lz.disco ? false : null; lzDesenhar('limpeza'); }
+    else if (o === 'espaco') { lz.disco = d; lz.medindo = false; lzDesenhar('limpeza'); }
+    else if (o === 'itens') { if (lz.fase !== 'limpando') { lz.itens = d; lzDesenhar('limpeza'); } }
+    else if (o === 'limpando') { lz.indo = d.id; lzDesenhar('limpeza'); }
+    else if (o === 'limpou') {
+      if (lz.disco) lz.disco.usado = Math.max(0, lz.disco.usado - d.mb);
+      lz.fase = ''; lz.indo = ''; lz.feito = d.mb; lz.itens = d.itens; lz.marcados = {}; d.itens.forEach(function (x) { lz.marcados[x.id] = false; }); // o que sobrou não volta marcado
+      lzDesenhar('limpeza'); if (!aberta || config.aba !== 'pc') lz.feito = null;
+    }
+    else if (o === 'programas') { if (!lz.progFase) { lz.progs = d; lzDesenhar('programas'); } }
+    else if (o === 'programa') {
+      if (d.id !== lz.prog) return; var p = lzProgAtual(), nome = p ? p.nome : 'O programa';
+      if (d.fase === 'restos') { lz.progFase = 'restos'; lz.restos = d.restos; lz.restosOff = {}; }
+      else if (d.fase === 'saiu') { lzTirarProg(); aviso(nome + ' saiu, sem deixar nada'); }
+      else { lz.prog = null; lz.progFase = ''; aviso(d.fase === 'erro' ? 'Não consegui abrir o desinstalador de ' + nome : nome + ' continua instalado'); }
+      lzDesenhar('programas');
+    }
+    else if (o === 'restosFim') aviso(d.ficaram ? 'Parte dos restos ficou: está em uso ou pede administrador' : 'Os restos foram para a Lixeira');
+    else if (o === 'windows') { lz.win = d; lzDesenhar('windows'); }
+    else if (o === 'cresceu') mostrarToast({ id: Date.now() * 1000, app: 'Ilhota', limpeza: true, titulo: d.nome + ' cresceu ' + tam(d.mb), texto: 'Na última semana. Clique para ver o espaço.', hora: new Date().toISOString() });
+  }
+  function lzMudarWin(m) { lz.win.itens.forEach(function (x) { if (m[x.id] !== undefined) x.on = m[x.id]; }); lz.win.mudou = true; lzPedir('windowsMudar', { mudar: m }); }
+  conteudo.addEventListener('input', function (e) { if (e.target.id === 'lz-q') { lz.busca = e.target.value; document.getElementById('lz-progs').innerHTML = lzListaProgs(); } });
+  conteudo.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lz]'); if (!b || b.disabled) return;
+    var i = b.dataset.lz.indexOf(':'), acao = i < 0 ? b.dataset.lz : b.dataset.lz.slice(0, i), v = i < 0 ? '' : b.dataset.lz.slice(i + 1), foco = '', m = {};
+    if (acao === 'sub') {
+      if (v === lzSub()) return;
+      config.pcSub = v; salvar(); lz.antes = null; if (lz.fase === 'confirma') lz.fase = ''; if (lz.fase !== 'limpando') lz.feito = null; if (lz.progFase === 'pergunta') { lz.prog = null; lz.progFase = ''; }
+      desenharConteudo(); pedirDados(); lzFoco('sub:' + v); return;
+    }
+    else if (acao === 'medir') { lz.medindo = true; lzPedir('espaco', { denovo: true }); }
+    else if (acao === 'parte') lz.aberto = lz.aberto === v ? null : v;
+    else if (acao === 'pasta') { var pp = v.split(':'), pt = lz.disco.partes.filter(function (x) { return x.id === pp[0]; })[0]; enviar({ tipo: 'abrirArquivo', caminho: pt.itens[+pp[1]].caminho }); fechar(); return; }
+    else if (acao === 'avisar') { config.limpezaAvisar = config.limpezaAvisar === false; salvar(); }
+    else if (acao === 'item') { lz.itens.forEach(function (x) { if (x.id === v) lz.marcados[v] = !lzMarcado(x); }); lz.fase = ''; lz.feito = null; }
+    else if (acao === 'limpar') { lz.fase = 'confirma'; lz.feito = null; foco = 'nao'; }
+    else if (acao === 'nao') { lz.fase = ''; foco = 'limpar'; }
+    else if (acao === 'apagar') { lz.fase = 'limpando'; lzPedir('limpar', { ids: lz.itens.filter(lzMarcado).map(function (x) { return x.id; }) }); }
+    else if (acao === 'prog') { lz.prog = v; lz.progFase = 'pergunta'; foco = 'progNao'; }
+    else if (acao === 'progNao') { foco = 'prog:' + lz.prog; lz.prog = null; lz.progFase = ''; }
+    else if (acao === 'progSim') { lz.progFase = 'tirando'; lzPedir('desinstalar', { id: lz.prog }); }
+    else if (acao === 'progParar') { lz.prog = null; lz.progFase = ''; lzPedir('pararEspera'); lzPedir('programas'); }
+    else if (acao === 'resto') lz.restosOff[v] = !lz.restosOff[v];
+    else if (acao === 'deixar') lzTirarProg();
+    else if (acao === 'apagarRestos') { lzPedir('restos', { itens: lz.restos.map(function (r, n) { return n; }).filter(function (n) { return !lz.restosOff[n]; }) }); lzTirarProg(); }
+    else if (acao === 'win') { lz.win.itens.forEach(function (x) { if (x.id === v) m[v] = !x.on; }); lz.antes = null; lzMudarWin(m); }
+    else if (acao === 'winTudo') { lz.antes = {}; lz.win.itens.forEach(function (x) { if (x.rec && x.on) { m[x.id] = false; lz.antes[x.id] = true; } }); lzMudarWin(m); foco = 'winDesfazer'; }
+    else if (acao === 'winDesfazer') { m = lz.antes; lz.antes = null; lzMudarWin(m); foco = 'winTudo'; }
+    else if (acao === 'winPadrao') { lz.antes = null; lzPedir('windowsPadrao'); }
+    lzDesenhar(); if (foco) lzFoco(foco);
+  });
+
   // ---------- pedir dados só com a aba aberta
   var pedidoTimer = null;
   function pedirDados() {
@@ -2790,6 +2939,7 @@
     if (!aberta) return;
     if (config.aba === 'jogos') jgEntrar();
     if (config.aba === 'controles') { if (!arrastando) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 3000); }
+    else if (config.aba === 'pc' && lzSub() !== 'uso') lzEntrar();
     else if (config.aba === 'pc') { enviar({ tipo: 'pcOrdem', ordem: config.pcOrdem || 0 }); pedidoTimer = setTimeout(pedirDados, 2000); }
     else if (config.aba === 'inicio') { pedirTempo(); pedirAgenda(); if (!arrastando && pecaInicio('rapidos')) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 5000); }
     else if (config.aba === 'prateleira') { enviar({ tipo: 'copiados' }); conferirArquivos(); }
@@ -2860,7 +3010,7 @@
   }
   function recebeuAvisos(l) {
     avisosTodos = l; anotarApps(l);
-    toastFila = toastFila.filter(function (x) { return l.some(function (a) { return a.id === x.a.id; }); }); // lida enquanto esperava: não desce mais
+    toastFila = toastFila.filter(function (x) { return x.a.limpeza || l.some(function (a) { return a.id === x.a.id; }); }); // lida enquanto esperava: não desce mais
     desenharSino();
     if (notificando) desenharNotifs();
   }
@@ -2894,6 +3044,7 @@
   }
   function abrirAviso(a) {
     if (!a) return;
+    if (a.limpeza) { if (avisando) tirarToast(true); config.pcSub = 'limpeza'; salvar(); abrir('pc'); return; }
     tirarDoSino([a.id]); // como no Windows: abriu, sai da lista
     if (a.whatsapp || a.site) {
       if (notificando) fecharNotifs(true); if (avisando) tirarToast(true);
@@ -3565,10 +3716,31 @@
     if (!/^[\d.+\-*/()%]+$/.test(texto.replace(/\s/g, '').replace(/,/g, '.').replace(/[×÷^]/g, '*')) || !/\d[+\-*/%^×÷]/.test(texto.replace(/\s/g, ''))) return null;
     try { var r = Function('"use strict";return (' + t + ')')(); return typeof r === 'number' && isFinite(r) ? Math.round(r * 1e10) / 1e10 : null; } catch (e) { return null; }
   }
+  // 0.27: tradução na pesquisa. "traduzir bom dia" (português ↔ inglês sozinho) ou "bom dia em espanhol"
+  var IDIOMAS = { portugues: ['pt', 'português'], ingles: ['en', 'inglês'], espanhol: ['es', 'espanhol'], frances: ['fr', 'francês'], italiano: ['it', 'italiano'], alemao: ['de', 'alemão'], japones: ['ja', 'japonês'], coreano: ['ko', 'coreano'], chines: ['zh-CN', 'chinês'], russo: ['ru', 'russo'], arabe: ['ar', 'árabe'], holandes: ['nl', 'holandês'], turco: ['tr', 'turco'], latim: ['la', 'latim'] };
+  var trad = null, tradPedida = '', tradTimer = null;
+  function lerTraducao(t) {
+    t = t.trim(); var p = /^(?:traduzir|traduza|traduz|tradução de|tradução|traducao de|traducao|translate)\s+(.+)$/i.exec(t), txt = p ? p[1] : t;
+    var f = /^(.+?)\s+(?:em|para o|para|pro|to)\s+([a-zà-ú]+)$/i.exec(txt), id = f && IDIOMAS[norm(f[2])];
+    if (id) return { texto: f[1], para: id[0] };
+    return p ? { texto: txt, para: '' } : null;
+  }
+  function nomeIdioma(c) { for (var k in IDIOMAS) if (IDIOMAS[k][0].split('-')[0] === String(c).split('-')[0]) return IDIOMAS[k][1]; return ''; }
+  function pedirTraducao() {
+    clearTimeout(tradTimer); var t = lerTraducao(q.value), chave = t ? t.para + '|' + t.texto : '';
+    if (!t || t.texto.length > 500) { tradPedida = ''; return; }
+    if (chave === tradPedida) return;
+    tradPedida = chave; tradTimer = setTimeout(function () { enviar({ tipo: 'traduzir', q: chave, texto: t.texto, para: t.para }); }, 400);
+  }
   function montarResultados() {
     var b = norm(q.value.trim()), r = [], usos = config.usos || {};
     var c = q.value.trim() ? conta(q.value.trim()) : null;
     if (c !== null) r.push({ grupo: 'CONTA', tipo: 'conta', nome: String(c).replace('.', ','), sub: 'Enter copia o resultado', valor: String(c).replace('.', ',') });
+    var tr = lerTraducao(q.value);
+    if (tr) {
+      var pronta = trad && trad.q === tr.para + '|' + tr.texto ? trad : null;
+      if (!pronta || pronta.texto) r.push({ grupo: 'TRADUÇÃO', tipo: 'traducao', nome: pronta ? pronta.texto : '…', valor: pronta ? pronta.texto : '', sub: pronta ? 'Em ' + nomeIdioma(pronta.para) + ' · Enter copia' : 'Traduzindo…', ic: 'globo' });
+    }
     var apps = indiceApps.map(function (a) { return { a: a, p: pontos(a.nome, b) + (usos[a.id] || 0) * (b ? 3 : 10) }; })
       .filter(function (x) { return b ? x.p > (usos[x.a.id] || 0) * 3 : true; }).sort(function (x, y) { return y.p - x.p; }).slice(0, b ? 6 : 8);
     apps.forEach(function (x) { r.push({ grupo: b || !Object.keys(usos).length ? 'APPS' : 'MAIS USADOS', tipo: 'app', id: x.a.id, nome: x.a.nome, sub: 'App', icone: x.a.icone }); });
@@ -3650,11 +3822,12 @@
     else if (x.tipo === 'arquivo') enviar({ tipo: 'abrirArquivo', caminho: x.caminho });
     else if (x.tipo === 'comando') enviar({ tipo: 'comando', nome: x.id });
     else if (x.tipo === 'web') enviar({ tipo: 'abrir', url: 'https://www.google.com/search?q=' + encodeURIComponent(q.value.trim()) });
+    else if (x.tipo === 'traducao') { if (!x.valor) return; try { navigator.clipboard.writeText(x.valor); } catch (e) { } var ts = document.querySelector('.res.sel .txt > span'); if (ts) ts.textContent = 'Copiado'; setTimeout(fecharBusca, 600); return; }
     else if (x.tipo === 'conta') { try { navigator.clipboard.writeText(x.valor); } catch (e) { } aviso('Copiado: ' + x.valor); setTimeout(fecharBusca, 700); return; }
     fecharBusca();
   }
   $('#busca-recolher').addEventListener('click', function () { fecharBusca(); });
-  q.addEventListener('input', function () { sel = 0; desenharBusca(); if (jg && q.value.trim().length > 1) jgPedir('buscar', { q: q.value.trim() }); });
+  q.addEventListener('input', function () { sel = 0; pedirTraducao(); desenharBusca(); if (jg && q.value.trim().length > 1) jgPedir('buscar', { q: q.value.trim() }); });
   q.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(resultados.length - 1, sel + 1); desenharBusca(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); desenharBusca(); }
@@ -4409,7 +4582,9 @@
     controles: function (d) { ctrl = d; if (aberta && config.aba === 'inicio') desenharRapidos9(); if (aberta && config.aba === 'controles' && !arrastando) { var y = conteudo.querySelector('.rola') ? conteudo.querySelector('.rola').scrollTop : 0; desenharConteudo(); var r = conteudo.querySelector('.rola'); if (r) r.scrollTop = y; } },
     som: function (s) { if (ctrl && s) { ctrl.som = s; window.ilhota.controles(ctrl); } },
     somApps: function (a) { if (ctrl) { ctrl.apps = a; window.ilhota.controles(ctrl); } },
-    pc: function (d) { pcDados = d; if (aberta && config.aba === 'pc') desenharConteudo(); },
+    pc: function (d) { pcDados = d; if (aberta && config.aba === 'pc' && lzSub() === 'uso') desenharConteudo(); },
+    limpeza: lzReceber,
+    traducao: function (r) { if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
     // ---------- 0.9
     copiados: receberCopiados,
     agenda: function (l) {

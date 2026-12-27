@@ -185,7 +185,7 @@ sealed class Gerente : ApplicationContext
     public Task<CoreWebView2Environment> Ambiente()
     {
         ambiente ??= CoreWebView2Environment.CreateAsync(null, Path.Combine(Dados.PastaLocal, "WebView2"),
-            new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"));
+            new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disk-cache-size=262144000"));
         return ambiente;
     }
 
@@ -464,6 +464,8 @@ sealed class Gerente : ApplicationContext
     {
         Barra.Conferir();
         foreach (var j in janelas) j.Conferir();
+        // 0.27: depois de 10 min aberta e a cada hora: o próprio cache não passa do limite, e o aviso de pasta que cresceu
+        if (tiques % 3600 == 600 && cheiosAntes.Count == 0) CuidarDoEspaco();
         // Recupera o coletor caso tenha falhado e reenvia o estado mesmo se um WebView perdeu um aviso.
         if (bandejaLigada) { Sistema.Bandeja.Garantir(); if (tiques % 5 == 0) MandarBandeja(null); }
         if (++tiques % 2 == 0)
@@ -482,6 +484,25 @@ sealed class Gerente : ApplicationContext
             appAntes = app;
         }
         catch { }
+    }
+
+    const double LIMITE_CACHE = 1200; // MB
+    void CuidarDoEspaco()
+    {
+        bool avisar = true;
+        try { using var c = JsonDocument.Parse(Dados.LerConfig()); avisar = !(c.RootElement.TryGetProperty("limpezaAvisar", out var a) && a.ValueKind == JsonValueKind.False); } catch { }
+        bool tocando = sites.Values.Any(s => s.EhMusica && s.TocandoSom); var j = janelas.FirstOrDefault();
+        var linha = new Thread(() =>
+        {
+            try
+            {
+                double mb = Sistema.Limpeza.CacheDaIlhota();
+                if (mb > LIMITE_CACHE && !tocando && j != null) { j.LimparNavegador().Wait(20000); Dados.Log($"cache da Ilhota: {mb:0} MB, limpei sozinha"); }
+                if (avisar) Sistema.Limpeza.ConferirCrescimento(js => contexto?.Post(_ => { if (!saindo) Todas(js); }, null));
+            }
+            catch (Exception e) { Dados.Log("espaço: " + e.Message); }
+        }) { IsBackground = true, Name = "Espaço" };
+        linha.Start();
     }
 
     public async void ComecouATocar(string nome)

@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const ler=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8').replace(/\r\n/g,'\n');
 const js=ler('interface/app.js'),css=ler('interface/estilo.css'),sites=ler('app/Ilhota/Sites.cs'),proc=ler('app/Ilhota/Sistema/Processos.cs');
 test('aba PC: a Ilhota não tem Fechar nem Reiniciar; os outros têm',()=>{
-  const i=js.indexOf('  function gb(n)'),f=js.indexOf('  // ---------- pedir dados só com a aba aberta');
+  const i=js.indexOf('  function gb(n)'),f=js.indexOf('  // ---------- 0.27: PC > Uso');
   const p=(id)=>({id,nome:id,ram:10,cpu:1,gpu:0});
   const html=new Function('pcDados','config','esc','svg','procConfirma',js.slice(i,f)+';return telaPc();')({cpu:1,ramTotal:16,ramUsada:8,apps:[p('Ilhota'),p('chrome')]},{},String,()=>'',null);
   assert(!html.includes('data-id="Ilhota"'));assert.equal(html.split('data-id="chrome"').length-1,2);
