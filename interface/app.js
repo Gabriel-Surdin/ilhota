@@ -531,7 +531,8 @@
   // 0.15: formato da ilha — 'ilha' (pílula solta no topo), 'integrada' (encostada na borda, com curvas) ou
   // 'barra' (largura toda). Solta pela tela ela sempre vira pílula.
   function formato() { var f = formatoReal(); return f === 'barra' ? 'barra' : notch() || (f === 'integrada' && !lugarAtualCru().solta) ? 'integrada' : 'ilha'; }
-  function folgaBorda() { return formato() === 'ilha' ? 10 : 0; }
+  function ilhaVao() { var v = config.vaoIlha; return typeof v === 'number' ? Math.max(0, Math.min(16, v)) : 3; } // folga entre a ilha, a borda e os apps
+  function folgaBorda() { return formato() === 'ilha' ? ilhaVao() : 0; }
   // 0.15.1: barra do Windows mantida — quanto ela ocupa em cima/embaixo deste monitor (px da página); a ilha fica além dela
   var barraWin = { cima: 0, baixo: 0 };
   function lugarAtualCru() { return (config.lugares || {})[chaveTela()] || {}; }
@@ -698,7 +699,7 @@
   function completaNoClique() {
     if (!aberta || (config.modelo !== 'compacta' && !notch())) return;
     var ajustando = config.aba === 'personalizar' && ['ilha', 'cores'].indexOf(grupoDaSecao(config.secaoAjustes)) >= 0;
-    var quer = notch() ? notchTemMais() : ajustando ? false : config.cliqueCompleta !== false && barraSai() ? true : mostrandoCompleta;
+    var quer = notch() ? config.notchClique !== false && notchTemMais() : ajustando ? false : config.cliqueCompleta !== false && barraSai() ? true : mostrandoCompleta;
     if (quer === mostrandoCompleta) return;
     mostrandoCompleta = quer; aplicarPecas(); ilha.style.setProperty('--larg-pilula', larguraPilula());
   }
@@ -875,13 +876,24 @@
 
   // ---------- 0.14: mouse em cima da Compacta mostra a Completa; tirando o mouse, volta
   var completaTimer = null;
-  var cresceTimer = null, cresceAte = 0;
+  var cresceTimer = null, cresceAte = 0, cresceuEm = null, mouseAqui = null; // cresceuEm: onde e quando a ilha pequena cresceu debaixo do mouse
+  document.addEventListener('mousemove', function (e) {
+    mouseAqui = { x: e.clientX, y: e.clientY }; if (!cresceuEm) return;
+    var d = Math.hypot(e.clientX - cresceuEm.x, e.clientY - cresceuEm.y);
+    if (d > 60 || d > 12 && Date.now() - cresceuEm.t > 900) cresceuEm = null; // foi escolher um ícone
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (cresceuEm && Date.now() - cresceuEm.t > 2000) cresceuEm = null;
+    if (!cresceuEm || !notch() || e.button || !e.target.closest('#pilula')) return;
+    cresceuEm = null; e.preventDefault(); e.stopImmediatePropagation(); if (aberta) fechar(); else abrir(); // a pessoa clicou na ilha pequena, não no app que apareceu no lugar
+  }, true);
   function trocarVisivel(completa) {
     if (mostrandoCompleta === completa) return;
     var k = window.devicePixelRatio || 1, r0 = ilha.getBoundingClientRect();
     // a ilha pequena cresce primeiro e as peças chegam depois (antes elas nasciam cortadas na borda)
     clearTimeout(cresceTimer); ilha.classList.toggle('crescendo', completa && notch());
     cresceAte = performance.now() + 500; cresceTimer = setTimeout(function () { ilha.classList.remove('crescendo'); }, 480);
+    var ondeMouse = mouseAqui || ultimoPonteiro; cresceuEm = completa && notch() && ondeMouse ? { x: ondeMouse.x, y: ondeMouse.y, t: Date.now() } : null;
     mostrandoCompleta = completa; aplicarPecas();
     var w = parseFloat(larguraPilula()), a = area(w, alturaPilula());
     ilha.style.setProperty('--larg-pilula', w + 'px');
@@ -2215,9 +2227,11 @@
   function telaFormato() {
     var n = config.modelo, fo = formatoEscolhido();
     return cartao('', linhaOpcoes('Formato', segsHtml('data-formato', [['ilha', 'Ilha'], ['integrada', 'Integrada'], ['notch', 'Pequena']].concat(dockLigada() ? [] : [['barra', 'Barra completa']]), fo),
-        { ilha: 'Uma pílula solta na borda.', integrada: 'Encostada no monitor.', notch: 'Só os olhinhos, na borda. O resto aparece com o mouse em cima. Não tira espaço dos apps.', barra: 'Ocupa a largura toda. Não arrasta.' }[fo])) +
+        { ilha: 'Uma pílula solta na borda.', integrada: 'Encostada no monitor.', notch: 'Só os olhinhos, na borda. O resto aparece com o mouse em cima. Não tira espaço dos apps.', barra: 'Ocupa a largura toda. Não arrasta.' }[fo]) +
+        (fo === 'ilha' ? linhaOpcoes('Folga em volta', segsHtml('data-ilha-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(ilhaVao()))) : '')) +
       cartao('', linhaOpcoes('Modelo', segsHtml('data-modelo', [['compacta', 'Compacta'], ['completa', 'Completa']], n), 'Cada um guarda suas peças, tamanho e transparência.') +
-        (n === 'compacta' && fo !== 'notch' ? linhaChave('<span><b>Mouse em cima mostra a Completa</b></span>', 'mouseCompleta', '', config.mouseCompleta !== false) + linhaChave('<span><b>Abrir o painel mostra a Completa</b></span>', 'cliqueCompleta', '', config.cliqueCompleta !== false) : '')) +
+        (n === 'compacta' && fo !== 'notch' ? linhaChave('<span><b>Mouse em cima mostra a Completa</b></span>', 'mouseCompleta', '', config.mouseCompleta !== false) + linhaChave('<span><b>Abrir o painel mostra a Completa</b></span>', 'cliqueCompleta', '', config.cliqueCompleta !== false) : '') +
+        (fo === 'notch' ? linhaChave('<span><b>Mouse em cima mostra a ilha inteira</b></span>', 'notchMouse', '', config.notchMouse !== false) + linhaChave('<span><b>Abrir o painel mostra a ilha inteira</b></span>', 'notchClique', '', config.notchClique !== false) : '')) +
       (dockLigada() ? '' : fo !== 'barra' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-ao-abrir', [['fica', 'Painel separado'], ['vira', 'Vira o painel']], config.aoAbrir === 'vira' ? 'vira' : 'fica'), config.aoAbrir === 'vira' ? 'A ilha cresce e some enquanto o painel está aberto.' : 'A ilha continua à vista.')) :
         modoIlha() !== 'reservar' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-barra-abrir', [['sai', 'Painel separado'], ['ilha', 'Vira o painel']], config.barraAbrir === 'ilha' ? 'ilha' : 'sai'))) : '') +
       botaoPadrao('formato');
@@ -2390,7 +2404,7 @@
     if (qual === 'tamanho') copiar(['alt', 'ico', 'max', 'raio']);
     if (qual === 'cores') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
     if (tudo) { delete config.modelos; delete config.compacta; delete config.translucida; ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
-    if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
+    if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'telainicio' || tudo) ['inicioDestaque', 'inicioOff', 'agendaInicio'].forEach(function (k) { delete config[k]; });
     if (qual === 'aberta' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
     if (qual === 'cores' || tudo) { delete config.midiaGrad; delete config.eqCor; delete config.visual; delete config.fundoVisual; config.cor = '#FFFFFF'; aplicarVisual(); }
@@ -2515,6 +2529,7 @@
     if (zn && aberta) { config.barraZonas = config.barraZonas || {}; config.barraZonas[zn.dataset.zonaPeca] = zn.dataset.zona; salvar(); aplicarModo(); ajustarPilula(); desenharConteudo(); return; }
     var fmt = e.target.closest('[data-formato]');
     var dm = e.target.closest('[data-dock-modo]');
+    var iv0 = e.target.closest('[data-ilha-vao]'); if (iv0) { config.vaoIlha = +iv0.dataset.ilhaVao; salvar(); aplicarModo(); manterRolagem(desenharConteudo); return; }
     var dv0 = e.target.closest('[data-dock-vao]'); if (dv0) { dockCfg().vao = +dv0.dataset.dockVao; salvar(); aplicarModo(); manterRolagem(desenharConteudo); return; }
     if (dm) { dockCfg().modo = dm.dataset.dockModo; salvar(); aplicarModo(); desenharConteudo(); return; }
     if (fmt && aberta) { config.formato = fmt.dataset.formato; mostrandoCompleta = false; completaNoClique(); salvar(); aplicarModo(); desenharConteudo(); return; }
@@ -3564,6 +3579,8 @@
       var pc = modeloValendo().pecas[+id]; if (pc) pc.on = !pc.on;
     } else if (tipo === 'mouseCompleta') {
       config.mouseCompleta = config.mouseCompleta === false;
+    } else if (tipo === 'notchMouse' || tipo === 'notchClique') {
+      config[tipo] = config[tipo] === false; mostrandoCompleta = false; completaNoClique();
     } else if (tipo === 'cliqueCompleta') {
       config.cliqueCompleta = config.cliqueCompleta === false;
     } else if (tipo === 'inicio') {
@@ -3600,7 +3617,7 @@
     var mb = config.barraWin === 'manter'; if (configCarregada && mb !== barraWinAplicada) { barraWinAplicada = mb; enviar({ tipo: 'barraWin', manter: mb }); }
     aplicarLugar();
     var lg = lugarAtual(), alt = modeloValendo().alt;
-    var k = window.devicePixelRatio || 1, dk = dockLigada() && dockCfg().modo === 'reservar' ? Math.round((dockCfg().alt + 2 * dockVao()) * k) : 0, assinatura = [modoIlha(), alt, lg.casa, lg.solta, formato(), dk].join('|');
+    var k = window.devicePixelRatio || 1, dk = dockLigada() && dockCfg().modo === 'reservar' ? Math.round((dockCfg().alt + 2 * dockVao()) * k) : 0, assinatura = [modoIlha(), alt, lg.casa, lg.solta, formato(), folgaBorda(), dk].join('|');
     if (assinatura === modoAplicado) return; // nada mudou (a config chega a cada salvamento)
     modoAplicado = assinatura;
     // solta no meio da tela não guarda espaço; em casa, guarda em cima ou embaixo
@@ -3909,7 +3926,7 @@
   function formatoReal() { return config.formato === 'barra' && dockLigada() ? 'ilha' : config.formato; }
   // só cresce se tiver o que mostrar além dos olhinhos (a música, um jogo, os atalhos…)
   function notchTemMais() { return modeloValendo().pecas.some(function (x) { var el = $('#pilula > [data-peca="' + x.id + '"]'); return x.on && el && !el.hidden && !dockLeva(x.id) && (x.id !== 'apps' || $('#apps-lista').children.length); }); }
-  function mouseExpande() { return notch() ? notchTemMais() : config.modelo === 'compacta' && config.mouseCompleta !== false; }
+  function mouseExpande() { return notch() ? config.notchMouse !== false && notchTemMais() : config.modelo === 'compacta' && config.mouseCompleta !== false; }
 
   // ---------- 0.28: Alt+Tab. O programa manda as janelas e qual está escolhida; o teclado também é com ele (a ilha não rouba o foco)
   var trocaEl = document.createElement('div'); trocaEl.id = 'troca'; trocaEl.className = 'troca'; trocaEl.hidden = true; trocaEl.setAttribute('role', 'listbox'); trocaEl.setAttribute('aria-label', 'Trocar de janela');

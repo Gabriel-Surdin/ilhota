@@ -43,7 +43,7 @@ button { font: inherit; color: inherit; }
   /* 0.8: o lugar vem do JS (--ix centro, --iy topo ou --ib base quando cresce para cima). Perto das bordas a ilha
      encosta para dentro (clamp do left) e, se não couber na altura, sobe/desce o necessário (--lim no transform). */
   --meia: calc(var(--larg-pilula, 300px) / 2);
-  position: absolute; top: var(--iy, 10px); left: clamp(calc(var(--meia) + 8px), var(--ix, 50%), calc(100% - var(--meia) - 8px));
+  position: absolute; top: var(--iy, 3px); left: clamp(calc(var(--meia) + 8px), var(--ix, 50%), calc(100% - var(--meia) - 8px));
   transform: translate(-50%, min(0px, calc(var(--lim, 100000px) - 100%)));
   background: var(--fundo); overflow: hidden;
   width: var(--larg-pilula, 300px); height: var(--alt-pilula, 44px); border-radius: var(--raio-pilula, 22px);
@@ -557,7 +557,7 @@ body.compacta #apps, body.compacta #pilula-midia, body.compacta #bandeja-btn, bo
 
 /* ---------- 0.8: posição livre */
 /* metade de baixo (ou casa embaixo): ancorada pela base, cresce para cima; se não couber, desce o necessário */
-body.para-cima .ilha { top: auto; bottom: var(--ib, 10px); transform: translate(-50%, max(0px, calc(100% - var(--lim, 100000px)))); }
+body.para-cima .ilha { top: auto; bottom: var(--ib, 3px); transform: translate(-50%, max(0px, calc(100% - var(--lim, 100000px)))); }
 body.para-cima .ilha.escondida { transform: translate(-50%, 90px); }
 body.para-cima .ilha.auto-escondida { transform: translate(-50%, 70px); }
 /* solta no meio da tela: em tela cheia some no lugar (não tem borda para onde fugir) */

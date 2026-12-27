@@ -123,8 +123,10 @@ static class Janelas
     public static void Focar(IntPtr h)
     {
         if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
-        // O Windows só deixa trazer para a frente quem recebeu a última tecla/clique; um "Alt" de mentira resolve
-        keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero);
+        if (GetForegroundWindow() == h) return;
+        // O Windows só deixa trazer para a frente quem recebeu a última tecla/clique; um "Alt" de mentira resolve.
+        // A tecla sem função no meio impede que esse Alt abra o menu da janela da frente (que ficaria parada esperando).
+        keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0xE8, 0, 0, IntPtr.Zero); keybd_event(0xE8, 0, 2, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero);
         if (!SetForegroundWindow(h))
         {
             uint alvo = GetWindowThreadProcessId(GetForegroundWindow(), out _), eu = GetCurrentThreadId();

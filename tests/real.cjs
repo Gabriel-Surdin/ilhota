@@ -60,6 +60,6 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   }
   if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.getAttribute('aria-label'))); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); }
   if (parte === 'trocafim') ok(await ver(() => document.querySelector('#troca').hidden), 'a troca fechou');
-  if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); }
+  if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); const g = await ver(() => { const r = document.querySelector('#ilha').getBoundingClientRect(); return Math.round(Math.min(r.top, innerHeight - r.bottom)); }); ok(g === 3, 'a ilha fica a 3 px da borda (' + g + ')'); }
   process.exit(0);
 })().catch((e) => { console.log('[teste] FALHOU: ' + e.message); process.exit(1); });
