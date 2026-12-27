@@ -32,11 +32,7 @@ static class Encaixe
         if (ev == 0x000A)
         {
             if (!Tecla.PodeEncaixe) return;
-            var p = Cursor.Position; long bateu = 0;
-            // só mover pela barra de título; esticar pela borda não conta
-            if (Nativo.SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)), 2, 120, out var res) != IntPtr.Zero && (bateu = res.ToInt64()) is >= 10 and <= 17) return;
-            if (anotados++ < 6) Dados.Log("encaixe: arrastando uma janela (" + bateu + ")");
-            arrastando = h; tamanho = Tam(h); relogio.Start();
+            arrastando = h; tamanho = Tam(h); eraMax = Nativo.IsZoomed(h); mudouLugar = eraMax; GetWindowRect(h, out var r0); lugar = new Point(r0.L, r0.T); relogio.Start();
         }
         else if (arrastando != IntPtr.Zero)
         {
@@ -46,13 +42,15 @@ static class Encaixe
             if (z != null && (GetAsyncKeyState(0x1B) & 0x8000) == 0) Por(alvo, z, tela);
         }
     }
-    static int anotados;
+    static int anotados; static bool eraMax, mudouLugar; static Point lugar;
     static Size Tam(IntPtr h) { GetWindowRect(h, out var r); return new Size(r.R - r.L, r.B - r.T); }
 
     static void Passo()
     {
         if (arrastando == IntPtr.Zero) { relogio.Stop(); return; }
         if (!Nativo.IsWindow(arrastando)) { arrastando = IntPtr.Zero; Esconder(); return; }
+        // esticar pela borda muda o tamanho; mover, só o lugar (a maximizada volta ao tamanho dela ao ser puxada)
+        if (!mudouLugar) { GetWindowRect(arrastando, out var r); if (new Size(r.R - r.L, r.B - r.T) != tamanho) { arrastando = IntPtr.Zero; relogio.Stop(); return; } if (r.L == lugar.X && r.T == lugar.Y) return; mudouLugar = true; }
         var p = Cursor.Position; var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(p)); if (j == null || !j.Pronta) return;
         double k = j.DeviceDpi / 96.0; var b = j.Retangulo;
         bool perto = p.Y - b.Top < 90 * k && Math.Abs(p.X - (b.Left + b.Width / 2)) < 340 * k;
