@@ -48,6 +48,8 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     ok(/vazia/.test(await ver(() => document.querySelector('#dock-lixeira').dataset.dica)), 'esvaziou');
     await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o relógio abre o painel');
   }
+  if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.textContent)); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); }
+  if (parte === 'trocafim') ok(await ver(() => document.querySelector('#troca').hidden), 'a troca fechou');
   if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); }
   process.exit(0);
 })().catch((e) => { console.log('[teste] FALHOU: ' + e.message); process.exit(1); });

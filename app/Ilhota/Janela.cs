@@ -337,6 +337,8 @@ sealed class Janela : Form
                     break;
                 }
             case "areaTrabalho": Sistema.Janelas.AreaDeTrabalho(); break;
+            case "altTab": gerente.AltTabLigado = !(m.TryGetProperty("ligada", out var at0) && at0.ValueKind == JsonValueKind.False); break;
+            case "trocaIr": gerente.TrocaIr((int)m.GetProperty("i").GetDouble(), m.TryGetProperty("ok", out var tk) && tk.ValueKind == JsonValueKind.True); break;
             case "teclaWin": Sistema.Tecla.Ligada = !(m.TryGetProperty("ligada", out var tw) && tw.ValueKind == JsonValueKind.False); break;
             case "comWindows": DefinirComWindows(m.TryGetProperty("ligado", out var cw) && cw.ValueKind == JsonValueKind.True); break;
             case "siteDesligar": gerente.DesligarSite(m.GetProperty("nome").GetString()); break;
@@ -894,6 +896,7 @@ sealed class Janela : Form
         }
         catch { }
     }
+    public bool Pronta => pronta && Visible;
     public bool AreaCertaPublica() => (reserva <= 0 && reservaDock <= 0) || AreaCerta();
     bool AreaCerta()
     {

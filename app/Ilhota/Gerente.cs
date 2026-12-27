@@ -47,6 +47,7 @@ sealed class Gerente : ApplicationContext
         Sistema.Janelas.Vigiar(AtualizarJanelas);
         var ui = SynchronizationContext.Current; contexto = ui;
         Sistema.Tecla.Comecar(() => ui?.Post(_ => AbrirBusca(), null));
+        Sistema.Tecla.Troca = o => ui?.Post(_ => Trocar(o), null);
         Sistema.Indice.Pronto += () => ui?.Post(_ => MandarIndice(null), null);
         Sistema.Indice.Atualizar();
         Sistema.Indice.VigiarIniciar();
@@ -441,7 +442,7 @@ sealed class Gerente : ApplicationContext
     public void Sair()
     {
         if (saindo) return;
-        saindo = true;
+        saindo = true; Sistema.Tecla.PodeTrocar = false;
         relogio.Stop(); ponteiro.Stop(); cheia.Stop(); esperaMonitores?.Stop();
         Sistema.Tecla.Parar(); Sistema.Janelas.Parar(); Sistema.Avisos.Parar(); Sistema.Bandeja.Parar();
         Sistema.PonteExterna.Parar(); Sistema.Assistente.CancelarLogin(); Sistema.Assistente.Nova(); Sistema.CodexAssistente.Nova();
@@ -462,7 +463,7 @@ sealed class Gerente : ApplicationContext
     bool appAntes;
     async void Tique()
     {
-        Barra.Conferir();
+        Barra.Conferir(); AcertarTroca();
         foreach (var j in janelas) j.Conferir();
         // 0.27: depois de 10 min aberta e a cada hora: o próprio cache não passa do limite, e o aviso de pasta que cresceu
         if (tiques % 3600 == 600 && cheiosAntes.Count == 0) CuidarDoEspaco();
@@ -557,6 +558,65 @@ sealed class Gerente : ApplicationContext
         var tela = Screen.FromPoint(Cursor.Position);
         var j = janelas.FirstOrDefault(x => x.Monitor == tela.DeviceName) ?? janelas.FirstOrDefault();
         j?.AbrirBusca();
+    }
+
+    // ---------- 0.28: Alt+Tab com miniaturas. Toque rápido troca direto; segurando o Alt, mostra as janelas.
+    bool altTabLigado = true;
+    public bool AltTabLigado { get => altTabLigado; set { altTabLigado = value; AcertarTroca(); } }
+    void AcertarTroca() => Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && cheiosAntes.Count == 0;
+    List<Sistema.Janelas.Info> trocaLista; int trocaSel; Janela trocaOnde; bool trocaVista; System.Windows.Forms.Timer trocaTimer;
+    void Trocar(string o)
+    {
+        if (saindo) return;
+        try
+        {
+            if (o == "cancela") { FimDaTroca(null); return; }
+            if (o == "ok") { FimDaTroca(trocaLista != null && trocaSel < trocaLista.Count ? trocaLista[trocaSel] : null); return; }
+            if (trocaLista == null)
+            {
+                if (o is "cima" or "baixo") return;
+                var nossas = janelas.Select(j => j.Handle).Concat(sites.Values.Where(s => s.IsHandleCreated).Select(s => s.Handle)).ToHashSet();
+                var ordem = Sistema.Janelas.Recentes;
+                trocaLista = Sistema.Janelas.Listar(nossas).Select((x, i) => (x, i, r: ordem.IndexOf((IntPtr)x.Id))).OrderBy(t => t.r < 0 ? 1000 + t.i : t.r).Select(t => t.x).Take(24).ToList();
+                if (trocaLista.Count == 0) { trocaLista = null; Sistema.Tecla.PararTroca(); return; }
+                bool naFrente = trocaLista[0].Id == Nativo.GetForegroundWindow().ToInt64(); // da área de trabalho ou da ilha, o primeiro é a volta
+                trocaSel = o == "anterior" ? trocaLista.Count - 1 : naFrente && trocaLista.Count > 1 ? 1 : 0;
+                trocaVista = false; trocaOnde = janelas.FirstOrDefault(j => j.Monitor == Screen.FromPoint(Cursor.Position).DeviceName) ?? janelas.FirstOrDefault();
+                int passos = 0;
+                trocaTimer?.Dispose(); trocaTimer = new() { Interval = 60 };
+                trocaTimer.Tick += (_, _) =>
+                {
+                    if (trocaLista == null) { trocaTimer.Stop(); return; }
+                    if (!Sistema.Tecla.AltApertado) { if (passos > 1) Trocar("ok"); else passos++; return; } // o "soltou o Alt" se perdeu (tela de senha, por exemplo)
+                    if (!trocaVista && ++passos >= 2) { trocaVista = true; MostrarTroca(); }
+                };
+                trocaTimer.Start();
+                return;
+            }
+            int n = trocaLista.Count;
+            if (o is "cima" or "baixo") { trocaOnde?.JsDeFora("window.ilhota && ilhota.trocaLinha(" + (o == "cima" ? -1 : 1) + ")"); return; }
+            trocaSel = ((trocaSel + (o == "anterior" ? -1 : 1)) % n + n) % n;
+            if (trocaVista) trocaOnde?.JsDeFora("window.ilhota && ilhota.trocaSel(" + trocaSel + ")");
+        }
+        catch (Exception e) { Dados.Log("alt+tab: " + e.Message); FimDaTroca(null); }
+    }
+    void MostrarTroca()
+    {
+        if (trocaOnde == null || !trocaOnde.Pronta) return;
+        trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
+    }
+    // o mouse passou ou clicou numa miniatura
+    public void TrocaIr(int i, bool escolher)
+    {
+        if (trocaLista == null || i < 0 || i >= trocaLista.Count) return;
+        trocaSel = i; if (escolher) { Sistema.Tecla.PararTroca(); FimDaTroca(trocaLista[i]); }
+    }
+    void FimDaTroca(Sistema.Janelas.Info x)
+    {
+        bool tinha = trocaLista != null; trocaLista = null; trocaTimer?.Stop(); Sistema.Tecla.PararTroca();
+        if (tinha && trocaVista) trocaOnde?.JsDeFora("window.ilhota && ilhota.trocar(null)");
+        trocaVista = false;
+        if (x != null && Nativo.IsWindow((IntPtr)x.Id)) { foreach (var j in janelas) j.ForaDeFoco(); Sistema.Janelas.Focar((IntPtr)x.Id); }
     }
 
     void MandarIndice(Janela so)

@@ -36,6 +36,8 @@ static class Janelas
 
     // A última janela de app que esteve na frente (quando você clica na ilha, a ilha vira a "da frente")
     public static IntPtr UltimaFrente;
+    // ordem em que as janelas estiveram na frente (a mais recente primeiro): é a do Alt+Tab. Só na linha da interface.
+    public static readonly List<IntPtr> Recentes = new();
 
     public record Info(long Id, string Titulo, string App, string Caminho, bool Minimizada, bool Frente, string Monitor, string Aumid = "");
 
@@ -153,7 +155,7 @@ static class Janelas
     {
         espera = new System.Windows.Forms.Timer { Interval = 150 };
         espera.Tick += (s, e) => { espera.Stop(); mudou(); };
-        proc = (g, ev, h, obj, filho, th, t) => { if (obj == 0 && filho == 0) { espera.Stop(); espera.Start(); } };
+        proc = (g, ev, h, obj, filho, th, t) => { if (ev == 3 && obj == 0) { Recentes.Remove(h); Recentes.Insert(0, h); if (Recentes.Count > 200) Recentes.RemoveAt(200); } if (obj == 0 && filho == 0) { espera.Stop(); espera.Start(); } };
         foreach (var (a, b) in new (uint, uint)[] { (0x0003, 0x0003), (0x0016, 0x0017), (0x8000, 0x8003), (0x800C, 0x800C) })
             ganchos.Add(SetWinEventHook(a, b, IntPtr.Zero, proc, 0, 0, 0x0002)); // fora do processo, sem os nossos
     }

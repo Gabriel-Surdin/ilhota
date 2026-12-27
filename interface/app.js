@@ -31,7 +31,7 @@
   var formaDaIlha = null;
   function mandarForma(o) {
     if (!o.voo) formaDaIlha = o;
-    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: o.partes.concat(dockPartes()) }));
+    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: o.partes.concat(dockPartes(), trocaPartes()) }));
   }
   function reenviarForma() { if (dentroDoApp && formaDaIlha && !(voo && voo.moveu)) mandarForma(formaDaIlha); }
 
@@ -2129,6 +2129,7 @@
     }
     if (sec === 'inicio') return '<div class="card" style="display:flex;flex-direction:column;gap:2px">' +
       linhaChave('<span><b>Tecla Windows abre a busca da Ilhota</b><span class="fraco">Desligada, a tecla Windows abre o Iniciar normal.</span></span>', 'teclaWin', '', config.teclaWin !== false) +
+      linhaChave('<span><b>Alt+Tab com as miniaturas da Ilhota</b><span class="fraco">Desligado, ou com um jogo em tela cheia, fica o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
       linhaChave('<span><b>Abrir a Ilhota junto com o Windows</b><span class="fraco">Ao ligar o PC, a Ilhota já aparece.</span></span>', 'comWindows', '', !!info.comWindows) + '</div>';
     var at = estadoAtualizacao.estado || 'nunca', v = esc(estadoAtualizacao.versao || '');
     var txt = { nunca: 'Ainda não conferiu.', conferindo: 'Conferindo se há versão nova…', 'em-dia': 'Você está na versão mais nova.',
@@ -2359,7 +2360,7 @@
     if (qual === 'notificacoes' || tudo) { config.notifApps = {}; delete config.semToast; config.baloes = 'so'; enviar({ tipo: 'baloes', so: true }); }
     if (tudo) config.barraWin = 'esconder';
     if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; config.casaIlha = 'topo'; config.lugares = {}; }
-    if (tudo) { config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); }
+    if (tudo) { config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
     salvar(); aplicarModo(); desenharAbas(); desenharApps(); desenharConteudo();
     aviso(tudo ? 'Tudo voltou ao padrão.' : 'Voltou ao padrão.');
   }
@@ -3497,6 +3498,8 @@
       if (j >= 0) s2.splice(j, 1); else { s2.push(id); enviar({ tipo: 'siteDesligar', nome: id }); }
     } else if (tipo === 'teclaWin') {
       config.teclaWin = config.teclaWin === false; enviar({ tipo: 'teclaWin', ligada: config.teclaWin });
+    } else if (tipo === 'altTab') {
+      config.altTab = config.altTab === false; enviar({ tipo: 'altTab', ligada: config.altTab });
     } else if (tipo === 'comWindows') {
       info.comWindows = !info.comWindows; enviar({ tipo: 'comWindows', ligado: info.comWindows });
     } else if (tipo === 'dock') {
@@ -3836,6 +3839,38 @@
   // só cresce se tiver o que mostrar além dos olhinhos (a música, um jogo, os atalhos…)
   function notchTemMais() { return modeloValendo().pecas.some(function (x) { var el = $('#pilula > [data-peca="' + x.id + '"]'); return x.on && el && !el.hidden && !(dockLigada() && DOCK_LEVA[x.id] !== undefined) && (x.id !== 'apps' || $('#apps-lista').children.length); }); }
   function mouseExpande() { return notch() ? notchTemMais() : config.modelo === 'compacta' && config.mouseCompleta !== false; }
+
+  // ---------- 0.28: Alt+Tab. O programa manda as janelas e qual está escolhida; o teclado também é com ele (a ilha não rouba o foco)
+  var trocaEl = document.createElement('div'); trocaEl.id = 'troca'; trocaEl.className = 'troca'; trocaEl.hidden = true; trocaEl.setAttribute('role', 'listbox'); trocaEl.setAttribute('aria-label', 'Trocar de janela');
+  ilha.parentNode.appendChild(trocaEl);
+  function trocaPartes() { if (!trocaEl || trocaEl.hidden) return []; return [parteDe({ x: trocaEl.offsetLeft, y: trocaEl.offsetTop, w: trocaEl.offsetWidth, h: trocaEl.offsetHeight }, 28)]; }
+  function trocar(l, i) {
+    if (!l || !l.length) { if (!trocaEl.hidden) { trocaEl.hidden = true; trocaEl.innerHTML = ''; enviar({ tipo: 'miniaturas', itens: [] }); reenviarForma(); } return; }
+    esconderDica(); esconderPop(); fecharMenu(); if (miniAberta) fecharMiniaturas(true); if (aberta || buscando || notificando || bandejando || calendariando) fechar(); dockFecharVol();
+    // o maior cartão em que todas cabem
+    var W = window.innerWidth * .88, H = window.innerHeight * .8, w = 260, cols;
+    for (; ; w -= 10) { cols = Math.min(l.length, Math.floor((W - 24) / (w + 8))); if (w <= 110 || Math.ceil(l.length / cols) * (w * .625 + 46) + 32 <= H) break; }
+    trocaEl.style.setProperty('--tw', w + 'px'); trocaEl.style.width = cols * (w + 8) + 24 + 'px'; trocaEl.dataset.cols = cols;
+    trocaEl.innerHTML = l.map(function (j, n) {
+      return '<button class="tr-item" role="option" tabindex="-1" data-tr="' + n + '"><span class="tr-tit"><i' + (j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '></i><b>' + esc(j.titulo) + '</b></span><span class="tr-quadro" data-id="' + (j.min ? '' : esc(j.id)) + '"' + (j.min && j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '></span></button>';
+    }).join('');
+    trocaEl.hidden = false; trocaSel(i); enviar({ tipo: 'topo' }); reenviarForma();
+    var k = window.devicePixelRatio || 1;
+    enviar({ tipo: 'miniaturas', itens: [].map.call(trocaEl.querySelectorAll('.tr-quadro[data-id]:not([data-id=""])'), function (q) { var r = q.getBoundingClientRect(); return { id: q.dataset.id, x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) }; }) });
+  }
+  function trocaSel(i) { trocaEl.querySelectorAll('.tr-item').forEach(function (x, n) { x.classList.toggle('sel', n === i); x.setAttribute('aria-selected', n === i); }); }
+  function trocaLinha(d) {
+    var l = trocaEl.querySelectorAll('.tr-item'), i = [].findIndex.call(l, function (x) { return x.classList.contains('sel'); }) + d * (+trocaEl.dataset.cols || 1);
+    if (i < 0 || !l.length) return; if (i >= l.length) { if (d > 0 && Math.floor(i / trocaEl.dataset.cols) > Math.floor((l.length - 1) / trocaEl.dataset.cols)) return; i = l.length - 1; }
+    trocaSel(i); enviar({ tipo: 'trocaIr', i: i });
+  }
+  var trocaMouse = null;
+  trocaEl.addEventListener('mousemove', function (e) {
+    // a janela pode nascer embaixo do mouse parado: só conta quando ele anda
+    var p = e.clientX + ',' + e.clientY; if (trocaMouse === null || trocaMouse === p) { trocaMouse = p; return; } trocaMouse = p;
+    var b = e.target.closest('[data-tr]'); if (!b || b.classList.contains('sel')) return; trocaSel(+b.dataset.tr); enviar({ tipo: 'trocaIr', i: +b.dataset.tr });
+  });
+  trocaEl.addEventListener('click', function (e) { var b = e.target.closest('[data-tr]'); if (b) enviar({ tipo: 'trocaIr', i: +b.dataset.tr, ok: true }); });
 
   // ---------- bandeja: apps em segundo plano (o "cantinho do relógio" do Windows)
   var bandejaIcones = [], bandejando = false, bandejaChave = '[]';
@@ -4745,6 +4780,7 @@
       setTimeout(medirEnviar, 50);
       aplicarModo();
       if (config.teclaWin === false) enviar({ tipo: 'teclaWin', ligada: false });
+      if (config.altTab === false) enviar({ tipo: 'altTab', ligada: false });
       enviar({ tipo: 'baloes', so: config.baloes !== 'windows' });
       atualizarVisibilidadeBandeja();
       desenharSino();
@@ -4803,6 +4839,7 @@
     somApps: function (a) { if (ctrl) { ctrl.apps = a; window.ilhota.controles(ctrl); } },
     pc: function (d) { pcDados = d; if (aberta && config.aba === 'pc' && lzSub() === 'uso') desenharConteudo(); },
     limpeza: lzReceber,
+    trocar: function (l, i) { trocaMouse = null; trocar(l, i); }, trocaSel: trocaSel, trocaLinha: trocaLinha,
     traducao: function (r) { if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
     // ---------- 0.9
     copiados: receberCopiados,
