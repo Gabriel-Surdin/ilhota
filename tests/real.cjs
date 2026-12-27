@@ -15,6 +15,7 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     await dorme(3000); await pc('limpeza'); await espera(() => !!document.querySelector('[data-lz="item:temp"]'), 60, 'achou os temporários');
     await espera(() => !!document.querySelector('.lz-num'), 420, 'mediu o disco'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));
     ok(await ver(() => { const l = [...document.querySelectorAll('.lz-parte em')].length; return l >= 3; }), 'mostra as partes do disco');
+    ok(await ver(() => [...document.querySelectorAll('.lz-parte')].every((x) => x.querySelector('.barrinha').offsetWidth > 100)), 'todas as partes têm a barra');
     // só os temporários
     await ver(() => document.querySelectorAll('.lz-item[aria-checked=true]').forEach((b) => { if (b.dataset.lz !== 'item:temp') document.querySelector(`[data-lz="${b.dataset.lz}"]`).click(); }));
     await lz('limpar'); await dorme(300); await lz('apagar'); await espera(() => / liberados/.test((document.querySelector('.lz-ok') || {}).textContent || ''), 60, 'limpou e disse quanto');
