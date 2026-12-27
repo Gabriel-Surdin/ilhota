@@ -49,6 +49,15 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     ok(/vazia/.test(await ver(() => document.querySelector('#dock-lixeira').dataset.dica)), 'esvaziou');
     await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o relógio abre o painel');
   }
+  // esconder sozinha: com um app maximizado some; o mouse na última linha da tela traz de volta; sem app na borda, fica
+  if (parte === 'esconde') {
+    const ps = (t) => cp.execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms; Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);'; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; ${t}`]);
+    const fora = () => ver(() => document.querySelector('#dock').classList.contains('fora')), jan = (c) => ps(`Get-Process jan | ForEach-Object { [W.M]::ShowWindow($_.MainWindowHandle, ${c}) }`);
+    await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: true, modo: 'esconder' } }); }); ps('[W.M]::SetCursorPos(300, 300)'); jan(3); await dorme(3000); ok(await fora(), 'com app maximizado a dock some');
+    const t0 = await ver(() => { window.__t = 0; const o = new MutationObserver(() => { if (!document.querySelector('#dock').classList.contains('fora') && !window.__t) window.__t = Date.now(); }); o.observe(document.querySelector('#dock'), { attributes: true }); return 1; });
+    ps('[W.M]::SetCursorPos($b.Width / 2, $b.Height - 1)'); await dorme(700); ok(t0 && !(await fora()), 'o mouse na última linha traz a dock');
+    ps('[W.M]::SetCursorPos(300, 300)'); await dorme(1500); ok(await fora(), 'some de novo'); jan(9); await dorme(2500); ok(!(await fora()), 'sem app embaixo a dock fica');
+  }
   if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.textContent)); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); }
   if (parte === 'trocafim') ok(await ver(() => document.querySelector('#troca').hidden), 'a troca fechou');
   if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); }

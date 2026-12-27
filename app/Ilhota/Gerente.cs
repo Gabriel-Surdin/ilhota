@@ -429,8 +429,10 @@ sealed class Gerente : ApplicationContext
         Dados.SalvarConfig(json);
         try { using var cfg = JsonDocument.Parse(json); bandejaInicializada = true; LigarBandeja(BandejaNaConfig(cfg.RootElement)); }
         catch (Exception e) { Dados.Log("bandeja/config: " + e.Message); }
-        foreach (var j in janelas) if (j != origem) j.JsDeFora($"window.ilhota && ilhota.config({json})");
+        foreach (var j in janelas) if (j != origem) j.JsDeFora($"window.ilhota && ilhota.config({json}, true)");
     }
+    // arrastando um tamanho nos Ajustes: as outras telas acompanham sem gravar
+    public void ConfigViva(Janela origem, string json) { foreach (var j in janelas) if (j != origem) j.JsDeFora($"window.ilhota && ilhota.config({json}, true, true)"); }
 
     // Uma janela foi fechada sem ser para recriar: fecha tudo (é o que o --fechar e o desinstalador pedem).
     public void JanelaFechada(Janela j)
@@ -655,10 +657,11 @@ sealed class Gerente : ApplicationContext
             var cobTopo = TelaCheia.Cobertos(nossas, out var cobBaixo);
             // cada ilha olha a borda onde mora (topo ou embaixo)
             var cob = janelas.Where(j => (j.Embaixo ? cobBaixo : cobTopo).Contains(j.Monitor)).Select(j => j.Monitor).ToHashSet();
+            var cobDock = cobBaixo; cob.UnionWith(cobDock.Select(x => x + "|baixo")); // a dock mora sempre embaixo
             if (!cob.SetEquals(cobertosAntes))
             {
                 cobertosAntes.Clear(); cobertosAntes.UnionWith(cob);
-                foreach (var j in janelas) j.JsDeFora("window.ilhota && ilhota.coberta && ilhota.coberta(" + (cob.Contains(j.Monitor) ? "true" : "false") + ")");
+                foreach (var j in janelas) j.JsDeFora("window.ilhota && ilhota.coberta && ilhota.coberta(" + (cob.Contains(j.Monitor) ? "true" : "false") + "," + (cobDock.Contains(j.Monitor) ? "true" : "false") + ")");
             }
         }
         catch { }

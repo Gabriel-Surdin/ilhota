@@ -405,8 +405,10 @@ button { font: inherit; color: inherit; }
 
 /* ---------- 0.7: modos da ilha */
 .ilha.auto-escondida { transform: translate(-50%, -70px); }
+@keyframes peca-chega { from { opacity: 0; } }
+.ilha.crescendo #pilula > :not([data-peca="olhos"]) { animation: peca-chega .2s ease-out .2s both; }
 /* desce com a mesma mola das outras animações (sobe rápido, desce suave) */
-.ilha:not(.auto-escondida):not(.escondida) { transition: width .45s var(--mola), height .45s var(--mola), border-radius .45s var(--mola), left .45s var(--mola), transform .38s var(--mola); }
+.ilha:not(.auto-escondida):not(.escondida) { transition: width .45s var(--mola), height .45s var(--mola), border-radius .45s var(--mola), left .45s var(--mola), transform .26s var(--mola); }
 /* Translúcida: parada, a ilha inteira (fundo e ícones) fica bem transparente para não atrapalhar a visão;
    com o mouse em cima, aberta ou mostrando um aviso, volta a ficar sólida */
 body.translucida .ilha { transition: width .45s var(--mola), height .45s var(--mola), border-radius .45s var(--mola), left .45s var(--mola), transform .38s var(--mola), opacity .25s ease, background-color .25s ease; }
@@ -933,9 +935,10 @@ body.f-integrada.para-cima .ilha::after { background: radial-gradient(circle at 
 .mp-grad { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; background: linear-gradient(160deg, rgba(var(--mus-cor, 0,0,0), .45), transparent 70%); }
 .midia-pop.com-grad .mp-grad { opacity: 1; }
 /* peça Mostrar área de trabalho: ícone de tela ou um anel de borda grossa vazado */
-#desktop-btn .ic-desk-anel { width: 15px; height: 15px; border-radius: 50%; border: 2.6px solid currentColor; display: none; }
-.ilha[data-icdesk="anel"] #desktop-btn .ic-desk-anel { display: block; }
-.ilha[data-icdesk="anel"] #desktop-btn .ic-desk-tela { display: none; }
+:is(#desktop-btn, #dock-desktop) .ic-desk-tela { display: flex; }
+:is(#desktop-btn, #dock-desktop) .ic-desk-anel { width: 15px; height: 15px; border-radius: 50%; border: 2.6px solid currentColor; display: none; }
+.ilha[data-icdesk="anel"] #desktop-btn .ic-desk-anel, .dock[data-icdesk="anel"] #dock-desktop .ic-desk-anel { display: block; }
+.ilha[data-icdesk="anel"] #desktop-btn .ic-desk-tela, .dock[data-icdesk="anel"] #dock-desktop .ic-desk-tela { display: none; }
 :is(#pilula, .pilula-previa) #desktop-btn, :is(#pilula, .pilula-previa) [data-peca="desktop"] { color: var(--c-cont); }
 .anel-mini { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2.4px solid currentColor; vertical-align: -1px; }
 .aj-sub { font-size: 13px; font-weight: 600; margin-top: 4px; }
@@ -1383,7 +1386,7 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 @media (prefers-reduced-motion: reduce) { .lz-tela * { transition: none !important; } }
 
 /* ---------- 0.28: dock e ilha pequena */
-.dock { position: fixed; left: 50%; bottom: var(--dock-base, 8px); height: var(--dock-alt, 56px); max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; padding: 0 calc(var(--dock-alt, 56px) * .16); border-radius: calc(var(--dock-alt, 56px) * .36); background: var(--painel-bg); color: var(--texto); transform: translateX(-50%); transition: transform .32s var(--mola), height .25s var(--mola); }
+.dock { position: fixed; left: 50%; bottom: var(--dock-base, 8px); height: var(--dock-alt, 56px); max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; padding: 0 calc(var(--dock-alt, 56px) * .16); border-radius: calc(var(--dock-alt, 56px) * .36); background: var(--painel-bg); color: var(--texto); transform: translateX(-50%); transition: transform .24s var(--mola), height .25s var(--mola); }
 .dock[hidden] { display: none; }
 .dock.fora, .dock.cheia { transform: translate(-50%, calc(100% + var(--dock-base, 8px) + 4px)); transition: transform .24s cubic-bezier(.5, 0, .75, 0); }
 .dock > * { order: var(--o, 0); } .dock > .peca-off { display: none !important; }

@@ -31,6 +31,7 @@ try {
   Tecla 0x12; Tecla 9; Tecla 9 1; Start-Sleep 1; node "$PSScriptRoot/real.cjs" troca; $c = $LASTEXITCODE; Foto 'troca'; Tecla 0x1B; Tecla 0x1B 1; Tecla 0x12 1; Start-Sleep 1; if ($c -ne 0) { throw 'FALHOU: troca' }
   Exige ((Frente) -eq 'Janela Dois') "Esc desiste ($(Frente))"; Parte 'trocafim'
   Parte 'dock'; Exige ((node "$PSScriptRoot/area.cjs") -eq 'ok') 'o Windows guardou o espaço da dock'
+  Parte 'esconde'
   Parte 'dockfim'
 } finally {
   Foto 'fim'; Get-ChildItem "$env:APPDATA\Ilhota" -Filter log.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }

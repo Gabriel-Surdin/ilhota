@@ -254,6 +254,7 @@ sealed class Janela : Form
                 if (painelAberto) { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } }
                 break;
             case "salvar": gerente.ConfigMudou(this, m.GetProperty("config").GetRawText()); break;
+            case "configVivo": gerente.ConfigViva(this, m.GetProperty("config").GetRawText()); break;
             case "energia": Energia(m.GetProperty("acao").GetString()); break;
             case "procurarAtualizacao": Atualizacao.Procurar(true); break;
             case "instalarAtualizacao": Atualizacao.InstalarAgora(); break;
@@ -1107,7 +1108,7 @@ sealed class Janela : Form
     public void Ponteiro(Point p)
     {
         if (!pronta || !Visible) return;
-        bool agora = tela.Bounds.Contains(p) && p.Y - tela.Bounds.Top < Height;
+        bool agora = tela.Bounds.Contains(p); // a janela tem 1 px a menos que o monitor: a última linha também é daqui (é onde o mouse encosta)
         if (agora) Js($"window.ilhota && ilhota.ponteiro({p.X - Left},{p.Y - Top})");
         else if (perto) Js("window.ilhota && ilhota.ponteiro(null)");
         perto = agora;
