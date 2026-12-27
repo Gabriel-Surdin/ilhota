@@ -21,13 +21,13 @@ static class Retratos
     public static void Comecar(Func<IntPtr, bool> podeTirar)
     {
         pode = podeTirar;
-        logo = new() { Interval = 700 }; logo.Tick += (_, _) => { logo.Stop(); Tirar(Nativo.GetForegroundWindow()); };
+        logo = new() { Interval = 700 }; logo.Tick += (_, _) => { logo.Stop(); Tirar(Nativo.GetForegroundWindow()); if (logo.Interval == 700) { logo.Interval = 3000; logo.Start(); } }; // de novo aos 3 s: a primeira pode pegar a tela de abertura do app
         sempre = new() { Interval = 15000 }; sempre.Tick += (_, _) => { Limpar(); Tirar(Nativo.GetForegroundWindow()); }; sempre.Start();
     }
     public static void Parar() { logo?.Stop(); sempre?.Stop(); pode = _ => false; lock (fotos) fotos.Clear(); }
 
     // a janela da frente mudou: a que saiu ainda está à vista (foto fresca), a que entrou espera acabar de desenhar
-    public static void MudouFrente(IntPtr h) { var antes = frente; frente = h; if (logo == null) return; if (antes != h) Tirar(antes); logo.Stop(); logo.Start(); }
+    public static void MudouFrente(IntPtr h) { var antes = frente; frente = h; if (logo == null) return; if (antes != h) Tirar(antes); logo.Stop(); logo.Interval = 700; logo.Start(); }
     // a própria Ilhota vai minimizar: dá tempo de guardar como está agora
     public static void AntesDeMinimizar(IntPtr h) => Tirar(h)?.Wait(150);
     public static string De(IntPtr h) { lock (fotos) return fotos.TryGetValue(h, out var f) ? f.foto : ""; }
