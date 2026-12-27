@@ -9,11 +9,10 @@ function Foto($n) { $m = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Dr
 function Listras($m, $y) { $l = 20..140 | ForEach-Object { $m.GetPixel($_, $y).R }; ($l | Measure-Object -Maximum).Maximum - ($l | Measure-Object -Minimum).Minimum }
 $w = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($w); $g.Clear([Drawing.Color]::SteelBlue); for ($x = 0; $x -lt $b.Width; $x += 16) { $g.FillRectangle([Drawing.Brushes]::White, $x, 0, 8, $b.Height) }; $w.Save("$env:TEMP\listras.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' EnableTransparency 1 -Type DWord
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; [F.M]::SystemParametersInfo(20, 0, "$env:TEMP\listras.bmp", 3) | Out-Null # o instalador abre a Ilhota no fim, já com a porta de teste
 $app = "$env:LOCALAPPDATA\Programs\Ilhota\Ilhota.exe"; (Start-Process $Instalador '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru).WaitForExit(120000) | Out-Null; Exige (Test-Path $app) 'instalou'
-(Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 2; [F.M]::SystemParametersInfo(20, 0, "$env:TEMP\listras.bmp", 3) | Out-Null
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $app
 try {
-  node "$PSScriptRoot/faixa.cjs"; if ($LASTEXITCODE -ne 0) { throw 'FALHOU: ligar a faixa' }
+  node "$PSScriptRoot/faixa.cjs"; if ($LASTEXITCODE -ne 0) { $null = Foto 'erro'; Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 3 | ForEach-Object { Write-Host $_.CommandLine.Substring(0, [Math]::Min(500, $_.CommandLine.Length)) }; throw 'FALHOU: ligar a faixa' }
   $sh = New-Object -ComObject Shell.Application; $sh.MinimizeAll(); Start-Sleep 3; $m = Foto 'sem'; $s1 = Listras $m 25; $s2 = Listras $m ($b.Height - 20)
   [IO.File]::WriteAllText("$env:TEMP\jan.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Janela", BackColor = System.Drawing.Color.Tomato, WindowState = System.Windows.Forms.FormWindowState.Maximized }); } }')
   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\jan.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\jan.cs"; $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 4
