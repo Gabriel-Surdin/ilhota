@@ -42,7 +42,7 @@ static class Limpeza
                     responder(Js("limpou", new { mb = Math.Round(total, 1), itens = Itens() }));
                     break;
                 }
-            case "programas": responder(Js("programas", ListaProgramas())); break;
+            case "programas": responder(Js("programas", ListaProgramas(false))); responder(Js("programas", ListaProgramas(true))); break; // a lista na hora, os tamanhos que faltam depois
             case "desinstalar": await Desinstalar(Txt("id"), responder); break;
             case "pararEspera": esperaVez++; break;
             case "restos": ApagarRestos(m.GetProperty("itens").EnumerateArray().Select(x => x.GetInt32()).ToList(), responder); break;
@@ -402,7 +402,7 @@ static class Limpeza
         return l;
     }
 
-    static object ListaProgramas() => LerProgramas(true).OrderByDescending(p => p.Mb).ThenBy(p => p.Nome).Select(p =>
+    static object ListaProgramas(bool medir) => LerProgramas(medir).OrderByDescending(p => p.Mb).ThenBy(p => p.Nome).Select(p =>
     {
         string ic = p.Icone.Trim('"'); int v = ic.LastIndexOf(','); if (v > 2 && int.TryParse(ic[(v + 1)..], out _)) ic = ic[..v].Trim('"');
         string png = ""; try { if (File.Exists(ic)) png = Som.Icone(ic); } catch { }
