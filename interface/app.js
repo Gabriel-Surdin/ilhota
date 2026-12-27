@@ -2841,7 +2841,7 @@
         var tem = p.itens && p.itens.length, ab = tem && lz.aberto === p.id, tag = tem ? 'button' : 'div';
         return '<' + tag + ' class="lz-parte"' + (tem ? ' data-lz="parte:' + p.id + '" aria-expanded="' + ab + '"' : '') + '><span class="lz-pn"><b>' + esc(p.nome) + '</b>' + (tem ? '<i class="lz-seta' + (ab ? ' aberta' : '') + '">' + svg('dir', 12) + '</i>' : '') + '<em>' + tam(p.mb) + '</em></span><span class="barrinha"><i style="width:' + p.mb / max * 100 + '%"></i></span></' + tag + '>' +
           (ab ? '<div class="lz-dentro">' + p.itens.map(function (x, i) { return x.caminho ? '<button data-lz="pasta:' + p.id + ':' + i + '" aria-label="Abrir a pasta de ' + esc(x.nome) + '"><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></button>' : '<div><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></div>'; }).join('') + '</div>' : '');
-      }).join('') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button></div>';
+      }).join('') + (lz.medindo && d.parcial ? '<span class="fraco lz-mede">Medindo o resto…</span>' : '') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button></div>';
   }
   function lzLimpeza() {
     var its = lz.itens, corpo;
@@ -4373,6 +4373,9 @@
   function jgBotoes(j) {
     var joga = jg.jogando && jg.jogando.id === j.id;
     if (joga) return '<button class="botao principal" data-jg="voltar">' + svg('tocar', 16, true) + 'Voltar ao jogo</button><button class="botao jg-claro' + (jgCerteza ? ' perigo' : '') + '" data-jg="parar" data-id="' + esc(j.id) + '"' + (jgAbrindo === j.id ? ' disabled' : '') + '>' + (jgAbrindo === j.id ? 'Fechando…' : jgCerteza ? 'Fechar mesmo?' : 'Fechar o jogo') + '</button>';
+    // já está baixando: o botão mostra quanto, em vez de oferecer instalar de novo
+    var bx = !j.instalado && jg.downloads.filter(function (d) { return d.estado !== 'erro' && (d.id === j.id || norm(d.nome) === norm(j.nome)); })[0];
+    if (bx) return '<button class="botao jg-claro" disabled>' + (bx.estado === 'baixando' ? 'Baixando ' : '') + '<span data-jg-baixa="' + esc(bx.id) + '">' + esc(jgBaixa(bx)) + '</span></button>';
     return '<button class="botao principal" data-jg="' + (j.instalado ? 'jogar' : 'instalar') + '" data-id="' + esc(j.id) + '"' + (jgAbrindo === j.id ? ' disabled' : '') + '>' + (jgAbrindo === j.id ? 'Abrindo…' : j.instalado ? svg('tocar', 16, true) + 'Jogar' : 'Instalar') + '</button>';
   }
   function jgDestaque() {

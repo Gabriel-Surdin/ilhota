@@ -14,7 +14,7 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   if (parte === 'limpeza') {
     await dorme(3000); await pc('limpeza'); await espera(() => !!document.querySelector('[data-lz="item:temp"]'), 120, 'achou os temporários');
     await espera(() => !!document.querySelector('.lz-num'), 420, 'mediu o disco'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));
-    ok(await ver(() => { const l = [...document.querySelectorAll('.lz-parte em')].length; return l >= 1; }), 'mostra as partes do disco');
+    await espera(() => document.querySelectorAll('.lz-parte').length > 0, 240, 'mostra as partes do disco');
     ok(await ver(() => [...document.querySelectorAll('.lz-parte')].every((x) => x.querySelector('.barrinha').offsetWidth > 100)), 'todas as partes têm a barra');
     // só os temporários
     await ver(() => document.querySelectorAll('.lz-item[aria-checked=true]').forEach((b) => { if (b.dataset.lz !== 'item:temp') document.querySelector(`[data-lz="${b.dataset.lz}"]`).click(); }));
