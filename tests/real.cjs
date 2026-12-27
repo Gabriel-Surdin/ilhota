@@ -58,7 +58,7 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     ps('[W.M]::SetCursorPos($b.Width / 2, $b.Height - 1)'); await dorme(700); ok(t0 && !(await fora()), 'o mouse na última linha traz a dock');
     ps('[W.M]::SetCursorPos(300, 300)'); await dorme(1500); ok(await fora(), 'some de novo'); jan(9); await dorme(2500); ok(!(await fora()), 'sem app embaixo a dock fica');
   }
-  if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.textContent)); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); }
+  if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.getAttribute('aria-label'))); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); }
   if (parte === 'trocafim') ok(await ver(() => document.querySelector('#troca').hidden), 'a troca fechou');
   if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); }
   process.exit(0);

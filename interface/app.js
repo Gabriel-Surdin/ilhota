@@ -3862,22 +3862,41 @@
   // ---------- 0.28: Alt+Tab. O programa manda as janelas e qual está escolhida; o teclado também é com ele (a ilha não rouba o foco)
   var trocaEl = document.createElement('div'); trocaEl.id = 'troca'; trocaEl.className = 'troca'; trocaEl.hidden = true; trocaEl.setAttribute('role', 'listbox'); trocaEl.setAttribute('aria-label', 'Trocar de janela');
   ilha.parentNode.appendChild(trocaEl);
+  // "Palco": a ilha cresce, mostra a janela escolhida bem grande (viva, o Windows desenha) e as outras viram ícones
+  var trocaLista = [], trocaFoto = null, trocaPronta = 0;
   function trocaPartes() { if (!trocaEl || trocaEl.hidden) return []; return [parteDe({ x: trocaEl.offsetLeft, y: trocaEl.offsetTop, w: trocaEl.offsetWidth, h: trocaEl.offsetHeight }, 28)]; }
   function trocar(l, i) {
-    if (!l || !l.length) { if (!trocaEl.hidden) { trocaEl.hidden = true; trocaEl.innerHTML = ''; enviar({ tipo: 'miniaturas', itens: [] }); reenviarForma(); } return; }
+    if (!l || !l.length) {
+      if (trocaEl.hidden) return;
+      clearTimeout(trocaFoto); trocaEl.hidden = true; trocaEl.innerHTML = ''; trocaLista = []; document.body.classList.remove('trocando');
+      enviar({ tipo: 'miniaturas', itens: [] }); reenviarForma(); return;
+    }
     esconderDica(); esconderPop(); fecharMenu(); if (miniAberta) fecharMiniaturas(true); if (aberta || buscando || notificando || bandejando || calendariando) fechar(); dockFecharVol();
-    // o maior cartão em que todas cabem
-    var W = window.innerWidth * .88, H = window.innerHeight * .8, w = 260, cols;
-    for (; ; w -= 10) { cols = Math.min(l.length, Math.floor((W - 24) / (w + 8))); if (w <= 110 || Math.ceil(l.length / cols) * (w * .625 + 46) + 32 <= H) break; }
-    trocaEl.style.setProperty('--tw', w + 'px'); trocaEl.style.width = cols * (w + 8) + 24 + 'px'; trocaEl.dataset.cols = cols;
-    trocaEl.innerHTML = l.map(function (j, n) {
-      return '<button class="tr-item" role="option" tabindex="-1" data-tr="' + n + '"><span class="tr-tit"><i' + (j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '></i><b>' + esc(j.titulo) + '</b></span><span class="tr-quadro" data-id="' + (j.min ? '' : esc(j.id)) + '"' + (j.min && j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '></span></button>';
-    }).join('');
-    trocaEl.hidden = false; trocaSel(i); enviar({ tipo: 'topo' }); reenviarForma();
-    var k = window.devicePixelRatio || 1;
-    enviar({ tipo: 'miniaturas', itens: [].map.call(trocaEl.querySelectorAll('.tr-quadro[data-id]:not([data-id=""])'), function (q) { var r = q.getBoundingClientRect(); return { id: q.dataset.id, x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) }; }) });
+    trocaLista = l;
+    var W = window.innerWidth, H = window.innerHeight, b = baseLugar(), n = l.length;
+    var cols = Math.min(n, 12), linhas = Math.ceil(n / cols), h = Math.min(H * .56, W * .56 * .6, 620), w = Math.max(h / .6, 340), topo = b.cima ? 0 : Math.max(0, b.iy);
+    var ic = Math.max(24, Math.min(44, Math.floor((w - 8) / cols) - 14));
+    var st = trocaEl.style; st.setProperty('--tr-w', w + 'px'); st.setProperty('--tr-h', h + 'px'); st.setProperty('--tr-ic', ic + 'px'); st.width = w + 32 + 'px';
+    var lado = Math.max(8, Math.min(W - w - 40, b.cx - w / 2 - 16)); st.left = lado + 'px';
+    // nasce de onde a ilha está, para os dois lados
+    var livre = H - (h + 90 + linhas * (ic + 14)) - 8; if (b.cima) { st.top = 'auto'; st.bottom = Math.max(8, Math.min(b.ib, livre)) + 'px'; } else { st.bottom = 'auto'; st.top = Math.max(0, Math.min(topo, livre)) + 'px'; }
+    trocaEl.dataset.cols = cols; trocaEl.classList.toggle('de-baixo', b.cima); st.setProperty('--tr-ox', (b.cx - lado) + 'px');
+    trocaEl.innerHTML = '<div class="tr-cab"><span class="olhos tr-olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span><b class="tr-tit"></b><span class="tr-app"></span></div><div class="tr-quadro"></div><div class="tr-fila" style="grid-template-columns:repeat(' + cols + ',auto)">' +
+      l.map(function (j, k) { return '<button class="tr-item" role="option" tabindex="-1" data-tr="' + k + '" aria-label="' + esc(j.titulo) + '"><i' + (j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '>' + (j.icone ? '' : esc((j.app || j.titulo || '?').charAt(0).toUpperCase())) + '</i></button>'; }).join('') + '</div>';
+    trocaEl.hidden = false; document.body.classList.add('trocando'); trocaPronta = performance.now() + 190; trocaSel(i); enviar({ tipo: 'topo' }); reenviarForma();
   }
-  function trocaSel(i) { trocaEl.querySelectorAll('.tr-item').forEach(function (x, n) { x.classList.toggle('sel', n === i); x.setAttribute('aria-selected', n === i); }); }
+  function trocaSel(i) {
+    var j = trocaLista[i]; if (!j) return;
+    trocaEl.querySelectorAll('.tr-item').forEach(function (x, n) { x.classList.toggle('sel', n === i); x.setAttribute('aria-selected', n === i); });
+    $('.tr-tit').textContent = j.titulo; $('.tr-app').textContent = j.app && j.app !== j.titulo ? j.app : '';
+    var cols = +trocaEl.dataset.cols || 1; $('.tr-olhos').style.transform = 'translateX(' + (cols > 1 ? ((i % cols) / (cols - 1) - .5) * 8 : 0).toFixed(1) + 'px)';
+    var q = $('.tr-quadro'); q.style.backgroundImage = j.icone ? 'url(' + j.icone + ')' : ''; q.classList.toggle('min', !!j.min); q.dataset.id = j.min ? '' : j.id;
+    // a imagem viva entra quando a ilha terminou de crescer (antes ela apareceria solta, fora da caixa)
+    clearTimeout(trocaFoto); trocaFoto = setTimeout(function () {
+      if (trocaEl.hidden) return; var r = q.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+      enviar({ tipo: 'miniaturas', itens: j.min ? [] : [{ id: j.id, x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) }] });
+    }, Math.max(0, trocaPronta - performance.now()));
+  }
   function trocaLinha(d) {
     var l = trocaEl.querySelectorAll('.tr-item'), i = [].findIndex.call(l, function (x) { return x.classList.contains('sel'); }) + d * (+trocaEl.dataset.cols || 1);
     if (i < 0 || !l.length) return; if (i >= l.length) { if (d > 0 && Math.floor(i / trocaEl.dataset.cols) > Math.floor((l.length - 1) / trocaEl.dataset.cols)) return; i = l.length - 1; }
