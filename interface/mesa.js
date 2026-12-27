@@ -30,7 +30,7 @@
   function pintar(tipo) { els.forEach(function (e, p) { if (tipo && p.t !== tipo) return; if (p.t === 'nota' && e.contains(document.activeElement)) return; var h = D[p.t](p); if (e.h !== h) { e.h = h; e.innerHTML = h; } }); por(); }
   function desenhar() {
     var l = minhas().filter(function (p) { return D[p.t]; }); els.forEach(function (e, p) { if (l.indexOf(p) < 0) { e.remove(); els.delete(p); } });
-    l.forEach(function (p) { var e = els.get(p); if (!e) { e = document.createElement('section'); e.className = 'p ' + p.t + (p.t === 'relogio' ? '' : ' cartao'); casa.appendChild(e); els.set(p, e); } e.style.zoom = Z[p.g] || 1; });
+    l.forEach(function (p) { var e = els.get(p); if (!e) { e = document.createElement('section'); e.className = 'p ' + p.t + (p.t === 'relogio' ? '' : ' cartao'); casa.appendChild(e); els.set(p, e); tamanhos.observe(e); } e.style.zoom = Z[p.g] || 1; });
     pintar(); if (l.some(function (p) { return p.t === 'atalhos'; }) && !atalhos) mandar({ tipo: 'atalhos' }); if (l.some(function (p) { return p.t === 'tempo'; })) buscarTempo();
   }
   // peça nova acha um lugar livre; as outras ficam onde a pessoa deixou, sem sair da tela
@@ -45,7 +45,7 @@
   }
   function forma() { var k = devicePixelRatio || 1, l = []; els.forEach(function (e) { l.push({ x: Math.floor(e.X * k) - 6, y: Math.floor(e.Y * k) - 6, w: Math.ceil(e.W * k) + 12, h: Math.ceil(e.H * k) + 12 }); }); if (!menu.hidden) l.push({ x: menu.offsetLeft * k, y: menu.offsetTop * k, w: menu.offsetWidth * k, h: menu.offsetHeight * k }); if (leva) l = [{ x: 0, y: 0, w: innerWidth * k, h: innerHeight * k }]; mandar({ tipo: 'forma', partes: l }); }
 
-  var leva = null;
+  var leva = null, tamanhos = new ResizeObserver(function () { if (!leva) por(); }); // o conteúdo cresceu: não deixa sair da tela
   function de(e) { var s = e.target.closest('.p'), r = null; els.forEach(function (x, p) { if (x === s) r = p; }); return r; }
   casa.addEventListener('pointerdown', function (e) { fechar(); if (e.button || e.target.closest('button, textarea')) return; var p = de(e); if (!p) return; var el = els.get(p); leva = { p: p, e: el, dx: e.clientX - el.X, dy: e.clientY - el.Y, x0: e.clientX, y0: e.clientY }; el.setPointerCapture(e.pointerId); });
   casa.addEventListener('pointermove', function (e) { if (!leva) return; if (!leva.foi) { if (Math.hypot(e.clientX - leva.x0, e.clientY - leva.y0) < 4) return; leva.foi = true; leva.e.classList.add('leva'); mandar({ tipo: 'mexendo', sim: true }); forma(); } leva.p.x = Math.round((e.clientX - leva.dx) / 8) * 8; leva.p.y = Math.round((e.clientY - leva.dy) / 8) * 8; por(); });
@@ -71,6 +71,7 @@
     }).catch(function () { tempoEm = Date.now() - 13 * 60000; });
   }
   (function minuto() { var d = new Date(); setTimeout(function () { pintar('relogio'); pintar('calendario'); if (minhas().some(function (p) { return p.t === 'tempo'; })) buscarTempo(); minuto(); }, 60000 - d.getSeconds() * 1000 - d.getMilliseconds() + 40); })();
+  new ResizeObserver(function () { if (!leva) por(); }).observe(casa); document.fonts.ready.then(por);
   window.mesa = {
     config: function (c, i) {
       info = i; var cid = JSON.stringify(cfg.cidadeGeo); cfg = c; if (JSON.stringify(c.cidadeGeo) !== cid) { tempo = null; tempoEm = 0; }
