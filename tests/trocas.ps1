@@ -1,5 +1,5 @@
 ﻿# Chamado de dentro do real.ps1 (usa as funções de lá), com a Ilhota aberta e as duas janelas de teste.
-Add-Type -Namespace T -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);'
+Add-Type -Namespace T -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, int[] r); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);'
 function Botao($n) { [T.M]::mouse_event($n, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }
 function Vai($x, $y, $de) { for ($i = 1; $i -le 12; $i++) { [T.M]::SetCursorPos([int]($de[0] + ($x - $de[0]) * $i / 12), [int]($de[1] + ($y - $de[1]) * $i / 12)) | Out-Null; Start-Sleep -Milliseconds 35 } }
 function Clica($p) { $r = Ret $p.MainWindowHandle; [T.M]::SetCursorPos($r[0] + 180, $r[1] + 14) | Out-Null; Start-Sleep -Milliseconds 150; Botao 2; Botao 4; Start-Sleep 1; Write-Host "cliquei em $($p.MainWindowTitle), na frente: $(Frente)" }
@@ -8,6 +8,7 @@ function Troca($n) { node "$PSScriptRoot/trocas.cjs" $n $args[0]; $c = $LASTEXIT
 function Combina { foreach ($v in $args) { Tecla $v }; [array]::Reverse($args); foreach ($v in $args) { Tecla $v 1 } }
 $tela = [Windows.Forms.Screen]::PrimaryScreen; $um = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Um'; $dois = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Dois'
 
+[T.M]::SystemParametersInfo(0x25, 1, [IntPtr]::Zero, 2) | Out-Null # arrastar mostrando a janela, como em todo PC comum
 Clica $dois
 # print: teclado e mouse do Windows
 Combina 0x5B 0x10 0x53; Start-Sleep 2; Troca 'print'; [T.M]::SetCursorPos(200, 200) | Out-Null; Botao 2; Vai 620 480 @(200, 200); Botao 4; Start-Sleep 1; Troca 'printsel'

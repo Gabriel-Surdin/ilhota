@@ -32,9 +32,10 @@ static class Encaixe
         if (ev == 0x000A)
         {
             if (!Tecla.PodeEncaixe) return;
-            var p = Cursor.Position;
+            var p = Cursor.Position; long bateu = 0;
             // só mover pela barra de título; esticar pela borda não conta
-            if (Nativo.SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)), 2, 120, out var res) != IntPtr.Zero && res.ToInt64() is >= 10 and <= 17) return;
+            if (Nativo.SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((p.Y << 16) | (p.X & 0xFFFF)), 2, 120, out var res) != IntPtr.Zero && (bateu = res.ToInt64()) is >= 10 and <= 17) return;
+            if (anotados++ < 6) Dados.Log("encaixe: arrastando uma janela (" + bateu + ")");
             arrastando = h; tamanho = Tam(h); relogio.Start();
         }
         else if (arrastando != IntPtr.Zero)
@@ -45,6 +46,7 @@ static class Encaixe
             if (z != null && (GetAsyncKeyState(0x1B) & 0x8000) == 0) Por(alvo, z, tela);
         }
     }
+    static int anotados;
     static Size Tam(IntPtr h) { GetWindowRect(h, out var r); return new Size(r.R - r.L, r.B - r.T); }
 
     static void Passo()
@@ -61,7 +63,7 @@ static class Encaixe
         if (i != sobre) { sobre = i; onde.JsDeFora("window.trocas && trocas.encaixeSobre(" + i + ")"); }
     }
 
-    static void Mostrar(Janela j, bool tecla) { onde = j; sobre = -1; zonas.Clear(); j.JsDeFora("window.trocas && trocas.encaixe(true," + (tecla ? "true" : "false") + "," + Livre(j) + ")"); }
+    static void Mostrar(Janela j, bool tecla) { if (anotados < 8) { anotados++; Dados.Log("encaixe: mostrando os desenhos em " + j.Monitor); } onde = j; sobre = -1; zonas.Clear(); j.JsDeFora("window.trocas && trocas.encaixe(true," + (tecla ? "true" : "false") + "," + Livre(j) + ")"); }
     static string Livre(Janela j) { var a = j.Area; var b = j.Bounds; return JsonSerializer.Serialize(new { x = a.X - b.X, y = a.Y - b.Y, w = a.Width, h = a.Height }); }
     static void Esconder() { if (onde == null) return; onde.JsDeFora("window.trocas && trocas.encaixe(false)"); onde = null; zonas.Clear(); sobre = -1; }
     static Zona Acha(Point p) => zonas.FirstOrDefault(z => z.ret.Contains(p));
