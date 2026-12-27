@@ -247,7 +247,7 @@ static class Saltos
     }
 
     [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IPropertyStore ps);
-    static string AumidJanela(IntPtr h)
+    public static string AumidJanela(IntPtr h)
     {
         try
         {

@@ -3959,7 +3959,7 @@
     trocaEl.querySelectorAll('.tr-item').forEach(function (x, n) { x.classList.toggle('sel', n === i); x.setAttribute('aria-selected', n === i); });
     $('.tr-tit').textContent = j.titulo; $('.tr-app').textContent = j.app && j.app !== j.titulo ? j.app : '';
     var cols = +trocaEl.dataset.cols || 1; $('.tr-olhos').style.transform = 'translateX(' + (cols > 1 ? ((i % cols) / (cols - 1) - .5) * 8 : 0).toFixed(1) + 'px)';
-    var q = $('.tr-quadro'); q.style.backgroundImage = j.icone ? 'url(' + j.icone + ')' : ''; q.classList.toggle('min', !!j.min); q.dataset.id = j.min ? '' : j.id;
+    var q = $('.tr-quadro'), foto = j.min && j.foto; q.style.backgroundImage = foto || j.icone ? 'url(' + (foto || j.icone) + ')' : ''; q.classList.toggle('min', !!j.min); q.classList.toggle('foto', !!foto); q.dataset.id = j.min ? '' : j.id;
     // a imagem viva entra quando a ilha terminou de crescer (antes ela apareceria solta, fora da caixa)
     clearTimeout(trocaFoto); trocaFoto = setTimeout(function () {
       if (trocaEl.hidden) return; var r = q.getBoundingClientRect(), k = window.devicePixelRatio || 1;

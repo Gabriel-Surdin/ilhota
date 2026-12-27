@@ -610,7 +610,7 @@ sealed partial class Gerente : ApplicationContext
     void MostrarTroca()
     {
         if (trocaOnde == null || !trocaOnde.Pronta) return;
-        trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
+        trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, foto = x.Minimizada ? Sistema.Retratos.De((IntPtr)x.Id) : "", icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
     }
     // o mouse passou ou clicou numa miniatura
     public void TrocaIr(int i, bool escolher)

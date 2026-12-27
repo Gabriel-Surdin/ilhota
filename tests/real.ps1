@@ -19,7 +19,7 @@ try {
   $lx = (New-Object -ComObject Shell.Application).NameSpace(10).Items() | Where-Object Name -match 'Alfa Teste'; Exige $lx 'e está na Lixeira'
   Parte 'windows'
   # Alt+Tab com o teclado do Windows
-  Add-Type -Namespace T -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);'
+  Add-Type -Namespace T -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);'
   function Tecla($v, $sobe) { [T.K]::keybd_event($v, 0, $(if ($sobe) { 2 } else { 0 }), [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
   function Frente { $s = New-Object Text.StringBuilder 200; [T.K]::GetWindowText([T.K]::GetForegroundWindow(), $s, 200) | Out-Null; $s.ToString() }
   [IO.File]::WriteAllText("$env:TEMP\jan.cs", 'class J { [System.STAThread] static void Main(string[] a) { var f = new System.Windows.Forms.Form { Text = a[0], Width = 500, Height = 320, BackColor = System.Drawing.Color.FromName(a[1]) }; var t = new System.Windows.Forms.TextBox { Left = 20, Top = 20, Width = 200 }; t.TextChanged += (s, e) => { if (t.Text != "") f.Text = "colado: " + t.Text; }; f.Controls.Add(t); System.Windows.Forms.Application.Run(f); } }')
@@ -30,6 +30,12 @@ try {
   Tecla 0x12; Tecla 9; Tecla 9 1; Tecla 0x12 1; Start-Sleep 1; Exige ((Frente) -eq 'Janela Dois') "e volta ($(Frente))"
   Tecla 0x12; Tecla 9; Tecla 9 1; Start-Sleep 1; node "$PSScriptRoot/real.cjs" troca; $c = $LASTEXITCODE; Foto 'troca'; Tecla 0x1B; Tecla 0x1B 1; Tecla 0x12 1; Start-Sleep 1; if ($c -ne 0) { throw 'FALHOU: troca' }
   Exige ((Frente) -eq 'Janela Dois') "Esc desiste ($(Frente))"; Parte 'trocafim'
+  # minimizada: aparece a última imagem; e os apps do Windows continuam com o nome e o ícone deles
+  function TrocaMin($parte) { Tecla 0x12; Tecla 9; Tecla 9 1; Start-Sleep 1; node "$PSScriptRoot/real.cjs" $parte; $c = $LASTEXITCODE; Foto $parte; Tecla 0x1B; Tecla 0x1B 1; Tecla 0x12 1; Start-Sleep 1; if ($c -ne 0) { throw "FALHOU: $parte" } }
+  $um = (Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Um').MainWindowHandle; [T.K]::ShowWindow($um, 6) | Out-Null; Start-Sleep 1; TrocaMin 'trocamin'; [T.K]::ShowWindow($um, 4) | Out-Null
+  Start-Process 'ms-settings:about'; Start-Sleep 8; $f = Frente; Write-Host "na frente: $f"
+  if ($f -match 'Settings') { [T.K]::ShowWindow([T.K]::GetForegroundWindow(), 6) | Out-Null; Start-Sleep 4; $sh.AppActivate('Janela Dois') | Out-Null; Start-Sleep 1; TrocaMin 'trocaconfig' } else { Write-Host '[teste] pulou: as Configurações não abriram aqui' }
+  Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; $sh.AppActivate('Janela Dois') | Out-Null; Start-Sleep 1
   Parte 'dock'; Exige ((node "$PSScriptRoot/area.cjs") -eq 'ok') 'o Windows guardou o espaço da dock'
   Parte 'esconde'
   Parte 'dockfim'

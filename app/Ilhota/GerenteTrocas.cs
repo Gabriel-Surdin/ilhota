@@ -39,6 +39,8 @@ sealed partial class Gerente
         Sistema.Tecla.Atalho = o => contexto?.Post(_ => Atalho(o), null);
         Sistema.Encaixe.Comecar(this);
         Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p); }, null));
+        // a última imagem de cada janela, para as minimizadas no Alt+Tab (nada com jogo ou filme em tela cheia)
+        Sistema.Retratos.Comecar(h => altTabLigado && !saindo && cheiosAntes.Count == 0 && !JanelasNossas().Contains(h));
         LerTrocas(Dados.LerConfig());
         LimparPrints();
     }
@@ -233,7 +235,7 @@ sealed partial class Gerente
     public void MesaMudou(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('mesa'," + json + ")");
     void FecharTrocas()
     {
-        Sistema.Encaixe.Parar();
+        Sistema.Encaixe.Parar(); Sistema.Retratos.Parar();
         foreach (var x in mesas.ToArray()) try { x.Close(); } catch { } mesas.Clear();
         foreach (var x in exploradores.ToArray()) try { x.Close(); } catch { }
     }

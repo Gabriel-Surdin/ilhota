@@ -1415,7 +1415,7 @@ body.com-dock #bandeja-btn > span { transform: rotate(180deg); }
 body.trocando .ilha { visibility: hidden; }
 .tr-cab { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 14px; height: 24px; } .tr-olhos { animation: none; transition: transform .2s var(--mola); justify-self: start; margin-left: 6px; }
 .tr-tit { font: 600 15px Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tr-app { justify-self: end; max-width: 100%; font-size: 13px; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tr-quadro { width: var(--tr-w); height: var(--tr-h); margin: 10px 0 12px; border-radius: 10px; background: var(--card) center / 72px no-repeat; } .tr-quadro.min { background-size: 96px; }
+.tr-quadro { width: var(--tr-w); height: var(--tr-h); margin: 10px 0 12px; border-radius: 10px; background: var(--card) center / 72px no-repeat; } .tr-quadro.min { background-size: 96px; } .tr-quadro.foto { background-size: contain; }
 .tr-fila { display: grid; justify-content: center; gap: 2px; }
 .tr-item { padding: 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; } .tr-item:hover { background: var(--sobre); } .tr-item.sel { background: var(--cor); }
 .tr-item i { display: grid; place-items: center; width: var(--tr-ic); height: var(--tr-ic); background: center / 86% no-repeat; border-radius: 10px; font: 700 18px 'Space Grotesk', sans-serif; color: var(--texto); } .tr-item.sel i { color: var(--cor-txt); }

@@ -83,16 +83,18 @@ static class Janelas
             int n = GetWindowTextLength(h); if (n == 0) return true;
             var sb = new StringBuilder(n + 1); GetWindowText(h, sb, sb.Capacity);
             string caminho = CaminhoDe(h, classe, out uint pidReal);
+            string aumid = AumidDe(pidReal); if (aumid == "" && classe == "ApplicationFrameWindow") aumid = Saltos.AumidJanela(h);
             string app = caminho != "" ? Processos.Descricao(caminho) : "";
             if (app == "") app = caminho != "" ? Path.GetFileNameWithoutExtension(caminho) : sb.ToString();
             var tela = Screen.FromHandle(h);
-            l.Add(new Info(h.ToInt64(), sb.ToString(), app, caminho, IsIconic(h), h == frente, tela.DeviceName, AumidDe(pidReal)));
+            l.Add(new Info(h.ToInt64(), sb.ToString(), app, caminho, IsIconic(h), h == frente, tela.DeviceName, aumid));
             return true;
         }, IntPtr.Zero);
         return l;
     }
 
     // Apps da Microsoft Store moram dentro de "ApplicationFrameHost": o processo de verdade é a janela-filha
+    static readonly Dictionary<IntPtr, uint> filhos = new();
     static string CaminhoDe(IntPtr h, string classe, out uint pidReal)
     {
         GetWindowThreadProcessId(h, out uint pid);
@@ -105,7 +107,14 @@ static class Janelas
                 if (p != pid) { filho = p; return false; }
                 return true;
             }, IntPtr.Zero);
-            if (filho != 0) pid = filho;
+            // minimizado, o app sai de dentro da moldura (e some o nome e o ícone dele): vale o que estava lá antes
+            lock (filhos)
+            {
+                if (filho != 0) { if (filhos.Count > 200) filhos.Clear(); filhos[h] = filho; }
+                else if (filhos.TryGetValue(h, out var antes)) filho = antes;
+            }
+            string dele = filho != 0 ? Processos.Caminho((int)filho) : "";
+            pidReal = dele != "" ? filho : 0; return dele; // nunca o da moldura, que é o mesmo para todos
         }
         pidReal = pid;
         return Processos.Caminho((int)pid);
@@ -116,7 +125,7 @@ static class Janelas
     public static void Alternar(long id)
     {
         var h = (IntPtr)id;
-        if (UltimaFrente == h && !IsIconic(h)) { ShowWindow(h, 6); UltimaFrente = IntPtr.Zero; return; } // SW_MINIMIZE
+        if (UltimaFrente == h && !IsIconic(h)) { Retratos.AntesDeMinimizar(h); ShowWindow(h, 6); UltimaFrente = IntPtr.Zero; return; } // SW_MINIMIZE
         Focar(h);
     }
 
@@ -157,7 +166,7 @@ static class Janelas
     {
         espera = new System.Windows.Forms.Timer { Interval = 150 };
         espera.Tick += (s, e) => { espera.Stop(); mudou(); };
-        proc = (g, ev, h, obj, filho, th, t) => { if (ev == 3 && obj == 0) { Recentes.Remove(h); Recentes.Insert(0, h); if (Recentes.Count > 200) Recentes.RemoveAt(200); } if (obj == 0 && filho == 0) { espera.Stop(); espera.Start(); } };
+        proc = (g, ev, h, obj, filho, th, t) => { if (ev == 3 && obj == 0) { Recentes.Remove(h); Recentes.Insert(0, h); if (Recentes.Count > 200) Recentes.RemoveAt(200); Retratos.MudouFrente(h); } if (obj == 0 && filho == 0) { espera.Stop(); espera.Start(); } };
         foreach (var (a, b) in new (uint, uint)[] { (0x0003, 0x0003), (0x0016, 0x0017), (0x8000, 0x8003), (0x800C, 0x800C) })
             ganchos.Add(SetWinEventHook(a, b, IntPtr.Zero, proc, 0, 0, 0x0002)); // fora do processo, sem os nossos
     }
