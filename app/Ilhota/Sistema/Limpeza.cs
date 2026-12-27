@@ -62,6 +62,17 @@ static class Limpeza
 
     public static long Tamanho(string pasta, HashSet<string> fora = null, Func<FileInfo, bool> filtro = null)
     {
+        if (filtro == null)
+        {
+            // direto do que o Windows devolve, sem criar um objeto por arquivo: são centenas de milhares
+            try
+            {
+                return new System.IO.Enumeration.FileSystemEnumerable<long>(pasta, (ref System.IO.Enumeration.FileSystemEntry e) => e.IsDirectory || SoNaNuvem(e.Attributes) ? 0 : e.Length,
+                    new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = true, RecurseSubdirectories = true })
+                { ShouldRecursePredicate = (ref System.IO.Enumeration.FileSystemEntry e) => !Atalho(e.Attributes) && (fora == null || !fora.Contains(e.ToFullPath())) }.Sum();
+            }
+            catch { return 0; }
+        }
         long t = 0; var pilha = new Stack<string>(); pilha.Push(pasta);
         while (pilha.Count > 0)
         {
@@ -233,7 +244,7 @@ static class Limpeza
         string raiz = Path.GetPathRoot(Environment.SystemDirectory);
         var disco = new DriveInfo(raiz); double usado = Mb(disco.TotalSize - disco.TotalFreeSpace);
         var jogos = Jogos(raiz); var fora = jogos.Select(j => j.caminho).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var programas = PastasDeProgramas().SelectMany(Pastas).Where(p => !fora.Contains(p)).Select(p => new Parte(Path.GetFileName(p), Mb(Tamanho(p, fora)), p)).ToList();
+        var programas = PastasDeProgramas().SelectMany(Pastas).Where(p => !fora.Contains(p)).AsParallel().WithDegreeOfParallelism(4).Select(p => new Parte(Path.GetFileName(p), Mb(Tamanho(p, fora)), p)).ToList();
         var usuario = PartesDoUsuario(fora);
         var memoria = new List<Parte>();
         try
@@ -242,7 +253,7 @@ static class Limpeza
                 if (f.Name.ToLowerInvariant() is var n && n is "pagefile.sys" or "swapfile.sys" or "hiberfil.sys") memoria.Add(new(f.Name.StartsWith("hiber", StringComparison.OrdinalIgnoreCase) ? "Hibernação" : f.Name.StartsWith("page", StringComparison.OrdinalIgnoreCase) ? "Memória em disco" : "Memória dos apps da Loja", Mb(f.Length), ""));
         }
         catch { }
-        double win = Mb(Tamanho(Environment.GetFolderPath(Environment.SpecialFolder.Windows), fora));
+        double win = Mb(Pastas(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).AsParallel().WithDegreeOfParallelism(4).Sum(p => Tamanho(p)));
         double Soma(IEnumerable<Parte> l) => l.Sum(x => x.mb);
         double conhecido = Soma(jogos) + Soma(programas) + Soma(usuario) + Soma(memoria);
         win = Math.Max(0, Math.Min(win, usado - conhecido)); // o Windows conta alguns arquivos dele mais de uma vez

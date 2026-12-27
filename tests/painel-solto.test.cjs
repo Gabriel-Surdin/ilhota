@@ -6,7 +6,7 @@ function ambiente({formato='ilha',cima=false,cx=960,topo=10,aba='inicio',H=1080,
   const props={'--larg-pilula':'400px','--fil':'13px','--raio-pilula':'22px'},W=1920,y=cima?H-topo-44:topo;
   const ilha={style:{getPropertyValue:k=>props[k]||'',setProperty:(k,v)=>props[k]=v},classList:{contains:k=>k==='aberta'},getBoundingClientRect:()=>({left:cx-200,top:y,width:400,height:44,bottom:y+44})};
   const ctx=vm.createContext({config:{aba,aoAbrir},window:{innerWidth:W,innerHeight:H,devicePixelRatio:1},ilha,formato:()=>formato,baseLugar:()=>({cx,cima,iy:topo,ib:topo}),alturaPilula:()=>44,document:{}});
-  vm.runInContext(bloco('  // 0.18: em todos os formatos','  new MutationObserver')+bloco('  function larguraAberta()','  function aplicarLargura()')+bloco('  function alturaAberta()','  function ajustarAltura()'),ctx);
+  vm.runInContext(require('./sem-dock.cjs')+bloco('  // 0.18: em todos os formatos','  new MutationObserver')+bloco('  function larguraAberta()','  function aplicarLargura()')+bloco('  function alturaAberta()','  function ajustarAltura()'),ctx);
   return ctx;
 }
 const limpo=x=>JSON.parse(JSON.stringify(x));

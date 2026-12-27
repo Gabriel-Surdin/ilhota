@@ -1380,3 +1380,26 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .lz-ic.img { background: transparent center / contain no-repeat; } .lz-ini { flex: none; width: 20px; height: 20px; background: center / contain no-repeat; }
 .lz-item:disabled:not(.indo) { opacity: .55; } .lz-grupo .link-fraco { align-self: flex-start; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .lz-tela * { transition: none !important; } }
+
+/* ---------- 0.28: dock e ilha pequena */
+.dock { position: fixed; left: 50%; bottom: var(--dock-base, 8px); height: var(--dock-alt, 56px); max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; padding: 0 calc(var(--dock-alt, 56px) * .16); border-radius: calc(var(--dock-alt, 56px) * .36); background: var(--painel-bg); color: var(--texto); transform: translateX(-50%); transition: transform .32s var(--mola), height .25s var(--mola); }
+.dock[hidden] { display: none; }
+.dock.fora, .dock.cheia { transform: translate(-50%, calc(100% + var(--dock-base, 8px) + 4px)); transition: transform .24s cubic-bezier(.5, 0, .75, 0); }
+.dock > * { order: var(--o, 0); } .dock > .peca-off { display: none !important; }
+.dock-bt { flex: none; width: var(--ico); height: var(--ico); padding: 0; border: 0; border-radius: 26%; background: transparent; color: var(--texto); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color .15s; }
+.dock-bt:hover, .dock .pilula-sino:hover, .dock-bt[aria-expanded="true"], .dock [aria-expanded="true"].pilula-sino { background: var(--sobre); } .dock-bt:active { background: var(--sobre2); }
+.dock :focus-visible { outline: 2px solid var(--cor); outline-offset: 1px; }
+.dock .app-aberto, .dock .pilula-sino { width: var(--ico); height: var(--ico); margin: 0; border-radius: 26%; color: var(--texto); }
+.dock .app-aberto { background-size: calc(var(--ico) * .74); } .dock .app-aberto:hover { background-color: var(--sobre); }
+.dock .app-aberto.aberto::after { bottom: calc((var(--dock-alt) - var(--ico)) / -2 + 3px); }
+.dock .pilula-sino b { left: calc(50% + 1px); top: calc(50% - 15px); box-shadow: 0 0 0 2px var(--card); } .dock .qtd-janelas { box-shadow: 0 0 0 2px var(--card); right: 0; top: 0; }
+.dock #apps { margin: 0; position: relative; } .dock #apps-lista { padding: 4px 0; margin: 0; overflow-x: hidden; overflow-y: visible; height: var(--dock-alt); align-items: center; }
+.dock .dock-hora { width: auto; padding: 0 10px; flex-direction: column; gap: 2px; line-height: 1.1; border-radius: 12px; } .dock-hora b { font: 700 14px 'Space Grotesk', sans-serif; } .dock-hora span { font-size: 11.5px; color: var(--fraco); white-space: nowrap; }
+.dock #dock-lixeira.alvo { background: #e5484d; color: #fff; }
+.dock-vol { position: absolute; bottom: calc(100% + 8px); width: 300px; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border-radius: 20px; background: var(--painel-bg); animation: caixa-solta-abre .28s var(--mola); } .dock-vol[hidden] { display: none; } .dock-vol .deslizante { flex: 1; }
+.dock-vol { --sai: 14px; }
+.mc-perigo { color: var(--erro); } .mc-item:disabled { opacity: .5; cursor: default; background: transparent; }
+body.caixa-solta.caixa-dock .ilha:is(.buscando, .notificando, .bandejando) :is(.busca, .notifs, .bandeja) { top: auto; left: calc(50% + var(--caixa-cx, 0px)); bottom: calc(100% - var(--caixa-base, 0px)); --sai: 16px; }
+.secao > .padrao-btn { flex: none; }
+body.com-dock #bandeja-btn > span { transform: rotate(180deg); } body.com-dock .ilha.bandejando #bandeja-recolher > span { transform: none; }
+@media (prefers-reduced-motion: reduce) { .dock, .dock-vol { transition: none !important; animation: none !important; } }

@@ -16,7 +16,7 @@ function ambiente(fo='barra',baixo=false,dpi=1){
   const ctx=vm.createContext({visual:()=>'preta',corDestaque:()=>ctx.config.cor,config:{modoIlha:'porcima',modelo:'completa',cor:'#FFFFFF'},configCarregada:true,mostrandoCompleta:false,
     formato:()=>fo,modeloVisivel:()=>m,ilha,autoEscondida:false,fechadaParada:()=>!classes.has('fechando')&&!classes.has('aberta'),
     window:{innerWidth:1280,innerHeight:880,devicePixelRatio:dpi},Date:{now:()=>agora},enviar:o=>mensagens.push(JSON.parse(JSON.stringify(o)))});
-  vm.runInContext(js.slice(inicio,fim),ctx);
+  vm.runInContext(require('./sem-dock.cjs')+js.slice(inicio,fim),ctx);
   ctx.aplicarTom();
   function medir(passo=500){agora+=passo;ctx.medirContraste();return mensagens.at(-1);}
   function votar(v){const antes=mensagens.length;const p=medir();assert.equal(mensagens.length,antes+1,'nova amostra');ctx.receberFundo(v,p.pedido);return ilha.dataset.conteudo;}

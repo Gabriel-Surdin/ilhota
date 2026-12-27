@@ -266,7 +266,7 @@ static class Som
     static string IdDoApp(Process p, HashSet<uint> nossos) =>
         p.Id == Environment.ProcessId || (p.ProcessName.Equals(Processos.WebView, StringComparison.OrdinalIgnoreCase) && nossos.Contains((uint)p.Id)) ? "Ilhota" : p.ProcessName;
 
-    static void CadaSessao(Action<string, ISimpleAudioVolume> f)
+    static void CadaSessao(Action<string, ISimpleAudioVolume> f, bool soTocando = false)
     {
         if (En().GetDefaultAudioEndpoint(0, 1, out var d) != 0 || d == null) return;
         var iid = typeof(IAudioSessionManager2).GUID;
@@ -280,7 +280,7 @@ static class Som
                 if (lista.GetSession(i, out var s) != 0 || s == null) continue;
                 try
                 {
-                    s.GetState(out int estado); if (estado == 2) continue; // expirada
+                    s.GetState(out int estado); if (estado == 2 || (soTocando && estado != 1)) continue; // expirada
                     s.GetProcessId(out uint pid);
                     string chave = s.IsSystemSoundsSession() == 0 ? "sistema" : "pid" + pid;
                     f(chave, (ISimpleAudioVolume)s);
@@ -292,6 +292,34 @@ static class Som
         }
         Marshal.ReleaseComObject(mgr); Marshal.ReleaseComObject(d);
     }
+
+    // 0.27: programas feitos com o navegador interno da Microsoft (o Covil, por exemplo) aparecem nos controles de mídia
+    // como "Edge". Quem está mesmo com som saindo agora: o programa que abriu aquele navegador. edge = o Edge de verdade.
+    public static (List<string> donos, bool edge) SomDeNavegador()
+    {
+        var donos = new List<string>(); bool edge = false;
+        lock (trava)
+        {
+            try
+            {
+                var nossos = Processos.Nossos(); var pais = new Dictionary<uint, uint>();
+                foreach (var (pid, pai) in AltTab.Pais()) pais[pid] = pai;
+                CadaSessao((chave, _) =>
+                {
+                    if (chave == "sistema") return;
+                    uint pid = uint.Parse(chave[3..]); if (nossos.Contains(pid)) return;
+                    string nome = NomeDe(pid);
+                    if (nome == "msedge") { edge = true; return; }
+                    for (int i = 0; i < 6 && nome == Processos.WebView.ToLowerInvariant() && pais.TryGetValue(pid, out var pai); i++) { pid = pai; nome = NomeDe(pid); }
+                    if (nome == "" || nome == Processos.WebView.ToLowerInvariant() || chave == "pid" + pid) return;
+                    string c = Processos.Caminho((int)pid); if (!string.IsNullOrEmpty(c) && !donos.Contains(c)) donos.Add(c);
+                }, true);
+            }
+            catch (Exception e) { Dados.Log("som de navegador: " + e.Message); }
+        }
+        return (donos, edge);
+    }
+    static string NomeDe(uint pid) { try { using var p = Process.GetProcessById((int)pid); return p.ProcessName.ToLowerInvariant(); } catch { return ""; } }
 
     public static List<Dictionary<string, object>> Apps()
     {

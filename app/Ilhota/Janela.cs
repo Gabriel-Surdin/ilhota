@@ -21,7 +21,10 @@ sealed class Janela : Form
     IDCompositionDevice dcomp; IDCompositionTarget alvo; IDCompositionVisual visual;
     bool pronta, rastreando, painelAberto, appbar, perto;
     IntPtr cursorAtual = IntPtr.Zero;
-    int reserva;
+    int reserva, reservaDock; // a da ilha e a da dock (sempre embaixo), em pixels de tela
+    int EmCima => Embaixo ? 0 : Math.Max(0, reserva);
+    int EmBaixo => (Embaixo ? Math.Max(0, reserva) : 0) + reservaDock;
+    BarraDaDock barraDock;
     FundoBarraBlur fundoBlur;
     FundoBarraBlur fundoVidro; // 0.19: visual Vidro — desfoque atrás do painel aberto
     void EsconderBlur() { fundoBlur?.Esconder(); fundoVidro?.Esconder(); }
@@ -199,6 +202,9 @@ sealed class Janela : Form
             case "jogos": { var pedido = m.Clone(); _ = Task.Run(() => Sistema.Jogos.Pedir(pedido, JsDeFora)); break; }
             case "limpeza": { var pedido = m.Clone(); EmSegundoPlano(() => Sistema.Limpeza.Pedir(pedido, JsDeFora, LimparNavegador)); break; }
             case "traduzir": { string tq = m.GetProperty("q").GetString(), tx = m.GetProperty("texto").GetString(), tp = m.GetProperty("para").GetString(); EmSegundoPlano(async () => Js_("ilhota.traducao", await Sistema.Traducao.Pedir(tq, tx, tp))); break; }
+            // 0.28: lixeira da dock. O que foi solto em cima dela vai para a Lixeira do Windows (dá para restaurar de lá)
+            case "lixeira": { bool esv = m.TryGetProperty("esvaziar", out var ev) && ev.ValueKind == JsonValueKind.True; EmSegundoPlano(() => { if (esv) Sistema.Limpeza.EsvaziarLixeira(); Js_("ilhota.lixeira", Sistema.Limpeza.ItensLixeira()); return Task.CompletedTask; }); break; }
+            case "lixeiraJogar": { var soltos = ultimosSoltos; ultimosSoltos = Array.Empty<string>(); EmSegundoPlano(() => { var ficou = Sistema.Limpeza.ParaLixeira(soltos); Dados.Log($"lixeira: {soltos.Length - ficou.Count} de {soltos.Length} pela dock"); Js_("ilhota.lixeira", Sistema.Limpeza.ItensLixeira()); return Task.CompletedTask; }); break; }
             case "blurBarra": AtualizarBlurBarra(m); break;
             case "blurPainel": AtualizarBlurPainel(m); break;
             case "contraste": MedirFundo(m); break;
@@ -217,7 +223,9 @@ sealed class Janela : Form
                     // mudar um ajuste que não mexe na reserva (translúcida, compacta…) não toca no Windows: nada de janelas pulando
                     int novo = m.GetProperty("px").GetInt32();
                     bool baixoNovo = m.TryGetProperty("borda", out var bd0) && bd0.GetString() == "baixo";
-                    if (novo == reserva && baixoNovo == Embaixo && (novo <= 0 ? !appbar : appbar && AreaCerta())) break;
+                    int dockNovo = m.TryGetProperty("dock", out var dk0) ? Math.Clamp(dk0.GetInt32(), 0, tela.Bounds.Height / 4) : 0; bool dockIgual = dockNovo == reservaDock; reservaDock = dockNovo;
+                    if (!dockIgual) { barraDock ??= new BarraDaDock(); barraDock.Reservar(tela.Bounds, reservaDock); }
+                    if (dockIgual && novo == reserva && baixoNovo == Embaixo && (novo <= 0 ? !appbar : appbar && AreaCerta())) break;
                 }
                 reserva = m.GetProperty("px").GetInt32();
                 {
@@ -874,28 +882,28 @@ sealed class Janela : Form
     public void ConferirReserva()
     {
         MandarBarraWindows();
-        if (reserva <= 0 || escondendo) return;
+        if ((reserva <= 0 && reservaDock <= 0) || escondendo) return;
         try
         {
             if (AreaCerta()) return;
             if (reservasRefeitas++ < 30) Dados.Log($"reserva: área livre errada em {tela.DeviceName}, ajustando");
             // sem tirar e pôr a barra de novo (isso fazia as janelas maximizadas subirem e descerem)
-            if (!appbar) { RegistrarAppBar(); Reservar(); }
+            if (!appbar && reserva > 0) { RegistrarAppBar(); Reservar(); }
             if (!AreaCerta()) DefinirArea();
             AjustarMaximizadas();
         }
         catch { }
     }
-    public bool AreaCertaPublica() => reserva <= 0 || AreaCerta();
+    public bool AreaCertaPublica() => (reserva <= 0 && reservaDock <= 0) || AreaCerta();
     bool AreaCerta()
     {
         var t = Screen.FromHandle(Handle); var w = t.WorkingArea; var b = t.Bounds;
         // confere as duas bordas: a nossa (com a reserva) e a outra (livre — sobra de reserva antiga conta como errada;
         // diferença grande, mais de 200 px, é de outro programa e não é com a gente)
-        bool cimaNossa = reserva > 0 && !Embaixo, baixoNossa = reserva > 0 && Embaixo;
+        bool cimaNossa = EmCima > 0, baixoNossa = EmBaixo > 0;
         var bw = Barra.Espessura(b); int cimaEsp = b.Top + bw.cima, baixoEsp = b.Bottom - bw.baixo; // com a barra do Windows mantida, ela também ocupa
-        bool cimaOk = cimaNossa ? w.Top >= cimaEsp + reserva - 2 : Math.Abs(w.Top - cimaEsp) <= 2 || w.Top > cimaEsp + 200;
-        bool baixoOk = baixoNossa ? w.Bottom <= baixoEsp - reserva + 2 : Math.Abs(w.Bottom - baixoEsp) <= 2 || w.Bottom < baixoEsp - 200;
+        bool cimaOk = cimaNossa ? w.Top >= cimaEsp + EmCima - 2 : Math.Abs(w.Top - cimaEsp) <= 2 || w.Top > cimaEsp + 200;
+        bool baixoOk = baixoNossa ? w.Bottom <= baixoEsp - EmBaixo + 2 : Math.Abs(w.Bottom - baixoEsp) <= 2 || w.Bottom < baixoEsp - 200;
         return cimaOk && baixoOk;
     }
     delegate bool AoEnumerar(IntPtr h, IntPtr l); // tipo próprio: o Windows não aceita Func<> aqui (o encaixe nunca rodava)
@@ -931,11 +939,10 @@ sealed class Janela : Form
     void DefinirArea()
     {
         var t = Screen.FromHandle(Handle); var w = t.WorkingArea; var b = t.Bounds;
-        int px = Math.Max(0, reserva);
         // 0.14.4: as DUAS bordas vêm da tela inteira (antes a outra borda era copiada da área atual e uma reserva
         // antiga — de quando a ilha morava do outro lado — ficava grudada até voltar e escolher outra opção)
         var bw = Barra.Espessura(b); // barra do Windows mantida: a área livre também fica fora dela
-        var r = new Nativo.RECT { L = w.Left, R = w.Right, T = b.Top + bw.cima + (Embaixo ? 0 : px), B = b.Bottom - bw.baixo - (Embaixo ? px : 0) };
+        var r = new Nativo.RECT { L = w.Left, R = w.Right, T = b.Top + bw.cima + EmCima, B = b.Bottom - bw.baixo - EmBaixo };
         // sem avisar todo mundo (o aviso fazia a barra do Windows reaparecer); os maximizados se ajustam assim mesmo
         bool ok = SystemParametersInfo(0x002F /* SPI_SETWORKAREA */, 0, ref r, 0);
         // 0.14.9: avisa só a área de trabalho (não todo mundo: isso fazia a barra do Windows reaparecer) para ela
@@ -953,7 +960,7 @@ sealed class Janela : Form
         var tb = new System.Windows.Forms.Timer { Interval = 300 }; tb.Tick += (s4, e4) => { tb.Stop(); tb.Dispose(); try { Barra.Esconder(); } catch { } }; tb.Start();
         if (reservasRefeitas < 32) Dados.Log($"reserva: área livre definida direto em {t.DeviceName} ({r.T}..{r.B}): {ok}");
     }
-    public void RefazerReserva() { TirarAppBar(); if (reserva > 0) { RegistrarAppBar(); Reservar(); } }
+    public void RefazerReserva() { TirarAppBar(); if (reserva > 0) { RegistrarAppBar(); Reservar(); } barraDock?.Reservar(tela.Bounds, reservaDock); }
     // ---------------------------------------------------------------- 0.9: agenda (link iCal do Google ou do Outlook)
     static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(20) };
     static async Task<List<Dictionary<string, object>>> BaixarAgendas(List<string> urls)
@@ -976,6 +983,7 @@ sealed class Janela : Form
 
     // ---------------------------------------------------------------- 0.9: arquivos (Prateleira)
     // Soltar arquivos na ilha: guarda na Prateleira. A página só vê o nome; o caminho vem daqui.
+    Point ultimoArrasto; string[] ultimosSoltos = Array.Empty<string>();
     void LigarSoltar()
     {
         AllowDrop = true;
@@ -985,6 +993,8 @@ sealed class Janela : Form
             e.Effect = arq ? DragDropEffects.Link : DragDropEffects.None;
             if (arq) Js("window.ilhota && ilhota.recebendo && ilhota.recebendo(true)");
         };
+        DragOver += (s, e) => { var p = PointToClient(new Point(e.X, e.Y)); if (p != ultimoArrasto) { ultimoArrasto = p; Js($"window.ilhota && ilhota.arrastando({p.X},{p.Y})"); } };
+        DragLeave += (s, e) => { Js("window.ilhota && ilhota.arrastando(null)"); };
         DragLeave += (s, e) => Js("window.ilhota && ilhota.recebendo && ilhota.recebendo(false)");
         DragDrop += (s, e) =>
         {
@@ -997,7 +1007,8 @@ sealed class Janela : Form
                 return new Dictionary<string, object> { ["caminho"] = c, ["nome"] = Path.GetFileName(c.TrimEnd('\\')), ["tam"] = tam, ["pasta"] = pasta, ["onde"] = Path.GetFileName(Path.GetDirectoryName(c.TrimEnd('\\')) ?? "") };
             }).ToList();
             Dados.Log($"prateleira: {l.Count} arquivo(s) solto(s)");
-            Js_("ilhota.arquivosSoltos", l);
+            ultimosSoltos = caminhos; var onde = PointToClient(new Point(e.X, e.Y));
+            JsDeFora($"window.ilhota && ilhota.arquivosSoltos({JsonSerializer.Serialize(l)},{onde.X},{onde.Y})");
         };
     }
 
@@ -1178,7 +1189,7 @@ sealed class Janela : Form
         {
             // O Explorer reiniciou: a reserva do topo sumiu e a barra voltou. Refaz as duas coisas.
             Dados.Log("Explorer reiniciou: refazendo a reserva e escondendo a barra");
-            appbar = false; if (reserva > 0) { RegistrarAppBar(); Reservar(); } Barra.Esconder();
+            appbar = false; if (reserva > 0) { RegistrarAppBar(); Reservar(); } barraDock?.Esquecer(); barraDock?.Reservar(tela.Bounds, reservaDock); Barra.Esconder();
         }
         if (Mouse(ref m)) return;
         if (m.Msg == MSG_APPBAR && m.WParam.ToInt32() == 1) { Reservar(); return; } // ABN_POSCHANGED
@@ -1294,7 +1305,7 @@ sealed class Janela : Form
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null;
-        TirarAppBar();
+        TirarAppBar(); barraDock?.Tirar();
         base.OnFormClosed(e);
         gerente.JanelaFechada(this);
     }

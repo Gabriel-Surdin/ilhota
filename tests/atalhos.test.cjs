@@ -44,7 +44,7 @@ function ambiente(config={}) {
     interacoesPendentes:()=>[],ilha:node(),formato:()=>ctx.forma||'ilha',gradMusica:()=>'lado',aplicarTom(){},ajustarPilula(){},
     abrir:a=>{ctx.config.aba=a;aberturas.push(a);},
     salvar:()=>salvamentos.push(JSON.parse(JSON.stringify(ctx.config)))});
-  vm.runInContext(bloco('  var SUBS =','  // ---------- cor de destaque')+
+  vm.runInContext(require('./sem-dock.cjs')+bloco('  var SUBS =','  // ---------- cor de destaque')+
     bloco('  var PECAS =','  // ---------- 0.14.5')+
     bloco('  var ZONAS =','  // ---------- relógio')+
     bloco('  var toastFila =','  // os apps que já mandaram notificação')+

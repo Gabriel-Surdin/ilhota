@@ -41,7 +41,7 @@ function ambiente({ casa = 'topo', altura = 1080, aba = 'inicio', dpi = 1 } = {}
     medirEnviar(){ ctx.enviar({tipo:'forma', partes:[{x:0,y:ir.top,w:1920,h:44,r:0}, {x:900,y:100,w:60,h:40,r:14}]}); },
     requestAnimationFrame(){ throw Error('Não deve esperar um quadro para liberar a forma da Barra'); }
   });
-  vm.runInContext(bloco('  function enviar(o)', '  var $ =') + bloco('  // 0.18: em todos os formatos', '  new MutationObserver') + bloco('  function larguraAberta()', "  ilha.addEventListener('transitionend'") + bloco('  var aberta = false, calendarioDesenho', '  // ---------- 0.8: arrastar') + bloco('  function blurVisivel(', '  new MutationObserver(atualizarBlurBarra)'), ctx);
+  vm.runInContext(require('./sem-dock.cjs')+bloco('  function enviar(o)', '  var $ =') + bloco('  // 0.18: em todos os formatos', '  new MutationObserver') + bloco('  function larguraAberta()', "  ilha.addEventListener('transitionend'") + bloco('  var aberta = false, calendarioDesenho', '  // ---------- 0.8: arrastar') + bloco('  function blurVisivel(', '  new MutationObserver(atualizarBlurBarra)'), ctx);
   return {ctx, mensagens, props, painel, classes, ir, timers, events, ilha};
 }
 test('o painel desce separado da barra, com a mesma animação dos outros formatos', () => {

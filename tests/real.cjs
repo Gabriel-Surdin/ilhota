@@ -27,11 +27,27 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   }
   if (parte === 'windows') {
     const K = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo'; const antes = reg(K, 'Enabled');
-    await pc('windows'); await espera(() => /App.*Teste|Bloco|Notepad/i.test(document.querySelector('.lz-win, .lz-dois').textContent), 20, 'mostra o app que abre sozinho'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));
+    await pc('windows'); await espera(() => /App.*Teste|Bloco|Notepad/i.test((document.querySelector('.lz-dois.solto') || {}).textContent || ''), 20, 'mostra o app que abre sozinho'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));
     await lz('winTudo'); await dorme(1500); ok(/0x0/.test(reg(K, 'Enabled')), 'desligou no Windows');
     const n = await ver(() => document.querySelectorAll('.lz-grupo .linha-chave[aria-checked=true]').length), m = await ver(() => document.querySelectorAll('.lz-grupo .linha-chave[data-lz^="win:ini"]').length); console.log('ligados depois:', n, 'de início:', m); ok(n <= m, 'todas as recomendadas desligaram de verdade');
     await lz('win:ini:Run|AppDeTeste'); await dorme(1200); ok(/ 03/.test(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run', 'AppDeTeste')), 'o app não abre mais com o Windows');
     await lz('winPadrao'); await dorme(1500); ok(reg(K, 'Enabled') === antes, 'voltou como estava');
   }
+  // clique de verdade, com o mouse do Windows: só chega se a área de clique da janela estiver certa
+  const mouse = async (sel, botao) => {
+    const r = await ver((s) => { const b = document.querySelector(s).getBoundingClientRect(), k = devicePixelRatio; return [Math.round((b.left + b.width / 2) * k), Math.round((b.top + b.height / 2) * k)]; }, sel);
+    cp.execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);'; [W.M]::SetCursorPos(${r[0]},${r[1]}); Start-Sleep -Milliseconds 250; [W.M]::mouse_event(${botao === 'dir' ? 8 : 2},0,0,0,[UIntPtr]::Zero); [W.M]::mouse_event(${botao === 'dir' ? 16 : 4},0,0,0,[UIntPtr]::Zero)`]); await dorme(900);
+  };
+  if (parte === 'dock') {
+    await ver(() => { if (!document.querySelector('#painel').hidden) window.ilhota.foraDeFoco(); }); await dorme(900);
+    await ver(() => window.ilhota.config({ dock: { on: true }, formato: 'notch' })); await dorme(2500);
+    ok(await ver(() => !document.querySelector('#dock').hidden && document.querySelector('#ilha').getBoundingClientRect().height < 21), 'dock ligada e ilha pequena');
+    await mouse('#sino'); ok(await ver(() => document.querySelector('#ilha').classList.contains('notificando')), 'o clique de verdade chegou no sino da dock');
+    await mouse('#sino'); await mouse('#dock-volume'); ok(await ver(() => !document.querySelector('#dock-vol').hidden), 'abre o volume'); await mouse('#dock-volume');
+    await mouse('#dock-lixeira', 'dir'); ok(/Esvaziar a Lixeira/.test(await ver(() => document.querySelector('#menu-ctx').textContent)), 'a lixeira sabe que tem coisa dentro'); await mouse('[data-menu=lixo]'); await mouse('[data-menu=lixoSim]'); await dorme(2500);
+    ok(/vazia/.test(await ver(() => document.querySelector('#dock-lixeira').dataset.dica)), 'esvaziou');
+    await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o relógio abre o painel');
+  }
+  if (parte === 'dockfim') { await ver(() => { window.ilhota.foraDeFoco(); window.ilhota.config({ dock: { on: false }, formato: 'ilha' }); }); await dorme(1500); ok(await ver(() => document.querySelector('#dock').hidden && !!document.querySelector('#pilula #sino')), 'desligou e a ilha voltou como era'); }
   process.exit(0);
 })().catch((e) => { console.log('[teste] FALHOU: ' + e.message); process.exit(1); });

@@ -31,18 +31,25 @@ static class AltTab
     public static HashSet<uint> ComFilhos(ICollection<uint> raiz)
     {
         var todos = new HashSet<uint>(raiz);
+        var pais = Pais();
+        bool cresceu = true;
+        while (cresceu) { cresceu = false; foreach (var (pid, pai) in pais) if (todos.Contains(pai) && todos.Add(pid)) cresceu = true; }
+        return todos;
+    }
+
+    // cada processo e quem o abriu
+    public static List<(uint pid, uint pai)> Pais()
+    {
         var pais = new List<(uint pid, uint pai)>();
         IntPtr snap = CreateToolhelp32Snapshot(2 /* TH32CS_SNAPPROCESS */, 0);
-        if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return todos;
+        if (snap == IntPtr.Zero || snap == new IntPtr(-1)) return pais;
         try
         {
             var e = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32>() };
             if (Process32FirstW(snap, ref e)) do pais.Add((e.th32ProcessID, e.th32ParentProcessID)); while (Process32NextW(snap, ref e));
         }
         finally { CloseHandle(snap); }
-        bool cresceu = true;
-        while (cresceu) { cresceu = false; foreach (var (pid, pai) in pais) if (todos.Contains(pai) && todos.Add(pid)) cresceu = true; }
-        return todos;
+        return pais;
     }
 
     // proprio: o processo da Ilhota (só ele, não os apps que ela abriu); navegadores: o navegador interno e os filhos dele

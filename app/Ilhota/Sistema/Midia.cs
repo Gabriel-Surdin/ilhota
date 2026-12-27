@@ -61,14 +61,43 @@ static class Midia
     // Qual player mostrar: o que está TOCANDO (antes pegava a "sessão atual" do Windows, que às vezes é uma aba do
     // Edge com um vídeo parado). Fica com o mesmo player enquanto ele existir, até outro começar a tocar.
     static string ultimaSessao;
-    static async Task<GlobalSystemMediaTransportControlsSession> Sessao(bool ignorarWebViews = false)
+    // 0.27: de qual programa é a sessão "Edge" (chave = sessão + título); vale também depois de pausar
+    static string externa = ""; static readonly Dictionary<string, string> donos = new();
+    static string DonoDe(string app, string titulo, bool tocando)
+    {
+        if (!WebView(app) && !app.Contains("Edge", StringComparison.OrdinalIgnoreCase)) return "";
+        string chave = app + "|" + titulo;
+        if (donos.TryGetValue(chave, out var ja)) return ja;
+        if (!tocando) return "";
+        var (quem, edge) = Som.SomDeNavegador();
+        // o Edge de verdade também com som: só dá para ter certeza se a sessão disser que é do navegador interno
+        if (quem.Count != 1 || (edge && !WebView(app))) return "";
+        if (donos.Count > 50) donos.Clear();
+        donos[chave] = quem[0];
+        Dados.Log("mídia: a sessão " + app + " é do " + Path.GetFileNameWithoutExtension(quem[0]));
+        return quem[0];
+    }
+    // sessão do navegador interno que não é de nenhum site da ilha: é de outro programa e pode aparecer
+    static async Task<bool> DeOutro(GlobalSystemMediaTransportControlsSession x, IReadOnlyList<MidiaDoSite> internas)
+    {
+        try
+        {
+            string app = x.SourceAppUserModelId ?? ""; var p = await x.TryGetMediaPropertiesAsync();
+            if (string.IsNullOrEmpty(p?.Title) || internas.Any(i => Igual(i.Titulo, p.Title))) return false;
+            return app + "|" + p.Title == externa || (x.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing && DonoDe(app, p.Title, true) != "");
+        }
+        catch { return false; }
+    }
+
+    static async Task<GlobalSystemMediaTransportControlsSession> Sessao(IReadOnlyList<MidiaDoSite> internas = null)
     {
         mgr ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        var todas = mgr.GetSessions().Where(x => !ignorarWebViews || !WebView(x.SourceAppUserModelId ?? "")).ToList();
+        var todas = mgr.GetSessions().ToList(); bool conferir = internas?.Count > 0;
+        if (conferir) foreach (var x in todas.Where(x => WebView(x.SourceAppUserModelId ?? "")).ToList()) if (!await DeOutro(x, internas)) todas.Remove(x);
         if (todas.Count == 0) return null;
         bool Tocando(GlobalSystemMediaTransportControlsSession x) { try { return x.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; } catch { return false; } }
         var atual = mgr.GetCurrentSession();
-        if (ignorarWebViews && atual != null && WebView(atual.SourceAppUserModelId ?? "")) atual = null;
+        if (conferir && atual != null && WebView(atual.SourceAppUserModelId ?? "")) atual = null;
         var tocando = todas.Where(Tocando).ToList();
         GlobalSystemMediaTransportControlsSession escolhida;
         if (tocando.Count > 0)
@@ -92,7 +121,7 @@ static class Midia
             var ativas = internas.Where(x => x.Tocando).ToList();
             var ativa = ativas.FirstOrDefault(x => x.Site == ultimoSite) ?? ativas.FirstOrDefault();
             if (ativa != null) return await AmostraSite(ativa);
-            var s = await Sessao(internas.Count > 0);
+            var s = await Sessao(internas);
             var ultimaInterna = internas.FirstOrDefault(x => x.Site == ultimoSite);
             if (s == null) { var pausada = ultimaInterna ?? internas.FirstOrDefault(); return pausada != null ? await AmostraSite(pausada) : new() { ["tem"] = false }; }
             var p = await s.TryGetMediaPropertiesAsync();
@@ -105,8 +134,9 @@ static class Midia
             string site = SiteInterno(app, p?.Title, p?.Artist, tocando, internas);
             var interna = internas.FirstOrDefault(x => x.Site == site);
             if (interna != null) return await AmostraSite(interna);
-            if (ultimaInterna != null && (WebView(app) || !tocando)) return await AmostraSite(ultimaInterna);
-            ultimoSite = "";
+            string dono = DonoDe(app, p?.Title ?? "", tocando);
+            if (ultimaInterna != null && ((WebView(app) && dono == "") || !tocando)) return await AmostraSite(ultimaInterna);
+            ultimoSite = ""; externa = app + "|" + (p?.Title ?? "");
             string chave = (s.SourceAppUserModelId ?? "") + "|" + (p?.Title ?? "") + "|" + (p?.Artist ?? "");
             if (chave != capaChave)
             {
@@ -124,7 +154,7 @@ static class Midia
                 }
                 catch { }
             }
-            string fonte = app.Contains("Spotify", StringComparison.OrdinalIgnoreCase) ? "Spotify"
+            string fonte = dono != "" ? (Processos.Descricao(dono) is { Length: > 0 } nd ? nd : Path.GetFileNameWithoutExtension(dono)) : app.Contains("Spotify", StringComparison.OrdinalIgnoreCase) ? "Spotify"
                 : app.Contains("chrome", StringComparison.OrdinalIgnoreCase) ? "Chrome"
                 : app.Contains("Edge", StringComparison.OrdinalIgnoreCase) ? "Edge"
                 : app.Contains("Netflix", StringComparison.OrdinalIgnoreCase) ? "Netflix"
@@ -137,7 +167,7 @@ static class Midia
             return new()
             {
                 ["tem"] = !string.IsNullOrEmpty(p?.Title),
-                ["icone"] = capaDados == "" ? IconeDoApp(app) : "",
+                ["icone"] = capaDados != "" ? "" : dono != "" ? Som.Icone(dono) : IconeDoApp(app),
                 ["titulo"] = p?.Title ?? "",
                 ["artista"] = p?.Artist ?? "",
                 ["fonte"] = fonte,
