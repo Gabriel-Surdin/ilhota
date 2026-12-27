@@ -21,6 +21,8 @@ permissions:
 jobs:
   montar:
     runs-on: windows-2022
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
     steps:
       - uses: actions/checkout@v4
 
@@ -123,3 +125,18 @@ jobs:
           $a = @('release', 'create', $tag, 'saida/Ilhota-Instalador.exe', 'saida/SHA256.txt', '--repo', $repo, '--target', '${{ github.sha }}', '--title', 'Ilhota ${{ steps.versao.outputs.versao }}')
           if ($notas) { $a += @('--notes-file', $notas) } else { $a += @('--notes', 'Nova versão da Ilhota.') }
           gh @a
+
+  # o desfoque só existe no Windows mais novo: confere lá, com o instalador que acabou de sair. Só no ramo de teste
+  desfoque:
+    needs: montar
+    if: github.ref == 'refs/heads/trabalho'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: 'Ilhota-${{ needs.montar.outputs.versao }}', path: saida }
+      - shell: pwsh
+        run: |
+          npm install --no-save --no-package-lock --silent playwright-core@1.49.1
+          tests/faixa.ps1 -Instalador (Resolve-Path saida/Ilhota-Instalador.exe) -Fotos "$pwd\fotos"

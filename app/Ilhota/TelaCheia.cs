@@ -86,6 +86,21 @@ static class TelaCheia
         return cheios;
     }
 
+    // monitores com algum app maximizado (mesmo atrás de outra janela): a faixa reservada fica borrada
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    public static HashSet<string> Maximizados(ICollection<IntPtr> nossas)
+    {
+        var l = new HashSet<string>(); var cls = new StringBuilder(128);
+        EnumWindows((h, _) =>
+        {
+            if (!IsZoomed(h) || nossas.Contains(h) || !IsWindowVisible(h) || IsIconic(h)) return true;
+            if (DwmGetWindowAttribute(h, 14, out int escondida, 4) == 0 && escondida != 0) return true;
+            cls.Clear(); GetClassName(h, cls, cls.Capacity); if (!IGNORAR.Contains(cls.ToString())) l.Add(Screen.FromHandle(h).DeviceName);
+            return true;
+        }, IntPtr.Zero);
+        return l;
+    }
+
     // "Esconder sozinha": monitores onde algum app chega no topo, no meio (onde a ilha fica). Sem nada ali, a ilha
     // continua visível; com um app maximizado (ou encostado no topo), ela se esconde.
     public static HashSet<string> Cobertos(ICollection<IntPtr> nossas) => Cobertos(nossas, out _);

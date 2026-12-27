@@ -27,6 +27,28 @@ sealed class Janela : Form
     BarraDaDock barraDock;
     FundoBarraBlur fundoBlur;
     FundoBarraBlur fundoVidro; // 0.19: visual Vidro — desfoque atrás do painel aberto
+    // 0.28.1: a faixa do papel de parede em volta da ilha e da dock (espaço reservado) borrada quando há app maximizado
+    readonly FundoBarraBlur[] faixas = new FundoBarraBlur[2]; bool faixaFalhou; int faixaBlur;
+    public bool QuerFaixa => faixaBlur > 0;
+    void SoltarFaixas() { for (int i = 0; i < 2; i++) { faixas[i]?.Dispose(); faixas[i] = null; } }
+    public void Faixas(bool maximizado)
+    {
+        if (faixaFalhou || (faixaBlur <= 0 && faixas[0] == null && faixas[1] == null)) return;
+        try
+        {
+            bool on = maximizado && faixaBlur > 0 && Visible && IsHandleCreated && !escondendo && FundoBarraBlur.Disponivel;
+            var b = tela.Bounds; var bw = Barra.Espessura(b); int ilhaAlt = Math.Max(0, reserva);
+            var topo = new Rectangle(b.Left, b.Top + bw.cima, b.Width, Embaixo ? 0 : ilhaAlt);
+            int alt = EmBaixo; var baixo = new Rectangle(b.Left, b.Bottom - bw.baixo - alt, b.Width, alt);
+            for (int i = 0; i < 2; i++)
+            {
+                var r = i == 0 ? topo : baixo;
+                if (!on || r.Height <= 0) { faixas[i]?.Esconder(); continue; }
+                faixas[i] ??= new FundoBarraBlur(faixaBlur); faixas[i].MostrarAtras(r, faixaBlur);
+            }
+        }
+        catch (Exception e) { faixaFalhou = true; SoltarFaixas(); Dados.Log("faixa borrada: " + e.Message); }
+    }
     void EsconderBlur() { fundoBlur?.Esconder(); fundoVidro?.Esconder(); }
     bool blurFalhou;
     bool BlurDisponivel => FundoBarraBlur.Disponivel && !blurFalhou;
@@ -225,6 +247,7 @@ sealed class Janela : Form
             case "encaixe": if (!m.TryGetProperty("zonas", out _)) painelAberto = false; Sistema.Encaixe.Mensagem(this, m.Clone()); break;
             case "explorador": gerente.AbrirPasta(m.TryGetProperty("caminho", out var pc) ? pc.GetString() : null); break;
             case "topo": Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); break; // HWND_TOPMOST; sem mover, sem redimensionar, sem ativar, sem mexer no dono
+            case "faixa": faixaBlur = Math.Clamp(m.GetProperty("v").GetInt32(), 0, 100); gerente.ConferirFaixas(); break;
             case "reserva":
                 {
                     // mudar um ajuste que não mexe na reserva (translúcida, compacta…) não toca no Windows: nada de janelas pulando
@@ -1317,13 +1340,13 @@ sealed class Janela : Form
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null;
+        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas();
         base.OnHandleDestroyed(e);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null;
+        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas();
         TirarAppBar(); barraDock?.Tirar();
         base.OnFormClosed(e);
         gerente.JanelaFechada(this);

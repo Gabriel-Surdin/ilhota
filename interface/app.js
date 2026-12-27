@@ -2116,7 +2116,7 @@
       if (notch()) return cartao('', dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa)), '<span class="fraco aj-ajuda">A ilha pequena fica presa na borda, por cima dos apps, e não tira espaço deles.</span>');
       return cartao('', (dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa))) +
         (lg.solta ? '<div class="aj-linha"><span class="fraco">Ela está solta, fora de casa.</span><button class="botao" data-voltar-casa>Voltar para casa</button></div>' : '') +
-        linhaOpcoes('Com os apps', segsHtml('data-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], modo), AJUDA_MODO[modo]) +
+        linhaOpcoes('Com os apps', segsHtml('data-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], modo), AJUDA_MODO[modo]) + (modo === 'reservar' && !lg.solta ? faixaHtml() : '') +
         linhaOpcoes('Arrastar', segsHtml('data-escolha="semArrastar" data-valor', [['false', 'Pode arrastar'], ['true', 'Fixa']], String(!!config.semArrastar)), 'Segure a ilha fechada e leve para outro lugar. Dois cliques nos olhinhos e ela volta.'));
     }
     if (sec === 'agenda') {
@@ -2411,7 +2411,7 @@
     if (qual === 'notificacoes' || tudo) { config.notifApps = {}; delete config.semToast; config.baloes = 'so'; enviar({ tipo: 'baloes', so: true }); }
     if (qual === 'lugar' || tudo) { delete config.trocas; config.mesa = {}; }
     if (tudo) config.barraWin = 'esconder';
-    if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; config.casaIlha = 'topo'; config.lugares = {}; }
+    if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; delete config.faixaOn; delete config.faixaBlur; config.casaIlha = 'topo'; config.lugares = {}; }
     if (tudo) { config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
     salvar(); aplicarModo(); desenharAbas(); desenharApps(); desenharConteudo();
     aviso(tudo ? 'Tudo voltou ao padrão.' : 'Voltou ao padrão.');
@@ -2673,6 +2673,7 @@
       if (final) { salvar(); aplicarModo(); } else mostrarNasOutras();
       return;
     }
+    if (chave === 'faixa') { config.faixaBlur = Math.max(1, v); mandarFaixa(); if (final) salvar(); else mostrarNasOutras(); return; }
     if (chave === 'dock') { var da = Math.round(36 + v / 100 * 44); if (dockCfg().alt !== da) { dockCfg().alt = da; aplicarDock(); } if (final) { salvar(); aplicarModo(); } else mostrarNasOutras(); return; }
     if (chave === 'volume') { if (ctrl && ctrl.som) ctrl.som.v = v; enviar({ tipo: 'volume', v: v }); if (dockLigada()) dockVolumeIcone(); }
     else if (chave.indexOf('app:') === 0) enviar({ tipo: 'appVolume', id: chave.slice(4), v: v });
@@ -3569,6 +3570,8 @@
       config.altTab = config.altTab === false; enviar({ tipo: 'altTab', ligada: config.altTab });
     } else if (tipo === 'comWindows') {
       info.comWindows = !info.comWindows; enviar({ tipo: 'comWindows', ligado: info.comWindows });
+    } else if (tipo === 'faixaOn') {
+      config.faixaOn = config.faixaOn !== true;
     } else if (tipo === 'dock') {
       dockCfg().on = !dockCfg().on; mostrandoCompleta = false; completaNoClique();
     } else if (tipo === 'notch') {
@@ -3612,7 +3615,17 @@
   }
   function modoEsconder() { return modoIlha() === 'esconder' && !lugarAtual().solta; } // solta não se esconde (não tem borda)
   var modoAplicado = '', barraWinAplicada = null;
+  // 0.28.1: papel de parede borrado na faixa reservada, só com app maximizado (o programa confere e desenha)
+  var faixaMandada = -1;
+  function faixaForca() { var v = config.faixaBlur; return typeof v === 'number' ? Math.max(1, Math.min(100, v)) : 60; }
+  function mandarFaixa() { var v = config.faixaOn === true ? faixaForca() : 0; if (!configCarregada || v === faixaMandada) return; faixaMandada = v; enviar({ tipo: 'faixa', v: v }); }
+  function faixaHtml() {
+    if (info.blurDisponivel !== true) return '';
+    return linhaChave('<span><b>Borrar o fundo com app maximizado</b><span class="fraco">O papel de parede em volta fica desfocado. Vale para a ilha e a dock.</span></span>', 'faixaOn', '', config.faixaOn === true) +
+      (config.faixaOn === true ? '<div class="aj-medida" style="margin-bottom:8px"><span>Intensidade</span>' + deslizanteHtml('faixa', faixaForca(), false, false, 'Intensidade do desfoque') + '<span class="num-peq" data-num="faixa">' + faixaForca() + '</span></div>' : '');
+  }
   function aplicarModo() {
+    mandarFaixa();
     aplicarDock(); aplicarPecas(); ajustarPilulaSoSeMudou();
     var mb = config.barraWin === 'manter'; if (configCarregada && mb !== barraWinAplicada) { barraWinAplicada = mb; enviar({ tipo: 'barraWin', manter: mb }); }
     aplicarLugar();
@@ -3911,7 +3924,7 @@
         linhaChave('<span><b>Deixar a ilha pequena</b><span class="fraco">Vira um risquinho com os olhinhos no topo e mostra a música com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
       (!d.on ? '' : cartao('', linhaOpcoes('Com os apps', segsHtml('data-dock-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], d.modo),
           { reservar: 'Os apps não passam por baixo da dock.', porCima: 'Os apps usam a tela inteira e a dock fica por cima.', esconder: 'Some; encoste o mouse embaixo para ela aparecer.' }[d.modo]) +
-          '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Folga em volta', segsHtml('data-dock-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(dockVao())))) +
+          '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Folga em volta', segsHtml('data-dock-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +
         cartao('NA DOCK', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.' + (config.bandeja !== true ? ' Os apps em segundo plano só aparecem com a bandeja ligada, em Sistema.' : '') + '</span><div class="ordem" data-ordem="dock">' + d.pecas.map(linha).join('') + '</div>') +
         (dockTem('desktop') ? cartao('', cartaoIconeDesktop()) : '')) +
       (d.on ? botaoPadrao('dock') : '');

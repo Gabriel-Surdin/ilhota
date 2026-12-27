@@ -92,6 +92,18 @@ sealed class FundoBarraBlur : NativeWindow, IDisposable
         visivel = true;
     }
 
+    // Atrás de todos os programas, só à frente do papel de parede: o que passar por cima continua nítido.
+    public void MostrarAtras(Rectangle ret, int intensidade)
+    {
+        if (Handle == IntPtr.Zero || ret.Width < 1 || ret.Height < 1) { Esconder(); return; }
+        intensidade = Math.Clamp(intensidade, 1, 100);
+        if (intensidade != ultimaIntensidade) { Marshal.ThrowExceptionForHR(IlhotaBlurSetAmount(efeito, intensidade)); ultimaIntensidade = intensidade; }
+        if (visivel && ret == ultimo && Nativo.IsWindowVisible(Handle)) return;
+        if (!Nativo.SetWindowPos(Handle, new IntPtr(1) /* HWND_BOTTOM */, ret.X, ret.Y, ret.Width, ret.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER))
+            throw new InvalidOperationException("O Windows recusou posicionar a faixa.");
+        ultimo = ret; visivel = true;
+    }
+
     // A região é independente da região de cliques (que tem folgas extras).
     // Retângulo na barra, quatro cantos na pílula e duas abas côncavas na Integrada.
     void AplicarRecorte(Size tamanho, RecorteBlur forma)

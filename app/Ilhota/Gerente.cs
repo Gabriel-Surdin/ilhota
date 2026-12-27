@@ -39,7 +39,7 @@ sealed partial class Gerente : ApplicationContext
         relogio.Start();
         ponteiro.Tick += (s, e) => Ponteiro();
         ponteiro.Start();
-        cheia.Tick += (s, e) => { Barra.Conferir(); ConferirTelaCheia(); };
+        cheia.Tick += (s, e) => { Barra.Conferir(); ConferirTelaCheia(); ConferirFaixas(); };
         cheia.Start();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += MonitoresMudaram;
         Atualizacao.Comecar(Todas, Sair);
@@ -645,6 +645,11 @@ sealed partial class Gerente : ApplicationContext
         return nossas;
     }
 
+    public void ConferirFaixas()
+    {
+        try { var mx = janelas.Any(j => j.QuerFaixa) ? TelaCheia.Maximizados(JanelasNossas()) : new(); foreach (var j in janelas) j.Faixas(mx.Contains(j.Monitor)); }
+        catch (Exception e) { Dados.Log("faixa: " + e.Message); }
+    }
     void ConferirTelaCheia()
     {
         HashSet<string> cheios;
