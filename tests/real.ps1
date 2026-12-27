@@ -22,7 +22,9 @@ try {
   Add-Type -Namespace T -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);'
   function Tecla($v, $sobe) { [T.K]::keybd_event($v, 0, $(if ($sobe) { 2 } else { 0 }), [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
   function Frente { $s = New-Object Text.StringBuilder 200; [T.K]::GetWindowText([T.K]::GetForegroundWindow(), $s, 200) | Out-Null; $s.ToString() }
-  foreach ($n in 'Janela Um', 'Janela Dois') { Start-Process powershell -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = '$n'; `$f.BackColor = '$(if ($n -match 'Um') { 'SteelBlue' } else { 'Tomato' })'; `$f.Width = 500; `$f.Height = 300; `$f.Add_Shown({ `$f.Activate() }); [Windows.Forms.Application]::Run(`$f)" -WindowStyle Hidden; Start-Sleep 5 }
+  [IO.File]::WriteAllText("$env:TEMP\jan.cs", 'class J { [System.STAThread] static void Main(string[] a) { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = a[0], Width = 500, Height = 320, BackColor = System.Drawing.Color.FromName(a[1]) }); } }')
+  & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\jan.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\jan.cs"
+  Start-Process "$env:TEMP\jan.exe" '"Janela Um" SteelBlue'; Start-Sleep 3; Start-Process "$env:TEMP\jan.exe" '"Janela Dois" Tomato'; Start-Sleep 3
   $sh = New-Object -ComObject WScript.Shell; foreach ($n in 'Janela Um', 'Janela Dois') { for ($i = 0; $i -lt 5 -and (Frente) -ne $n; $i++) { $sh.AppActivate($n) | Out-Null; Start-Sleep 1 }; Write-Host "na frente: $(Frente)" }
   Tecla 0x12; Tecla 9; Tecla 9 1; Tecla 0x12 1; Start-Sleep 1; Exige ((Frente) -eq 'Janela Um') "toque rápido troca para a de antes ($(Frente))"
   Tecla 0x12; Tecla 9; Tecla 9 1; Tecla 0x12 1; Start-Sleep 1; Exige ((Frente) -eq 'Janela Dois') "e volta ($(Frente))"
@@ -32,6 +34,6 @@ try {
   Parte 'dockfim'
 } finally {
   Foto 'fim'; Get-ChildItem "$env:APPDATA\Ilhota" -Filter log.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }
-  (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null
+  Get-Process jan -ErrorAction SilentlyContinue | Stop-Process -Force; (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null
   Remove-Item "$env:APPDATA\Ilhota\config.json*" -ErrorAction SilentlyContinue
 }
