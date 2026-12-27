@@ -23,7 +23,7 @@ try {
   function Tecla($v, $sobe) { [T.K]::keybd_event($v, 0, $(if ($sobe) { 2 } else { 0 }), [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
   function Frente { $s = New-Object Text.StringBuilder 200; [T.K]::GetWindowText([T.K]::GetForegroundWindow(), $s, 200) | Out-Null; $s.ToString() }
   foreach ($n in 'Janela Um', 'Janela Dois') { Start-Process powershell -ArgumentList '-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = '$n'; `$f.BackColor = '$(if ($n -match 'Um') { 'SteelBlue' } else { 'Tomato' })'; `$f.Width = 500; `$f.Height = 300; `$f.Add_Shown({ `$f.Activate() }); [Windows.Forms.Application]::Run(`$f)" -WindowStyle Hidden; Start-Sleep 5 }
-  Write-Host "na frente: $(Frente)"
+  $sh = New-Object -ComObject WScript.Shell; foreach ($n in 'Janela Um', 'Janela Dois') { for ($i = 0; $i -lt 5 -and (Frente) -ne $n; $i++) { $sh.AppActivate($n) | Out-Null; Start-Sleep 1 }; Write-Host "na frente: $(Frente)" }
   Tecla 0x12; Tecla 9; Tecla 9 1; Tecla 0x12 1; Start-Sleep 1; Exige ((Frente) -eq 'Janela Um') "toque rápido troca para a de antes ($(Frente))"
   Tecla 0x12; Tecla 9; Tecla 9 1; Tecla 0x12 1; Start-Sleep 1; Exige ((Frente) -eq 'Janela Dois') "e volta ($(Frente))"
   Tecla 0x12; Tecla 9; Tecla 9 1; Start-Sleep 1; node "$PSScriptRoot/real.cjs" troca; $c = $LASTEXITCODE; Foto 'troca'; Tecla 0x1B; Tecla 0x1B 1; Tecla 0x12 1; Start-Sleep 1; if ($c -ne 0) { throw 'FALHOU: troca' }

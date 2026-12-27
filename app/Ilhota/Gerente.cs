@@ -564,7 +564,7 @@ sealed class Gerente : ApplicationContext
     bool altTabLigado = true;
     public bool AltTabLigado { get => altTabLigado; set { altTabLigado = value; AcertarTroca(); } }
     void AcertarTroca() => Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && cheiosAntes.Count == 0;
-    List<Sistema.Janelas.Info> trocaLista; int trocaSel; Janela trocaOnde; bool trocaVista; System.Windows.Forms.Timer trocaTimer;
+    List<Sistema.Janelas.Info> trocaLista; int trocaSel, trocasNoLog; Janela trocaOnde; bool trocaVista; System.Windows.Forms.Timer trocaTimer;
     void Trocar(string o)
     {
         if (saindo) return;
@@ -581,6 +581,7 @@ sealed class Gerente : ApplicationContext
                 if (trocaLista.Count == 0) { trocaLista = null; Sistema.Tecla.PararTroca(); return; }
                 bool naFrente = trocaLista[0].Id == Nativo.GetForegroundWindow().ToInt64(); // da área de trabalho ou da ilha, o primeiro é a volta
                 trocaSel = o == "anterior" ? trocaLista.Count - 1 : naFrente && trocaLista.Count > 1 ? 1 : 0;
+                if (trocasNoLog++ < 5) Dados.Log($"alt+tab: {trocaLista.Count} janela(s), escolhida a {trocaSel + 1}ª");
                 trocaVista = false; trocaOnde = janelas.FirstOrDefault(j => j.Monitor == Screen.FromPoint(Cursor.Position).DeviceName) ?? janelas.FirstOrDefault();
                 int passos = 0;
                 trocaTimer?.Dispose(); trocaTimer = new() { Interval = 60 };
