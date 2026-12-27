@@ -47,7 +47,7 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     await mouse('#sino'); await mouse('#dock-volume'); ok(await ver(() => !document.querySelector('#dock-vol').hidden), 'abre o volume'); await mouse('#dock-volume');
     await mouse('#dock-lixeira', 'dir'); ok(/Esvaziar a Lixeira/.test(await ver(() => document.querySelector('#menu-ctx').textContent)), 'a lixeira sabe que tem coisa dentro'); await mouse('[data-menu=lixo]'); await mouse('[data-menu=lixoSim]'); await dorme(2500);
     ok(/vazia/.test(await ver(() => document.querySelector('#dock-lixeira').dataset.dica)), 'esvaziou');
-    await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o relógio abre o painel');
+    await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#calendario-caixa').hidden), 'a data abre o calendário');
   }
   // esconder sozinha: com um app maximizado some; o mouse na última linha da tela traz de volta; sem app na borda, fica
   if (parte === 'esconde') {

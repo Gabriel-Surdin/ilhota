@@ -49,7 +49,16 @@ sealed class Site : Form
         FormBorderStyle = FormBorderStyle.None; MinimizeBox = false; MaximizeBox = false; ShowInTaskbar = false; TopMost = true;
         StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(20, 20, 20);
         conferirConta.Tick += (s, e) => { conferirConta.Stop(); ConferirConta(); };
+        economia.Tick += (s, e) => { economia.Stop(); Economizar(!Visible && !Flutuando); };
         descarregar.Tick += (s, e) => { descarregar.Stop(); if (!Visible) Descarregar(); };
+    }
+
+    // 0.28: escondido há 20 s, o site devolve a memória que não está usando. Continua ligado: som e mensagens não param.
+    readonly System.Windows.Forms.Timer economia = new() { Interval = 20000 }; bool economizando;
+    void Economizar(bool sim)
+    {
+        if (sim == economizando || wv?.CoreWebView2 == null) return;
+        try { wv.CoreWebView2.MemoryUsageTargetLevel = sim ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; economizando = sim; } catch { }
     }
 
     // 0.22.5: mensageiro sem conta não fica ligado escondido. Só vale depois de 20 s parado no mesmo lugar, porque
@@ -332,7 +341,7 @@ sealed class Site : Form
                 else
                 {
                     c.NavigationStarting += (s, e) => conferirConta.Stop();
-                    c.NavigationCompleted += (s, e) => { paginaOk = e.IsSuccess; MarcarConta(); };
+                    c.NavigationCompleted += (s, e) => { economizando = false; if (!Visible) { economia.Stop(); economia.Start(); } paginaOk = e.IsSuccess; MarcarConta(); };
                     c.SourceChanged += (s, e) => MarcarConta(); // o Discord troca de tela sem recarregar
                 }
                 // Plano B: o número de não lidas no título ("(3) Discord"). Se subiu e o site não avisou, a ilha avisa.
@@ -414,7 +423,7 @@ sealed class Site : Form
         descarregar.Stop();
         if (dona != j || Owner == null) { dona = j; if (Visible) Hide(); Owner = j; }
         if (wv == null) Criar();
-        Desenhar(true);
+        economia.Stop(); Economizar(false); Desenhar(true);
         Bounds = tela;
         RecortarNaIlha();
         if (!Visible) Show(j);
@@ -459,7 +468,7 @@ sealed class Site : Form
         if (!Visible) return;
         Desenhar(false);
         Hide();
-        descarregar.Start();
+        descarregar.Start(); economia.Start();
     }
 
     // 0.22.1: esconder só a janela não avisa o navegador (o WinForms não conta aos filhos que o pai sumiu), e o player
@@ -492,7 +501,7 @@ sealed class Site : Form
     public void Flutuar(Screen tela)
     {
         if (wv == null) Criar();
-        Desenhar(true);
+        economia.Stop(); Economizar(false); Desenhar(true);
         descarregar.Stop();
         var area = tela.WorkingArea; float k = DeviceDpi / 96f;
         int w = (int)((EhMusica ? 420 : 520) * k), h = (int)((EhMusica ? 320 : 340) * k), m = (int)(16 * k);
@@ -510,7 +519,7 @@ sealed class Site : Form
         Flutuando = false; cheia = false;
         AtualizarBarra();
         Desenhar(false);
-        Hide();
+        Hide(); economia.Start();
         descarregar.Start(); // player que voltou da janela solta também fecha depois de 10 min parado
         Dados.Log("flutuante voltou: " + nome);
     }

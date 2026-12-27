@@ -205,6 +205,19 @@ sealed partial class Gerente
     public void ConfigDoExplorador(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('explorador'," + json + ")");
     void AvisarExploradores(string json) { foreach (var e in exploradores) e.Config(json); }
 
+    // ---------- quem gasta memória dentro da Ilhota (PC > Uso e uma linha no registro a cada meia hora)
+    DateTime memoriaNoLog = DateTime.MinValue;
+    public async void PartesDaMemoria(Janela j)
+    {
+        try
+        {
+            if (ambiente?.IsCompletedSuccessfully != true) return; var l = await Sistema.Gasto.Memoria(ambiente.Result); string s = JsonSerializer.Serialize(l);
+            j?.JsDeFora("window.ilhota && ilhota.pcPartes(" + s + ")");
+            if ((DateTime.Now - memoriaNoLog).TotalMinutes >= 30) { memoriaNoLog = DateTime.Now; Dados.Log("memória: " + s.Replace("\"", "")); }
+        }
+        catch (Exception e) { Dados.Log("memória: " + e.Message); }
+    }
+
     // ---------- área de trabalho
     readonly List<JanelaMesa> mesas = new();
     void AcertarMesa(JsonElement cfg)

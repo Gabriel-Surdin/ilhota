@@ -92,6 +92,27 @@ static class Processos
     internal const string WebView = "msedgewebview2";
     internal static HashSet<uint> Nossos() { var n = Navegadores; return n.Length > 0 ? AltTab.ComFilhos(n) : new(); }
 
+    // 0.28: a memória que é só de cada processo, como o Gerenciador de Tarefas mostra. A conta antiga somava, em cada
+    // pedaço do navegador, as partes que eles dividem, e a Ilhota (e o Edge) pareciam gastar bem mais do que gastam.
+    [System.Runtime.InteropServices.DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int classe, IntPtr buf, int tam, out int precisa);
+    public static Dictionary<int, long> MemoriaPropria()
+    {
+        var r = new Dictionary<int, long>(); int tam = 1 << 20; IntPtr b = IntPtr.Zero;
+        try
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                b = System.Runtime.InteropServices.Marshal.AllocHGlobal(tam); int st = NtQuerySystemInformation(5, b, tam, out int precisa);
+                if (st == 0) break; System.Runtime.InteropServices.Marshal.FreeHGlobal(b); b = IntPtr.Zero; if (st != unchecked((int)0xC0000004)) return r; tam = Math.Max(precisa, tam) + (1 << 18);
+            }
+            if (b == IntPtr.Zero) return r;
+            for (var p = b; ;) { long m = System.Runtime.InteropServices.Marshal.ReadInt64(p, 8); int id = (int)System.Runtime.InteropServices.Marshal.ReadInt64(p, 80); if (id > 0 && m > 0) r[id] = m; int d = System.Runtime.InteropServices.Marshal.ReadInt32(p); if (d == 0) break; p += d; }
+        }
+        catch { r.Clear(); }
+        finally { if (b != IntPtr.Zero) System.Runtime.InteropServices.Marshal.FreeHGlobal(b); }
+        return r;
+    }
+
     static List<object> Apps()
     {
         var nossos = Nossos();
@@ -100,6 +121,7 @@ static class Processos
         var novos = new Dictionary<int, TimeSpan>();
         var grupo = new Dictionary<string, double[]>(); // nome -> [cpu %, memória MB, vídeo %]
         var gpu = Ilhota.Sistema.Gpu.PorProcesso();
+        var so = MemoriaPropria();
         foreach (var p in Process.GetProcesses())
         {
             try
@@ -116,7 +138,7 @@ static class Processos
                 }
                 catch { }
                 if (!grupo.TryGetValue(n, out var g)) { g = new double[3]; grupo[n] = g; }
-                g[0] += cpu; g[1] += p.WorkingSet64 / 1048576.0;
+                g[0] += cpu; g[1] += (so.TryGetValue(p.Id, out long prop) ? prop : p.WorkingSet64) / 1048576.0;
                 if (gpu.TryGetValue(p.Id, out double gv)) g[2] = Math.Max(g[2], gv);
                 if (!conhecidos.ContainsKey(n)) { string c = n == "Ilhota" ? Environment.ProcessPath ?? "" : Caminho(p.Id); conhecidos[n] = (c == "" ? "" : Descricao(c), c); }
             }

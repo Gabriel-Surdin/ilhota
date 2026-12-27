@@ -481,6 +481,7 @@ sealed partial class Gerente : ApplicationContext
             foreach (var j in janelas) { uint p = j.PidNavegador; if (p != 0) pids.Add(p); }
             Sistema.Processos.Navegadores = pids.ToArray();
             AltTab.Conferir((uint)Environment.ProcessId, pids);
+            if (tiques % 1800 == 120) PartesDaMemoria(null);
             if (tiques % 60 == 0 && ambiente?.IsCompletedSuccessfully == true) _ = Sistema.Gasto.Conferir(ambiente.Result);
         }
         try

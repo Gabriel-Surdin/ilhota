@@ -51,6 +51,15 @@ static class Gasto
         finally { ocupado = false; }
     }
 
+    // PC > Uso: quem gasta memória dentro da Ilhota, em MB, do maior para o menor
+    public static async Task<List<object>> Memoria(CoreWebView2Environment env)
+    {
+        var so = Processos.MemoriaPropria(); var l = new Dictionary<string, double>();
+        foreach (var x in await env.GetProcessExtendedInfosAsync()) if (so.TryGetValue(x.ProcessInfo.ProcessId, out long b)) { string n = Nome(x); if (x.ProcessInfo.Kind != CoreWebView2ProcessKind.Renderer) n = "motor"; l[n] = l.GetValueOrDefault(n) + b / 1048576.0; }
+        if (so.TryGetValue(Environment.ProcessId, out long eu)) l["motor"] = l.GetValueOrDefault("motor") + eu / 1048576.0;
+        return l.OrderByDescending(k => k.Value).Select(k => (object)new { nome = k.Key, mb = Math.Round(k.Value) }).ToList();
+    }
+
     static string Nome(CoreWebView2ProcessExtendedInfo x)
     {
         if (x.ProcessInfo.Kind != CoreWebView2ProcessKind.Renderer) return x.ProcessInfo.Kind.ToString();

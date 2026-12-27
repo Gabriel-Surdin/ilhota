@@ -989,12 +989,12 @@ body.f-barra .ilha.calendariando .calendario-caixa { width: min(360px, calc(100v
 #busca-recolher .olhos { animation: none; }
 
 /* A seta aponta para onde a bandeja abre e vira para o lado de recolher. */
-#bandeja-btn > span, #bandeja-recolher > span { display: inline-flex; transition: transform .45s var(--mola); }
+#bandeja-btn > span { display: inline-flex; transition: transform .45s var(--mola); }
 #bandeja-btn > span { transform: rotate(0deg); }
-body.para-cima #bandeja-btn > span, .ilha.bandejando #bandeja-btn > span, #bandeja-recolher > span { transform: rotate(180deg); }
-body.para-cima .ilha.bandejando #bandeja-btn > span, body.para-cima #bandeja-recolher > span { transform: rotate(0deg); }
+body.para-cima #bandeja-btn > span, .ilha.bandejando #bandeja-btn > span { transform: rotate(180deg); }
+body.para-cima .ilha.bandejando #bandeja-btn > span { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) {
-  #bandeja-btn > span, #bandeja-recolher > span { transition: none; }
+  #bandeja-btn > span { transition: none; }
 }
 
 /* Solicitações persistentes: mesmas ações na conversa, no sino e no balão. */
@@ -1067,19 +1067,19 @@ body.translucida .ilha.mostrar-parada #pilula { opacity: var(--conteudo-parada, 
 @media (prefers-reduced-motion: reduce) { body.painel-solto .ilha.aberta .painel, body.painel-solto .ilha.barra-recolhendo .painel { animation: none; transition: none; } }
 
 /* ---------- 0.18.2: Ilha e Integrada — sino, pesquisa e bandeja descem numa caixinha; a ilha não muda */
-body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando) { width: var(--larg-pilula, 300px) !important; height: var(--alt-pilula, 44px) !important; border-radius: var(--raio-pilula, 22px); overflow: visible; --meia: calc(var(--larg-pilula, 300px) / 2); }
-body.caixa-solta.f-integrada .ilha:is(.buscando, .notificando, .bandejando) { border-radius: 0 0 var(--raio-pilula, 22px) var(--raio-pilula, 22px); }
-body.caixa-solta.f-integrada.para-cima .ilha:is(.buscando, .notificando, .bandejando) { border-radius: var(--raio-pilula, 22px) var(--raio-pilula, 22px) 0 0; }
-body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando) .pilula { opacity: 1; pointer-events: auto; border-radius: inherit; overflow: hidden; }
-body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando).tem-cor-capa .ilha-grad { opacity: 1; }
-body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando) :is(.busca, .notifs, .bandeja) { inset: auto; top: calc(100% + 8px); left: var(--caixa-x, 0px); height: var(--caixa-h, 300px); background: var(--painel-bg); border-radius: 26px; }
-body.caixa-solta.para-cima .ilha:is(.buscando, .notificando, .bandejando) :is(.busca, .notifs, .bandeja) { top: auto; bottom: calc(100% + 8px); }
+body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando, .calendariando) { width: var(--larg-pilula, 300px) !important; height: var(--alt-pilula, 44px) !important; border-radius: var(--raio-pilula, 22px); overflow: visible; --meia: calc(var(--larg-pilula, 300px) / 2); }
+body.caixa-solta.f-integrada .ilha:is(.buscando, .notificando, .bandejando, .calendariando) { border-radius: 0 0 var(--raio-pilula, 22px) var(--raio-pilula, 22px); }
+body.caixa-solta.f-integrada.para-cima .ilha:is(.buscando, .notificando, .bandejando, .calendariando) { border-radius: var(--raio-pilula, 22px) var(--raio-pilula, 22px) 0 0; }
+body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando, .calendariando) .pilula { opacity: 1; pointer-events: auto; border-radius: inherit; overflow: hidden; }
+body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando, .calendariando).tem-cor-capa .ilha-grad { opacity: 1; }
+body.caixa-solta .ilha:is(.buscando, .notificando, .bandejando, .calendariando) :is(.busca, .notifs, .bandeja, .calendario-caixa) { inset: auto; top: calc(100% + 8px); left: var(--caixa-x, 0px); height: var(--caixa-h, 300px); background: var(--painel-bg); border-radius: 26px; }
+body.caixa-solta.para-cima .ilha:is(.buscando, .notificando, .bandejando, .calendariando) :is(.busca, .notifs, .bandeja, .calendario-caixa) { top: auto; bottom: calc(100% + 8px); }
 body.caixa-solta .ilha.buscando .busca { width: min(680px, calc(100vw - 16px)); }
 body.caixa-solta .ilha.notificando .notifs { width: min(480px, calc(100vw - 16px)); }
-body.caixa-solta .ilha.bandejando .bandeja { width: min(360px, calc(100vw - 16px)); }
-body.caixa-solta .ilha.buscando .busca, body.caixa-solta .ilha.notificando .notifs, body.caixa-solta .ilha.bandejando .bandeja { opacity: 1; transition: height .3s var(--mola); animation: caixa-solta-abre .32s var(--mola); }
+body.caixa-solta .ilha.bandejando .bandeja, body.caixa-solta .ilha.calendariando .calendario-caixa { width: min(360px, calc(100vw - 16px)); }
+body.caixa-solta .ilha.buscando .busca, body.caixa-solta .ilha.notificando .notifs, body.caixa-solta .ilha.bandejando .bandeja, body.caixa-solta .ilha.calendariando .calendario-caixa { opacity: 1; transition: height .3s var(--mola); animation: caixa-solta-abre .32s var(--mola); }
 @keyframes caixa-solta-abre { from { opacity: 0; transform: translateY(var(--sai, -16px)); } }
-body.caixa-solta.para-cima :is(.busca, .notifs, .bandeja) { --sai: 16px; }
+body.caixa-solta.para-cima :is(.busca, .notifs, .bandeja, .calendario-caixa) { --sai: 16px; }
 /* fechando: a caixinha some na hora, sem aparecer por cima da ilha */
 body.caixa-solta .ilha.fechando:not(.buscando) .busca, body.caixa-solta .ilha.fechando:not(.notificando) .notifs, body.caixa-solta .ilha.fechando:not(.bandejando) .bandeja { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { body.caixa-solta .ilha :is(.busca, .notifs, .bandeja) { animation: none !important; transition: none !important; } }
@@ -1403,9 +1403,9 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .dock-vol { position: absolute; bottom: calc(100% + 8px); width: 300px; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border-radius: 20px; background: var(--painel-bg); animation: caixa-solta-abre .28s var(--mola); } .dock-vol[hidden] { display: none; } .dock-vol .deslizante { flex: 1; }
 .dock-vol { --sai: 14px; }
 .mc-perigo { color: var(--erro); } .mc-item:disabled { opacity: .5; cursor: default; background: transparent; }
-body.caixa-solta.caixa-dock .ilha:is(.buscando, .notificando, .bandejando) :is(.busca, .notifs, .bandeja) { top: auto; left: calc(50% + var(--caixa-cx, 0px)); bottom: calc(100% - var(--caixa-base, 0px)); --sai: 16px; }
+body.caixa-solta.caixa-dock .ilha:is(.buscando, .notificando, .bandejando, .calendariando) :is(.busca, .notifs, .bandeja, .calendario-caixa) { top: auto; left: calc(50% + var(--caixa-cx, 0px)); bottom: calc(100% - var(--caixa-base, 0px)); --sai: 16px; }
 .secao > .padrao-btn { flex: none; }
-body.com-dock #bandeja-btn > span { transform: rotate(180deg); } body.com-dock .ilha.bandejando #bandeja-recolher > span { transform: none; }
+body.com-dock #bandeja-btn > span { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .dock, .dock-vol { transition: none !important; animation: none !important; } }
 
 /* ---------- 0.28: Alt+Tab */
@@ -1420,3 +1420,18 @@ body.trocando .ilha { visibility: hidden; }
 .tr-item { padding: 6px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; } .tr-item:hover { background: var(--sobre); } .tr-item.sel { background: var(--cor); }
 .tr-item i { display: grid; place-items: center; width: var(--tr-ic); height: var(--tr-ic); background: center / 86% no-repeat; border-radius: 10px; font: 700 18px 'Space Grotesk', sans-serif; color: var(--texto); } .tr-item.sel i { color: var(--cor-txt); }
 .aj-solto { align-self: flex-start; margin-top: 4px; }
+
+/* 0.28: revisão do "mouse em cima". Moldura só em linha de lista e em cartão que abre algo. Ícone solto (ilha, dock, menu do
+   painel, música) reage sozinho: cresce um pouco e clareia. O contorno de foco só aparece para quem usa o teclado. */
+html:not(.teclado) :focus-visible { outline: none; }
+:is(#pilula, .dock, .aj-card) .pilula-sino:hover, :is(#pilula, .dock) .app-aberto:hover, .app-aberto:hover, .dock-bt:hover, .dock-bt[aria-expanded="true"], .dock [aria-expanded="true"].pilula-sino, .dock-bt:active, .pm-btn:hover, .pilula-jogo:hover, .band-ic:hover,
+.aba:not(.ativa):hover, .sec:not(.ativa):hover, .aj-partes button:not(.ativa):hover, .redondo:hover, .tocador .btn:hover, .linha-chave:hover, .lz-prog:hover, .padrao-btn:hover, body.f-barra #pilula [data-peca="olhos"]:hover { background-color: transparent; }
+:is(.pilula-sino, .dock-bt, .pm-btn, .redondo, .tocador .btn) :is(svg, .ic-desk-anel), .aba svg, .app-aberto, .band-ic, .pm-capa, .pj-anel { transition: transform .18s var(--mola), color .15s, background-color .15s; }
+:is(.pilula-sino, .dock-bt, .pm-btn, .redondo, .tocador .btn):hover:not(:disabled) :is(svg, .ic-desk-anel), .aba:hover svg { transform: scale(1.14); }
+.app-aberto:hover, .band-ic:hover, .pm-capa:hover, .pilula-jogo:hover .pj-anel { transform: scale(1.1); } :is(.app-aberto, .band-ic, .pilula-sino, .dock-bt, .pm-btn):active { transform: scale(.94); }
+.dock-hora:hover span, .pilula-data:hover { color: var(--texto); }
+@media (prefers-reduced-motion: reduce) { :is(.pilula-sino, .dock-bt, .pm-btn, .redondo, .tocador .btn, .aba):hover svg, .app-aberto:hover, .band-ic:hover { transform: none; } }
+/* dock: todas as peças no mesmo meio, com o mesmo tamanho de ícone */
+.dock .pilula-sino > span, #pilula .pilula-sino > span { display: flex; } .dock .pilula-sino svg { width: 19px; height: 19px; } .dock #bandeja-btn > span { display: inline-flex; }
+.dock .pilula-midia { background: transparent; height: var(--ico); margin: 0 4px; color: var(--texto); } .dock .pilula-midia .pm-btn { color: var(--texto); } .dock .pilula-jogo { color: var(--texto); }
+.proc .nome small { display: block; font-size: 12px; font-weight: 400; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

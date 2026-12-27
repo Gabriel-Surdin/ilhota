@@ -76,7 +76,7 @@ test('pesquisa, bandeja e sino alternam e têm os respectivos controles de recol
   for(const sel of ['[data-peca="olhos"]','[data-peca="data"]']){$('#pilula').click(evt(sel));$('#pilula').click(evt(sel));}
   for(const sel of ['#sino','#bandeja-btn']){$(sel).click(evt(sel));$(sel).click(evt(sel));}
   assert.deepEqual(chamadas,['busca+','busca-','cal+','cal-','sino+','sino-','band+','band-']);
-  assert.match(html,/id="busca-recolher"/);assert.match(html,/id="notifs-recolher"[^>]+><span data-icone="sino"/);assert.match(html,/id="bandeja-recolher"[^>]+><span data-icone="bandeja"/);
+  assert.match(html,/id="busca-recolher"/);assert.match(html,/id="notifs-recolher"[^>]+><span data-icone="baixo"/);assert.match(html,/id="bandeja-recolher"[^>]+><span data-icone="baixo"/);
   assert.match(css,/body\.para-cima #bandeja-btn > span, \.ilha\.bandejando #bandeja-btn > span/);
 });
 function ambienteMidia(){

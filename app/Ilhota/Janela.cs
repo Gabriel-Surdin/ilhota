@@ -476,7 +476,7 @@ sealed class Janela : Form
             case "controles": EmSegundoPlano(async () => Js_("ilhota.controles", await Controles())); break;
             case "pcOrdem":
                 if (m.TryGetProperty("ordem", out var po) && po.TryGetInt32(out int pov)) Sistema.Processos.Ordem = Math.Clamp(pov, 0, 2);
-                EmSegundoPlano(() => { Js_("ilhota.pc", Sistema.Processos.Ler()); return Task.CompletedTask; }); break;
+                EmSegundoPlano(() => { Js_("ilhota.pc", Sistema.Processos.Ler()); return Task.CompletedTask; }); gerente.PartesDaMemoria(this); break;
             case "pc": EmSegundoPlano(() => { Js_("ilhota.pc", Sistema.Processos.Ler()); return Task.CompletedTask; }); break;
             case "volume": { int v = m.GetProperty("v").GetInt32(); EmSegundoPlano(() => { Sistema.Som.Volume(v); return Task.CompletedTask; }); break; }
             case "mudo": EmSegundoPlano(() => { Sistema.Som.AlternarMudo(); Js_("ilhota.som", Sistema.Som.Estado()); return Task.CompletedTask; }); break;
@@ -918,8 +918,9 @@ sealed class Janela : Form
         // diferença grande, mais de 200 px, é de outro programa e não é com a gente)
         bool cimaNossa = EmCima > 0, baixoNossa = EmBaixo > 0;
         var bw = Barra.Espessura(b); int cimaEsp = b.Top + bw.cima, baixoEsp = b.Bottom - bw.baixo; // com a barra do Windows mantida, ela também ocupa
-        bool cimaOk = cimaNossa ? w.Top >= cimaEsp + EmCima - 2 : Math.Abs(w.Top - cimaEsp) <= 2 || w.Top > cimaEsp + 200;
-        bool baixoOk = baixoNossa ? w.Bottom <= baixoEsp - EmBaixo + 2 : Math.Abs(w.Bottom - baixoEsp) <= 2 || w.Bottom < baixoEsp - 200;
+        // a nossa: nem menos (o app passaria por baixo) nem mais (sobra de um tamanho antigo); muito mais é de outro programa
+        bool cimaOk = cimaNossa ? Math.Abs(w.Top - cimaEsp - EmCima) <= 2 || w.Top > cimaEsp + EmCima + 200 : Math.Abs(w.Top - cimaEsp) <= 2 || w.Top > cimaEsp + 200;
+        bool baixoOk = baixoNossa ? Math.Abs(w.Bottom - baixoEsp + EmBaixo) <= 2 || w.Bottom < baixoEsp - EmBaixo - 200 : Math.Abs(w.Bottom - baixoEsp) <= 2 || w.Bottom < baixoEsp - 200;
         return cimaOk && baixoOk;
     }
     delegate bool AoEnumerar(IntPtr h, IntPtr l); // tipo próprio: o Windows não aceita Func<> aqui (o encaixe nunca rodava)
