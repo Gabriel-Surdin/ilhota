@@ -3,7 +3,8 @@ const pw = require('playwright-core'), cp = require('child_process'), fs = requi
 const ok = (c, t) => { console.log((c ? '[teste] ok: ' : '[teste] FALHOU: ') + t); if (!c) process.exit(1); }, dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = path.join(process.env.LOCALAPPDATA, 'Temp', 'ilhota-exp');
 (async () => {
-  const nav = await pw.chromium.connectOverCDP('http://127.0.0.1:9334'), acha = async (fim) => { for (let i = 0; i < 60; i++) { const p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().endsWith(fim)); if (p) return p; await dorme(250); } return null; };
+  let nav; for (let i = 0; i < 3 && !nav; i++) try { nav = await pw.chromium.connectOverCDP('http://127.0.0.1:9334', { timeout: 15000 }); } catch (e) { console.log('conexão: ' + e.message.split('\n')[0]); console.log((await (await fetch('http://127.0.0.1:9334/json')).json()).map((x) => x.type + ' ' + x.url.slice(0, 90)).join(' || ')); }
+  ok(nav, 'conectou'); const acha = async (fim) => { for (let i = 0; i < 60; i++) { const p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().endsWith(fim)); if (p) return p; await dorme(250); } return null; };
   const ilha = await acha('ilhota.app/index.html'); ok(ilha, 'a ilha está aberta');
   const ver = (f, a) => ilha.evaluate(f, a), vivo = (id) => ver((i) => !document.getElementById(i).hidden, id);
   if (parte === 'print') { ok(await vivo('print'), 'Win+Shift+S abre o print'); ok(await ver(() => document.querySelector('.pr-foto').naturalWidth > 600), 'com a foto da tela'); }
