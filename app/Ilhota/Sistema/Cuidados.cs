@@ -65,6 +65,12 @@ static class Cuidados
     static long Parado() { var i = new ENTRADA { tam = 8 }; return GetLastInputInfo(ref i) ? unchecked((uint)Environment.TickCount - i.quando) : 0; }
     static string Marca => Path.Combine(Dados.PastaLocal, "limpeza-ultima.txt");
     public static bool Venceu(DateTime? ultima, DateTime agora, string q) => ultima == null || agora - ultima >= TimeSpan.FromDays(q switch { "dia" => 1, "mes" => 30, _ => 7 }) || ultima > agora.AddDays(1);
+    // quando será a próxima, para a tela; ligar agora começa a contar de agora
+    public static long Proxima(string q)
+    {
+        if (!File.Exists(Marca)) File.WriteAllText(Marca, DateTime.UtcNow.ToString("o"));
+        return new DateTimeOffset(File.GetLastWriteTimeUtc(Marca).AddDays(q == "mes" ? 30 : q == "dia" ? 1 : 7)).ToUnixTimeMilliseconds();
+    }
     static bool Venceu()
     {
         try

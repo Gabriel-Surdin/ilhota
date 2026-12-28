@@ -29,6 +29,7 @@ static class Limpeza
             case "itens": responder(Js("ajudante", Ajudante.Estado())); responder(Js("sensor", Cuidados.Sensor)); responder(Js("itens", Itens())); break;
             case "sensor": Cuidados.MudarSensor(Sim("on")); responder(Js("sensor", Cuidados.Sensor)); break;
             case "ajudante": Ajudante.Ligar(Sim("on"), Tecla.Ligada, () => responder(Js("ajudante", Ajudante.Estado()))); responder(Js("itens", Itens())); break;
+            case "proxima": if (Txt("quando") is { Length: > 0 } qd) responder(Js("proxima", Cuidados.Proxima(qd))); break;
             case "estadoAjudante": responder(Js("ajudante", Ajudante.Estado())); break;
             case "memoria": { double solto = Cuidados.Liberar("a pedido"); responder(Js("memoria", new { mb = Math.Round(solto) })); break; }
             case "limpar":

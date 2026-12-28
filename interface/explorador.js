@@ -53,14 +53,19 @@
   }
   function seta(d) { var a = A(), de = d < 0 ? a.volta : a.vai, para = d < 0 ? a.vai : a.volta, x = de.pop(); if (!x) return; var antes = a.caminho; para.push({ p: antes, rol: a.rol, foco: a.foco }); ir(x.p, true, a).then(function () { a.rol = x.rol; if (x.foco && !a.foco) { a.foco = x.foco; a.sel[x.foco] = 1; } if (a === A()) { area.scrollTop = a.rol; pintar(); rodape(); } }); }
   function subir() { var a = A(), p = a.caminho; if (inicio(a)) return; ir(lixo(a) ? 'inicio' : pai(p), false, a, p); }
-  function liberar(b) {
-    var a = A(), p = a.caminho; b.disabled = true; b.textContent = 'Esperando sua resposta…';
-    pedir('liberar', { caminho: p }).then(function (r) { if (a.caminho !== p) return; if (r.ok) return carregar(a).then(function () { if (a.erro === 'acesso') recado('Nem como administrador o Windows deixa abrir esta'); }); if (a === A()) desenhar(); if (!r.desistiu) recado('Nem como administrador o Windows deixa abrir esta'); });
+  // pasta protegida: pergunta numa janelinha, como o Windows; quem autoriza mesmo é o aviso dele, que vem em seguida
+  function liberar() {
+    var a = A(), p = a.caminho;
+    perguntar('Permitir abrir “' + nomeDe(p) + '”?', 'O Windows protege esta pasta. Se você permitir, vai poder ver o que tem nela daqui em diante, sem poder mudar nada.', [['sim', svg('cadeado', 15) + 'Permitir', 'principal']]).then(function (r) {
+      if (r !== 'sim' || a.caminho !== p) return; a.pedindo = true; if (a === A()) desenhar();
+      pedir('liberar', { caminho: p }).then(function (r) { a.pedindo = false; if (a.caminho !== p) return; if (r.ok) return carregar(a).then(function () { if (a.erro === 'acesso') recado('O Windows recusou a permissão para esta pasta'); }); if (a === A()) desenhar(); if (!r.desistiu) recado('O Windows recusou a permissão para esta pasta'); });
+    });
   }
+  function nomeDe(p) { return p.replace(/\\+$/, '').split('\\').pop() || p; }
   function carregar(a) {
     var p = a.caminho; if (p === 'inicio') { a.carregando = false; lugaresNovos(); if (a === A()) desenhar(); return Promise.resolve(); }
     return pedir('listar', { caminho: p, ocultos: opc('ocultos', false) }).then(function (r) {
-      if (a.caminho !== p) return; a.carregando = false; a.erro = r.erro || null;
+      if (a.caminho !== p) return; a.carregando = false; var nova = r.erro === 'acesso' && a.negada !== p; a.negada = r.erro === 'acesso' ? p : ''; a.erro = r.erro || null; if (nova && a === A()) setTimeout(function () { if (a === A() && a.caminho === p && a.erro === 'acesso' && veu.hidden) liberar(); }, 0);
       a.itens = (r.itens || []).map(function (x) { return { n: x[0], p: x[1], t: x[2], m: x[3], o: x[4], c: x[5] || junta(p, x[0]), de: x[6] }; });
       var tem = {}; a.itens.forEach(function (x) { tem[x.c] = 1; }); Object.keys(a.sel).forEach(function (c) { if (!tem[c] && !a.achados) delete a.sel[c]; });
       ordenar(a); if (a.marcar) { var l = [].concat(a.marcar).map(function (c) { return c.toLowerCase(); }), m = a.ver.filter(function (x) { return l.indexOf(x.c.toLowerCase()) >= 0; }); if (m.length) { a.sel = {}; m.forEach(function (x) { a.sel[x.c] = 1; }); a.foco = m[0].c; } a.marcar = null; if (a === A()) { desenhar(); trazer(a.foco); return; } }
@@ -79,7 +84,7 @@
 
   // ---------------------------------------------------------------- desenho
   var area = $('#area'), chao = $('#chao'), vazio = $('#vazio'), G = { cols: 1, w: 0, h: 0 };
-  vazio.addEventListener('click', function (e) { var b = e.target.closest('[data-liberar]'); if (b && !b.disabled) liberar(b); });
+  vazio.addEventListener('click', function (e) { var b = e.target.closest('[data-liberar]'); if (b && !b.disabled) liberar(); });
   function desenharTudo() { desenharAbas(); desenharLado(); desenharTrilha(); $('#q').value = A().q; desenhar(); area.scrollTop = A().rol; pintar(); mandar('titulo', { texto: nomeDe(A().caminho) }); }
   function desenharAbas() {
     $('#abas').innerHTML = abas.map(function (a, i) { return '<div class="aba' + (i === at ? ' on' : '') + '" role="tab" tabindex="-1" aria-selected="' + (i === at) + '" data-aba="' + i + '" style="app-region:no-drag" title="' + esc(a.caminho) + '"><span>' + esc(nomeDe(a.caminho)) + '</span><i data-x="' + i + '" role="button" aria-label="Fechar a aba">' + svg('x', 11) + '</i></div>'; }).join('');
@@ -109,8 +114,8 @@
     vazio.hidden = true; pool = {}; chao.innerHTML = '';
     if (inicio(a)) { chao.style.height = 'auto'; chao.innerHTML = inicioHtml(); rodape(); return; }
     if (!a.carregando && !a.ver.length && !a.procurando) {
-      var m = { acesso: ['cadeado', 'O Windows não deixa abrir esta pasta', ''], sumiu: ['pasta', 'Esta pasta não existe mais', ''], outro: ['pasta', 'Não consegui abrir esta pasta', ''] }[a.erro] || (a.q ? ['busca', 'Nada com esse nome', ''] : lixo() ? ['lixeira', 'A Lixeira está vazia', ''] : ['pasta', 'Pasta vazia', '']);
-      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>' + (a.erro === 'acesso' ? '<button class="bt" data-liberar>Pedir permissão</button><span>Vale daqui em diante, só para ver. O Windows pergunta antes</span>' : ''); vazio.hidden = false;
+      var m = { acesso: ['cadeado', 'Pasta protegida', ''], sumiu: ['pasta', 'Esta pasta não existe mais', ''], outro: ['pasta', 'Não consegui abrir esta pasta', ''] }[a.erro] || (a.q ? ['busca', 'Nada com esse nome', ''] : lixo() ? ['lixeira', 'A Lixeira está vazia', ''] : ['pasta', 'Pasta vazia', '']);
+      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>' + (a.erro === 'acesso' ? (a.pedindo ? '<span>Responda ao aviso do Windows</span>' : '<button class="bt" data-liberar>Permitir</button>') : ''); vazio.hidden = false;
     }
     medir(); pintar(); rodape();
   }

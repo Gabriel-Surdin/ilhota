@@ -227,12 +227,13 @@ sealed class Explorador : Form
     // ---------------------------------------------------------------- o que muda nas pastas abertas aparece sozinho
     void Vigiar(string[] pastas)
     {
+        var mesa = pastas.FirstOrDefault(Sistema.Arquivos.EhMesa); string comum = mesa == null ? null : Sistema.Arquivos.MesaDeTodos; if (comum != null) pastas = pastas.Append(comum).ToArray();
         foreach (var k in vigias.Keys.Except(pastas).ToArray()) { vigias[k].Dispose(); vigias.Remove(k); }
         foreach (var p in pastas) if (!vigias.ContainsKey(p) && Directory.Exists(p))
             try
             {
                 var v = new FileSystemWatcher(p) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size, InternalBufferSize = 32768 };
-                void M() { try { BeginInvoke(() => { mudaram.Add(p); if (!avisar.Enabled) avisar.Start(); }); } catch { } }
+                void M() { try { BeginInvoke(() => { mudaram.Add(p == comum ? mesa : p); if (!avisar.Enabled) avisar.Start(); }); } catch { } }
                 v.Created += (_, _) => M(); v.Deleted += (_, _) => M(); v.Renamed += (_, _) => M(); v.Changed += (_, _) => M(); v.Error += (_, _) => M(); v.EnableRaisingEvents = true; vigias[p] = v;
             }
             catch { }

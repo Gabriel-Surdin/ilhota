@@ -41,6 +41,11 @@ try {
   $p = "$env:PUBLIC\protegida"; New-Item -ItemType Directory $p -Force | Out-Null; icacls $p /inheritance:r /grant 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' | Out-Null
   Exige ((Roda --liberar $sid "`"$p`"") -eq 0) 'libera a pasta'; $ac = (Get-Acl $p).Access | Where-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq $sid }; Exige ($ac -and "$($ac.FileSystemRights)" -match 'ReadAndExecute' -and "$($ac.FileSystemRights)" -notmatch 'Write|Modify|Full') "só leitura ($($ac.FileSystemRights))"
 
+  # pasta do próprio Windows: a dona é o instalador dele, e nem administrador muda a permissão do jeito comum
+  $q = "$win\ilhota-dono"; New-Item -ItemType Directory $q -Force | Out-Null; 'x' | Set-Content "$q\dentro.txt"; icacls $q /inheritance:r /grant 'SYSTEM:(OI)(CI)F' 'NT SERVICE\TrustedInstaller:(OI)(CI)F' | Out-Null; icacls $q /remove Administrators | Out-Null; icacls $q /setowner 'NT SERVICE\TrustedInstaller' | Out-Null
+  $antes = $false; try { $antes = [IO.Directory]::GetFiles($q).Length -ge 0 } catch { }; Exige (-not $antes) 'a pasta do Windows está fechada'
+  Exige ((Roda --liberar $sid "`"$q`"") -eq 0) 'libera a pasta do Windows'; Exige ([IO.Directory]::GetFiles($q).Length -eq 1) 'dá para ver'; Exige ([IO.File]::ReadAllText("$q\dentro.txt").Trim() -eq 'x') 'e abrir o que tem dentro'
+
   $f.Close(); Start-Sleep 75; Exige (-not (Get-Process IlhotaAjudante -ErrorAction SilentlyContinue)) 'fecha sozinho sem a Ilhota'
 } finally { $r = Roda --remover; Remove-Item "$win\Temp\ilhota-teste" -Recurse -Force -ErrorAction SilentlyContinue }
 Exige (-not (Test-Path $casa)) 'tirar não deixa nada'; schtasks /query /tn 'Ilhota (ajudante)' 2>$null | Out-Null; Exige ($LASTEXITCODE -ne 0) 'nem a tarefa'

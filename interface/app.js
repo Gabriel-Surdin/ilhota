@@ -2158,6 +2158,7 @@
     if (sec === 'inicio' && !lz.ajPedi) { lz.ajPedi = true; lzPedir('estadoAjudante'); }
     if (sec === 'inicio') return '<div class="card" style="display:flex;flex-direction:column;gap:2px">' +
       linhaChave('<span><b>Tecla Windows abre a busca da Ilhota</b><span class="fraco">Desligada, a tecla Windows abre o Iniciar normal.</span></span>', 'teclaWin', '', config.teclaWin !== false) +
+      linhaChave('<span><b>Traduzir na pesquisa sem pedir</b><span class="fraco">Se nada no PC tiver esse nome e for outra língua. O que você digitou vai para o tradutor do Google.</span></span>', 'tradAuto', '', config.tradAuto === true) +
       linhaChave('<span><b>Alt+Tab com as miniaturas da Ilhota</b><span class="fraco">Desligado, ou com um jogo em tela cheia, fica o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
       linhaChave('<span><b>Abrir a Ilhota junto com o Windows</b><span class="fraco">Ao ligar o PC, a Ilhota já aparece.</span></span>', 'comWindows', '', !!info.comWindows) +
       linhaChave('<span><b>Ajudante de administrador</b><span class="fraco">' + ajTexto() + '</span></span>', 'ajudante', '', lz.aj.tem) + '</div>';
@@ -2633,14 +2634,21 @@
   function usarCidade(x) { if (!x) return; fecharCidades(); config.cidade = x.name; config.cidadeGeo = { busca: x.name, nome: x.name, uf: x.admin1 || '', lat: x.latitude, lon: x.longitude }; tempo = null; tempoErro = ''; salvar(); pedirTempo(true); desenharConteudo(); setTimeout(desenharConteudo, 1500); }
   function marcarCidade(i) { cidMarca = i; [].forEach.call(document.querySelectorAll('#cidades button'), function (b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', String(k === i)); if (k === i) b.scrollIntoView({ block: 'nearest' }); }); }
   conteudo.addEventListener('input', function (e) {
-    if (e.target.id !== 'campo-cidade') return; var q = e.target.value.trim(), vez = ++cidVez; clearTimeout(cidRelogio); if (q.length < 3) { fecharCidades(); return; }
+    if (e.target.id !== 'campo-cidade') return; var q = e.target.value.trim(), vez = ++cidVez, ch = norm(q); clearTimeout(cidRelogio); if (q.length < 3) { fecharCidades(); return; }
+    if (cidJa[ch]) { mostrarCidades(cidJa[ch]); return; }
+    // na hora, para saber que está procurando
+    cidAchadas = []; cidMarca = -1; var l0 = document.getElementById('cidades'); if (!l0.querySelector('.cid-indo')) l0.innerHTML = '<span class="cid-diz" role="status">Procurando…</span>' + '<i class="cid-indo"></i>'.repeat(3); l0.hidden = false;
     cidRelogio = setTimeout(function () {
       fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=pt&name=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) {
-        var l = document.getElementById('cidades'); if (vez !== cidVez || !l) return; cidAchadas = j.results || []; cidMarca = -1; l.hidden = false;
-        l.innerHTML = cidAchadas.length ? cidAchadas.map(function (x, i) { return '<button type="button" role="option" aria-selected="false" data-cidade-i="' + i + '"><b>' + esc(x.name) + '</b><span>' + esc([x.admin1, x.country].filter(Boolean).join(', ')) + '</span></button>'; }).join('') : '<span class="fraco">Nenhuma cidade com esse nome</span>';
-      }).catch(function () { if (vez === cidVez) fecharCidades(); });
-    }, 220);
+        cidJa[ch] = j.results || []; if (vez === cidVez) mostrarCidades(cidJa[ch]);
+      }).catch(function () { var l = document.getElementById('cidades'); if (vez === cidVez && l) l.innerHTML = '<span class="fraco">Sem conexão para procurar</span>'; });
+    }, 120);
   });
+  var cidJa = {};
+  function mostrarCidades(r) {
+    var l = document.getElementById('cidades'); if (!l) return; cidAchadas = r; cidMarca = -1; l.hidden = false;
+    l.innerHTML = cidAchadas.length ? cidAchadas.map(function (x, i) { return '<button type="button" role="option" aria-selected="false" data-cidade-i="' + i + '"><b>' + esc(x.name) + '</b><span>' + esc([x.admin1, x.country].filter(Boolean).join(', ')) + '</span></button>'; }).join('') : '<span class="fraco">Nenhuma cidade com esse nome</span>';
+  }
   conteudo.addEventListener('keydown', function (e) {
     if (e.target.id === 'campo-cidade' && cidAchadas.length) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); marcarCidade((cidMarca + (e.key === 'ArrowDown' ? 1 : cidMarca < 0 ? 0 : -1) + cidAchadas.length) % cidAchadas.length); return; }
@@ -2905,13 +2913,13 @@
   function tam(mb) { return mb >= 1000 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : mb >= 1 ? Math.round(mb) + ' MB' : 'menos de 1 MB'; }
   var LZ_SUBS = [['uso', 'pc', 'Uso'], ['limpeza', 'gota', 'Limpeza'], ['programas', 'lista', 'Programas'], ['windows', 'janelas', 'Windows']];
   var LZ_GRUPOS = [['anuncios', 'ANÚNCIOS E SUGESTÕES'], ['fundo', 'EM SEGUNDO PLANO'], ['inicio', 'ABREM JUNTO COM O WINDOWS']];
-  var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null, aj: { tem: false }, sensor: null, ram: '' };
+  var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null, aj: { tem: false }, sensor: null, ram: '', proxima: null };
   function ajTexto() { return lz.aj.ocupado ? 'Responda ao aviso do Windows…' : lz.aj.falhou ? 'Não deu certo. Tente de novo.' : 'Limpa pastas do Windows, libera mais memória e faz a tecla Windows funcionar com o Gerenciador de Tarefas na frente. O Windows pede sua autorização uma vez.'; }
   function lzSub() { return LZ_SUBS.some(function (x) { return x[0] === config.pcSub; }) ? config.pcSub : 'uso'; }
   function lzPedir(q, o) { o = o || {}; o.tipo = 'limpeza'; o.q = q; enviar(o); }
   function lzEntrar() {
     var s = lzSub();
-    if (s === 'limpeza') { lzPedir('espaco'); if (!lz.fase) lzPedir('itens'); }
+    if (s === 'limpeza') { lzPedir('espaco'); if (config.limpezaAuto) lzPedir('proxima', { quando: config.limpezaAuto }); if (!lz.fase) lzPedir('itens'); }
     else if (s === 'programas') { if (!lz.progFase) lzPedir('programas'); }
     else if (s === 'windows') lzPedir('windows');
   }
@@ -2933,9 +2941,10 @@
         return '<' + tag + ' class="lz-parte"' + (tem ? ' data-lz="parte:' + p.id + '" aria-expanded="' + ab + '"' : '') + '><span class="lz-pn"><b>' + esc(p.nome) + '</b>' + (tem ? '<i class="lz-seta' + (ab ? ' aberta' : '') + '">' + svg('dir', 12) + '</i>' : '') + '<em>' + tam(p.mb) + '</em></span><span class="barrinha"><i style="width:' + p.mb / max * 100 + '%"></i></span></' + tag + '>' +
           (ab ? '<div class="lz-dentro">' + p.itens.map(function (x, i) { return x.caminho ? '<button data-lz="pasta:' + p.id + ':' + i + '" aria-label="Abrir a pasta de ' + esc(x.nome) + '"><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></button>' : '<div><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></div>'; }).join('') + '</div>' : '');
       }).join('') + (lz.medindo && d.parcial ? '<span class="fraco lz-mede">Medindo o resto…</span>' : '') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button>' +
-      '<div class="linha-chave lz-auto"><span style="flex:1">Limpar sozinha</span><div class="segs">' + [['', 'Nunca'], ['semana', 'Por semana'], ['mes', 'Por mês']].map(function (x) { return '<button data-lz="auto:' + x[0] + '" class="' + ((config.limpezaAuto || '') === x[0] ? 'ativa' : '') + '" aria-pressed="' + ((config.limpezaAuto || '') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-      (lz.sensor === null ? '' : '<button class="linha-chave" data-lz="sensor" role="switch" aria-checked="' + lz.sensor + '"><span style="flex:1">Sensor de Armazenamento do Windows</span><i class="chave' + (lz.sensor ? ' ligada' : '') + '"></i></button>') + '</div>';
+      '<div class="linha-chave lz-auto"><span class="lz-wt" style="flex:1"><span>Limpar sozinha</span>' + (config.limpezaAuto && lz.proxima ? '<small>' + lzQuando(lz.proxima) + '</small>' : '') + '</span><div class="segs">' + [['', 'Nunca'], ['semana', 'Por semana'], ['mes', 'Por mês']].map(function (x) { return '<button data-lz="auto:' + x[0] + '" class="' + ((config.limpezaAuto || '') === x[0] ? 'ativa' : '') + '" aria-pressed="' + ((config.limpezaAuto || '') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      (lz.sensor === null ? '' : '<button class="linha-chave" data-lz="sensor" role="switch" aria-checked="' + lz.sensor + '"><span class="lz-wt" style="flex:1"><span>Sensor de Armazenamento</span><small>O próprio Windows apaga os temporários dele</small></span><i class="chave' + (lz.sensor ? ' ligada' : '') + '"></i></button>') + '</div>';
   }
+  function lzQuando(t) { return t <= Date.now() ? 'Assim que o PC ficar parado' : 'Próxima: ' + new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); }
   // o que só o ajudante alcança
   function lzAjudante() {
     var a = lz.aj; if (a.tem && !a.velho && !a.ocupado) return '';
@@ -3009,6 +3018,7 @@
     else if (o === 'espaco') { lz.disco = d; lz.medindo = !!d.parcial; lzDesenhar('limpeza'); }
     else if (o === 'itens') { if (lz.fase !== 'limpando') { lz.itens = d; lzDesenhar('limpeza'); } }
     else if (o === 'ajudante') { lz.aj = d; lzDesenhar('limpeza'); if (aberta && config.aba === 'personalizar' && config.secaoAjustes === 'inicio') desenharConteudo(); }
+    else if (o === 'proxima') { lz.proxima = d; lzDesenhar('limpeza'); }
     else if (o === 'sensor') { lz.sensor = d; lzDesenhar('limpeza'); }
     else if (o === 'memoria') { lz.ram = d.mb; enviar({ tipo: 'pc' }); lzDesenhar('uso'); }
     else if (o === 'sozinha') mostrarToast({ id: Date.now() * 1000, app: 'Ilhota', limpeza: true, titulo: 'Limpeza feita', texto: tam(d.mb) + ' liberados.', hora: new Date().toISOString() });
@@ -3043,7 +3053,7 @@
     else if (acao === 'medir') { lz.medindo = true; lzPedir('espaco', { denovo: true }); }
     else if (acao === 'parte') lz.aberto = lz.aberto === v ? null : v;
     else if (acao === 'pasta') { var pp = v.split(':'), pt = lz.disco.partes.filter(function (x) { return x.id === pp[0]; })[0]; enviar({ tipo: 'abrirArquivo', caminho: pt.itens[+pp[1]].caminho }); fechar(); return; }
-    else if (acao === 'auto') { if (v) config.limpezaAuto = v; else delete config.limpezaAuto; salvar(); }
+    else if (acao === 'auto') { if (v) config.limpezaAuto = v; else delete config.limpezaAuto; salvar(); lz.proxima = null; lzPedir('proxima', { quando: v }); }
     else if (acao === 'sensor') { lz.sensor = !lz.sensor; lzPedir('sensor', { on: lz.sensor }); }
     else if (acao === 'ajudante') { lz.aj = Object.assign({}, lz.aj, { ocupado: true }); lzPedir('ajudante', { on: true }); }
     else if (acao === 'ram') { lz.ram = 'indo'; lzPedir('memoria'); }
@@ -3610,6 +3620,7 @@
       trocaCfg()[id] = !trocaOn(id);
     } else if (tipo === 'mesaIcones') {
       config.mesa = config.mesa || {}; config.mesa.semIcones = config.mesa.semIcones !== true;
+    } else if (tipo === 'tradAuto') { config.tradAuto = config.tradAuto !== true;
     } else if (tipo === 'altTab') {
       config.altTab = config.altTab === false; enviar({ tipo: 'altTab', ligada: config.altTab });
     } else if (tipo === 'comWindows') {
@@ -4143,6 +4154,12 @@
     if (chave === tradPedida) return;
     tradPedida = chave; tradTimer = setTimeout(function () { enviar({ tipo: 'traduzir', q: chave, texto: t.texto, para: t.para }); }, 400);
   }
+  // opcional (Ajustes, Sistema, Início): sem nada no PC com esse nome, vê se é uma palavra de outra língua. Só letras: nada de senha, número ou endereço
+  function tradSozinha() { var t = q.value.trim(); return config.tradAuto === true && t.length >= 3 && t.length <= 200 && /^[\p{L}\p{M}\s'’.,!?-]+$/u.test(t) && !lerTraducao(t) ? t : ''; }
+  function pedirSozinha() {
+    var t = tradSozinha(); if (!t || resultados.some(function (x) { return x.tipo !== 'web' && x.tipo !== 'traducao'; })) return; var ch = 'auto|' + t; if (ch === tradPedida) return;
+    clearTimeout(tradTimer); tradPedida = ch; tradTimer = setTimeout(function () { enviar({ tipo: 'traduzir', q: ch, texto: t, para: 'pt' }); }, 600);
+  }
   function montarResultados() {
     var b = norm(q.value.trim()), r = [], usos = config.usos || {};
     var c = q.value.trim() ? conta(q.value.trim()) : null;
@@ -4166,13 +4183,15 @@
       COMANDOS.filter(function (k) { return pontos(k[1], b) || pontos(k[3], b); }).slice(0, 3)
         .forEach(function (k) { r.push({ grupo: 'COMANDOS', tipo: 'comando', id: k[0], nome: k[1], sub: 'Comando', ic: k[2] }); });
       r.push({ grupo: 'NA INTERNET', tipo: 'web', nome: 'Pesquisar “' + q.value.trim() + '” no Google', sub: 'Abre no navegador', ic: 'globo' });
+      // depois da internet: chega com atraso e não pode trocar o que o Enter faz
+      var ts = tradSozinha(); if (ts && r.length === 1 && trad && trad.q === 'auto|' + ts && trad.texto && !/^pt/.test(trad.de) && norm(trad.texto) !== norm(ts)) r.push({ grupo: 'TRADUÇÃO', tipo: 'traducao', nome: trad.texto, valor: trad.texto, sub: (nomeIdioma(trad.de) ? 'Do ' + nomeIdioma(trad.de) + ' · ' : '') + 'Copia o texto', ic: 'globo' });
     } else {
       recentes.slice(0, 4).forEach(function (f) { r.push({ grupo: 'RECENTES', tipo: 'arquivo', caminho: f.caminho, nome: f.nome, sub: 'Aberto recentemente', ic: 'arquivo' }); });
     }
     return r;
   }
   function desenharBusca() {
-    resultados = montarResultados();
+    resultados = montarResultados(); pedirSozinha();
     if (sel >= resultados.length) sel = Math.max(0, resultados.length - 1);
     var grupo = '', html = '';
     resultados.forEach(function (x, i) {

@@ -72,7 +72,9 @@ static class Encaixe
     // dentro da barra sempre há uma escolhida, a mais próxima do mouse; nos vãos ela não pisca nem se perde
     static int Perto(Point p)
     {
-        if (zonas.Count == 0) return -1; var t = zonas.Select(z => z.ret).Aggregate(Rectangle.Union); int m = (int)(22 * (onde?.DeviceDpi ?? 96) / 96.0);
+        if (zonas.Count == 0) return -1;
+        if (onde != null && p.Y - onde.Retangulo.Top <= 2) { int c = zonas.FindIndex(z => z.w > .99 && z.h > .99); if (c >= 0) return c; } // encostou no alto da tela: maximizar, como no Windows
+        var t = zonas.Select(z => z.ret).Aggregate(Rectangle.Union); int m = (int)(22 * (onde?.DeviceDpi ?? 96) / 96.0);
         if (!Rectangle.FromLTRB(t.Left - m, t.Top - 3 * m, t.Right + m, t.Bottom + m).Contains(p)) return -1;
         int melhor = -1; double d = double.MaxValue;
         for (int i = 0; i < zonas.Count; i++) { var r = zonas[i].ret; double x = Math.Max(0, Math.Max(r.Left - p.X, p.X - r.Right)), y = Math.Max(0, Math.Max(r.Top - p.Y, p.Y - r.Bottom)), q = x * x + y * y - (i == sobre ? 4 : 0); if (q < d) { d = q; melhor = i; } }
@@ -162,9 +164,9 @@ static class Encaixe
             int v = Vao();
             while (faltam != null && faltam.Count > 0)
             {
-                var z = faltam[0]; var r = Alvo(z, areaDela, v);
-                if (presas.Any(p => Nativo.IsWindow(p.Key) && !Nativo.IsIconic(p.Key) && Junto(p.Value, r, 24) && Junto(Captura.Visivel(p.Key), r, 24))) { faltam.RemoveAt(0); continue; } // já tem alguém ali
-                var l = gerente.JanelasParaEncaixe().Where(x => !presas.ContainsKey((IntPtr)x.Id) || Nativo.IsIconic((IntPtr)x.Id)).Where(x => (IntPtr)x.Id != dona && Serve((IntPtr)x.Id)).Take(12).ToList();
+                var z = faltam[0]; var r = Cabe(Alvo(z, areaDela, v), IntPtr.Zero, areaDela, v); if (r.Width < 160 || r.Height < 120) { faltam.RemoveAt(0); continue; }
+                if (presas.Keys.ToList().Any(p => p != dona && NoLugarDela(p, areaDela) && Rectangle.Intersect(Captura.Visivel(p), r) is var c && (long)c.Width * c.Height > (long)r.Width * r.Height / 2)) { faltam.RemoveAt(0); continue; } // já tem alguém ali
+                var l = gerente.JanelasParaEncaixe().Where(x => (IntPtr)x.Id != dona && !NoLugarDela((IntPtr)x.Id, areaDela)).Take(24).ToList();
                 if (l.Count == 0) break; var o = ondeSugere.Bounds.Location;
                 ondeSugere.JsDeFora("window.trocas && trocas.completar(" + JsonSerializer.Serialize(new { ret = new { x = r.X - o.X, y = r.Y - o.Y, w = r.Width, h = r.Height }, itens = l.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, min = x.Minimizada, foto = x.Minimizada ? Retratos.De((IntPtr)x.Id) : "", icone = Gerente.IconeDaJanela(x) }) }) + ")");
                 return;
@@ -187,6 +189,40 @@ static class Encaixe
         Nativo.SetWindowPos(h, IntPtr.Zero, q.X - e, q.Y - t, q.Width + e + d, q.Height + t + b, 0x0004 | 0x0010 | mais);
     }
 
+    // a janela ainda está onde a Ilhota pôs, neste monitor?
+    static bool NoLugarDela(IntPtr h, Rectangle a) => presas.TryGetValue(h, out var r) && a.IntersectsWith(r) && Nativo.IsWindow(h) && !Nativo.IsIconic(h) && !Nativo.IsZoomed(h) && Junto(Captura.Visivel(h), r, 24);
+    // tira do lugar pedido o que uma vizinha maior que a parte dela já ocupa
+    static Rectangle Cabe(Rectangle r, IntPtr h, Rectangle a, int v)
+    {
+        foreach (var o in presas.Keys.ToList())
+        {
+            if (o == h || !NoLugarDela(o, a)) continue; var b = Captura.Visivel(o); var c = Rectangle.Intersect(b, r); if (c.IsEmpty || (long)c.Width * c.Height > (long)r.Width * r.Height / 2) continue;
+            if (c.Width <= c.Height) r = b.Left <= r.Left ? Rectangle.FromLTRB(b.Right + v, r.Top, r.Right, r.Bottom) : Rectangle.FromLTRB(r.Left, r.Top, b.Left - v, r.Bottom);
+            else r = b.Top <= r.Top ? Rectangle.FromLTRB(r.Left, b.Bottom + v, r.Right, r.Bottom) : Rectangle.FromLTRB(r.Left, r.Top, r.Right, b.Top - v);
+        }
+        return r;
+    }
+    // Há programas que não encolhem até a parte deles. Aí a janela cresce para dentro da tela, nunca para fora, e a vizinha cede.
+    static void Ajeitar(IntPtr h, Rectangle alvo, Rectangle a, int v)
+    {
+        var f = Captura.Visivel(h); if (f.IsEmpty) return; bool larga = f.Width > alvo.Width + 2, alta = f.Height > alvo.Height + 2; if (!larga && !alta) { presas[h] = f; return; }
+        int Beira(int de, int ate, int tam, int ini, int fim) => tam >= fim - ini - 2 * v ? ini + v : Math.Clamp(ate >= fim - v - 1 && de > ini + v + 1 ? ate - tam : de <= ini + v + 1 ? de : (de + ate - tam) / 2, ini + v, fim - v - tam);
+        int x = larga ? Beira(alvo.Left, alvo.Right, f.Width, a.Left, a.Right) : alvo.Left, y = alta ? Beira(alvo.Top, alvo.Bottom, f.Height, a.Top, a.Bottom) : alvo.Top;
+        if (Math.Abs(f.Left - x) > 1 || Math.Abs(f.Top - y) > 1) { Mover(h, new Rectangle(x, y, f.Width, f.Height), 0); f = Captura.Visivel(h); }
+        presas[h] = f; if (avisei.Add(h)) Dados.Log($"encaixe: uma janela não encolhe até {alvo.Width}x{alvo.Height}, ficou {f.Width}x{f.Height}");
+        foreach (var o in presas.Keys.ToList())
+        {
+            if (o == h || !NoLugarDela(o, a)) continue; var b = Captura.Visivel(o); var c = Rectangle.Intersect(b, f); if (c.IsEmpty) continue; var n = b;
+            if (c.Width <= c.Height) n = b.Left < f.Left ? Rectangle.FromLTRB(b.Left, b.Top, f.Left - v, b.Bottom) : Rectangle.FromLTRB(f.Right + v, b.Top, b.Right, b.Bottom);
+            else n = b.Top < f.Top ? Rectangle.FromLTRB(b.Left, b.Top, b.Right, f.Top - v) : Rectangle.FromLTRB(b.Left, f.Bottom + v, b.Right, b.Bottom);
+            if (n.Width < 120 || n.Height < 80) continue; Mover(o, n, 0); var m = Captura.Visivel(o);
+            // ela também não encolheu tudo: fica encostada no lado dela, dentro da tela
+            if (m.Width > n.Width + 2 && n.Left > b.Left) Mover(o, new Rectangle(n.Right - m.Width, n.Top, m.Width, n.Height), 0); if (m.Height > n.Height + 2 && n.Top > b.Top) Mover(o, new Rectangle(n.Left, n.Bottom - m.Height, n.Width, m.Height), 0);
+            presas[o] = Captura.Visivel(o);
+        }
+    }
+    static readonly HashSet<IntPtr> avisei = new();
+
     static void Por(IntPtr h, Zona z, Rectangle a)
     {
         try
@@ -196,9 +232,10 @@ static class Encaixe
             if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); return; }
             if (Nativo.IsZoomed(h) || Nativo.IsIconic(h)) Nativo.ShowWindow(h, 9);
             // duas vezes: ao trocar de monitor com escala diferente, a borda invisível muda de tamanho
-            var alvo = Alvo(z, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);
+            var alvo = Cabe(Alvo(z, a, v), h, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);
             if (presas.Count > 40) foreach (var x in presas.Keys.Where(x => !Nativo.IsWindow(x)).ToList()) presas.Remove(x);
-            var ficou = Captura.Visivel(h); presas[h] = ficou.IsEmpty ? alvo : ficou;
+            var ficou = Captura.Visivel(h); presas[h] = ficou.IsEmpty ? alvo : ficou; Ajeitar(h, alvo, a, v);
+            _ = Depois(); async Task Depois() { foreach (int ms in new[] { 150, 450 }) { await Task.Delay(ms); if (arrastando != IntPtr.Zero || !Nativo.IsWindow(h) || Nativo.IsIconic(h) || Nativo.IsZoomed(h) || !presas.ContainsKey(h)) return; Ajeitar(h, alvo, a, v); } } // há programas que só acertam o tamanho um instante depois
         }
         catch (Exception e) { Dados.Log("encaixe: " + e.Message); }
     }

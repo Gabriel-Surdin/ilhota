@@ -3,7 +3,7 @@ namespace Ilhota.Sistema;
 
 static class Mesa
 {
-    static IntPtr Vista()
+    public static IntPtr Vista()
     {
         IntPtr p = Nativo.FindWindow("Progman", null), v = Nativo.FindWindowEx(p, IntPtr.Zero, "SHELLDLL_DefView", null), w = IntPtr.Zero;
         while (v == IntPtr.Zero && (w = Nativo.FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero) v = Nativo.FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null);

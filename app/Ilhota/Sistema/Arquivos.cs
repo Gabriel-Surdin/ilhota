@@ -26,6 +26,8 @@ static class Arquivos
             {
                 ShouldIncludePredicate = (ref FileSystemEntry e) => (e.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != (FileAttributes.Hidden | FileAttributes.System) && (ocultos || (e.Attributes & FileAttributes.Hidden) == 0),
             }.ToList();
+            // a área de trabalho é a soma de duas pastas: a da pessoa e a que vale para todos do PC (é lá que os instaladores põem o atalho)
+            if (EhMesa(pasta) && Conhecida(MESA_DE_TODOS) is { } comum) try { l.AddRange(new FileSystemEnumerable<object[]>(comum, (ref FileSystemEntry e) => Linha(ref e).Append(e.ToFullPath()).ToArray(), TUDO) { ShouldIncludePredicate = (ref FileSystemEntry e) => (e.Attributes & FileAttributes.System) == 0 && (ocultos || (e.Attributes & FileAttributes.Hidden) == 0) }); } catch { }
             return new { caminho = pasta, itens = l };
         }
         catch (UnauthorizedAccessException) { return new { caminho = pasta, erro = "acesso" }; }
@@ -66,6 +68,9 @@ static class Arquivos
     // ---------------------------------------------------------------- lugares do lado
     [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath(ref Guid id, uint f, IntPtr t, out IntPtr p);
     public static string Conhecida(string guid) { var g = new Guid(guid); if (SHGetKnownFolderPath(ref g, 0x4000, IntPtr.Zero, out var p) != 0) return null; var s = Marshal.PtrToStringUni(p); Marshal.FreeCoTaskMem(p); return s; }
+    const string MESA_DE_TODOS = "C4AA340D-F20F-4863-AFEF-F87EF2E6BA25";
+    public static bool EhMesa(string p) => string.Equals(p.TrimEnd('\\'), Conhecida("B4BFCC3A-DB2C-424C-B029-7FE99A87C641")?.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+    public static string MesaDeTodos => Conhecida(MESA_DE_TODOS);
     public static object Lugares()
     {
         var l = new List<object>();

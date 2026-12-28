@@ -257,6 +257,8 @@ static int Remover()
 static int Liberar(const W& sid, const W& pasta)
 {
     if (!Elevado()) return 2; PSID s; if (!SidBom(sid) || !ConvertStringSidToSidW(sid.c_str(), &s)) return 3;
+    // as pastas do Windows são do instalador dele, e nem um administrador muda a permissão delas sem pedir por estes dois
+    Privilegio(SE_BACKUP_NAME); Privilegio(SE_RESTORE_NAME);
     HANDLE h = CreateFileW(pasta.c_str(), READ_CONTROL | WRITE_DAC | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
     if (h == INVALID_HANDLE_VALUE) return 5; BY_HANDLE_FILE_INFORMATION i{}; GetFileInformationByHandle(h, &i);
     if (!(i.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) { CloseHandle(h); return 6; }

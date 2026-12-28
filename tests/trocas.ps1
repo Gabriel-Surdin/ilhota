@@ -32,6 +32,15 @@ $x = $r[0] + 5; $y = $r[1] + 300; [T.M]::SetCursorPos($x, $y) | Out-Null; Start-
 Write-Host "esticou: $r -> $r2, vizinha $u -> $u2"; Exige ([Math]::Abs(($r[0] - $r2[0]) - 120) -lt 20 -and [Math]::Abs(($u[2] - $u2[2]) - 120) -lt 24) 'a vizinha acompanha'
 Clica $dois; for ($i = 0; $i -lt 2; $i++) { Combina 0x5B 0x5A; Start-Sleep 2; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 2; $r = Ret $dois.MainWindowHandle; if ([Math]::Abs($r[0] - $a.Left) -lt 16) { break } };  Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"; Start-Sleep 1; Combina 0x1B; Start-Sleep 1; Troca 'vazio'
 
+# encostar no alto da tela maximiza
+$um.Refresh(); [T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null; Clica $dois; $r = Ret $dois.MainWindowHandle; $x = $r[0] + 200; $y = $r[1] + 14; [T.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200; Botao 2; Vai $c 40 @($x, $y); Start-Sleep -Milliseconds 700; Vai $c 0 @($c, 40); Start-Sleep -Milliseconds 500; Foto 'alto'; Botao 4; Start-Sleep 1
+$r = Ret $dois.MainWindowHandle; Exige ($r[0] -le $a.Left -and $r[2] -ge $a.Right -and $r[3] -ge $a.Bottom) "no alto da tela, maximizou ($r)"; [T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null
+# um programa que não encolhe até a metade: fica dentro da tela e a outra cede
+[IO.File]::WriteAllText("$env:TEMP\larga.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Janela Larga", BackColor = System.Drawing.Color.SeaGreen, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Location = new System.Drawing.Point(100, 120), Size = new System.Drawing.Size(640, 400), MinimumSize = new System.Drawing.Size(640, 300) }); } }')
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\larga.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\larga.cs"; $lg = Start-Process "$env:TEMP\larga.exe" -PassThru; Start-Sleep 3; $lg.Refresh(); Clica $lg
+Combina 0x5B 0x5A; Start-Sleep 2; Combina 0x27; Combina 0x0D; Start-Sleep 2; Troca 'completar'; Start-Sleep 2; Foto 'larga'; $r = Ret $lg.MainWindowHandle; $u = Ret $um.MainWindowHandle; Write-Host "larga $r, outra $u"
+Exige ($r[2] -le $a.Right + 10 -and $r[0] -ge $a.Left -and $r[2] - $r[0] -ge 638) 'a larga ficou dentro da tela'; Exige ($u[0] -ge $a.Left - 10 -and $u[2] -le $r[0] + 22) 'e a outra cedeu, sem passar por cima'; $lg.Kill(); Start-Sleep 1
+
 # explorador com arquivos de verdade
 Combina 0x5B 0x45; Troca 'explorador' $p.FullName; $m = (Get-Content "$env:TEMP\arrasto.txt").Split(' ') | ForEach-Object { [int]$_ }
 for ($i = 0; $i -lt 2 -and (Test-Path "$env:LOCALAPPDATA\Temp\ilhota-exp\chegou.txt"); $i++) { [T.M]::SetCursorPos($m[0], $m[1]) | Out-Null; Start-Sleep -Milliseconds 400; Botao 2; Vai ($m[0] + 24) ($m[1] - 10) @($m[0], $m[1]); Start-Sleep -Milliseconds 700; Vai $m[2] $m[3] @(($m[0] + 24), ($m[1] - 10)); Start-Sleep -Milliseconds 700; Botao 4; Start-Sleep 3 }; Troca 'arrastou'
