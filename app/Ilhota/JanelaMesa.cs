@@ -11,7 +11,7 @@ sealed class JanelaMesa : Form
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     readonly Gerente gerente; readonly Screen tela; CoreWebView2CompositionController ctl; CoreWebView2 web; IDCompositionDevice dcomp; IDCompositionTarget alvo; IDCompositionVisual visual;
-    bool pronta, rastreando, mexendo; IntPtr cursor; string ultimaMidia = ""; readonly System.Windows.Forms.Timer relogio = new() { Interval = 700 }; FileSystemWatcher vigia; int voltas;
+    bool pronta, rastreando, mexendo; IntPtr cursor; string ultimaMidia = ""; readonly System.Windows.Forms.Timer relogio = new() { Interval = 350 }; FileSystemWatcher vigia; int voltas;
 
     public JanelaMesa(Gerente g, Screen t)
     {
@@ -83,13 +83,41 @@ sealed class JanelaMesa : Form
     void Tique()
     {
         if (gerente.UltimaMidia is { } md) { string s = JsonSerializer.Serialize(md); if (s != ultimaMidia) { ultimaMidia = s; Js("mesa.midia(" + s + ")"); } }
-        if (mexendo) return;
-        // "Mostrar área de trabalho" traz o papel de parede para a frente de tudo: as peças sobem junto; ao sair, voltam para trás
-        var c = new StringBuilder(64); GetClassName(Nativo.GetForegroundWindow(), c, 64); bool naMesa = c.ToString() is "WorkerW" or "Progman";
-        if (naMesa) { if (!Nativo.IsWindowVisible(Handle) || Nativo.IsIconic(Handle)) Nativo.ShowWindow(Handle, 4); Nativo.SetWindowPos(Handle, new IntPtr(0), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); subiu = true; }
-        else if (subiu || ++voltas % 10 == 0) { subiu = false; Fundo(); }
+        ConferirLugar();
     }
-    bool subiu;
+    // "Mostrar área de trabalho" (Win+D) traz o papel de parede para a frente de tudo, inclusive das peças. Nessa hora elas
+    // ficam por cima dele (o Windows só aceita isso de janela "sempre visível"); quando um programa volta, descem para trás.
+    bool subiu; int anotados;
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+    static string Classe(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+    bool PapelNaFrente()
+    {
+        for (IntPtr h = Handle; (h = GetWindow(h, 3 /* a de cima */)) != IntPtr.Zero;)
+        {
+            if (!Nativo.IsWindowVisible(h) || Classe(h) is not ("WorkerW" or "Progman")) continue;
+            var r = Sistema.Captura.Visivel(h); if (Rectangle.Intersect(r, tela.Bounds).Width > 200) return true;
+        }
+        return false;
+    }
+    public void ConferirLugar()
+    {
+        if (mexendo || !IsHandleCreated) return;
+        try
+        {
+            bool sumiu = !Nativo.IsWindowVisible(Handle) || Nativo.IsIconic(Handle); if (sumiu) Nativo.ShowWindow(Handle, 4);
+            // o menu Iniciar e a própria ilha por cima não contam como "um programa voltou"
+            var f = Nativo.GetForegroundWindow(); GetWindowThreadProcessId(f, out uint dono);
+            bool naMesa = f == IntPtr.Zero || Classe(f) is "WorkerW" or "Progman" or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" || dono == Environment.ProcessId && !Sistema.Janelas.Arquivos.Contains(f);
+            if (sumiu || PapelNaFrente())
+            {
+                if (anotados++ < 5) Dados.Log("área de trabalho à mostra: as peças subiram" + (sumiu ? " (o Windows tinha escondido)" : ""));
+                Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); subiu = true;
+            }
+            else if (subiu && !naMesa || !subiu && ++voltas % 40 == 0) { subiu = false; Fundo(); }
+        }
+        catch { }
+    }
 
     protected override void WndProc(ref Message m)
     {

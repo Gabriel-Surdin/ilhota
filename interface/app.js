@@ -964,6 +964,7 @@
   // config.fixados = [{ id, nome, inicio, pilula }] — dá para fixar no Início, na ilha fechada, ou nos dois
   function fixados() {
     var f = config.fixados || [];
+    f = f.filter(function (x, i) { if (/\\ilhota\.exe$/i.test(x.id) || /^(surdin\.)?ilhota$/i.test(x.id)) { x.id = 'Ilhota.Arquivos'; x.nome = 'Arquivos'; } return f.findIndex(function (y) { return y.id === x.id; }) === i; }); // 0.28.2: o nosso explorador era fixado como se fosse a própria Ilhota
     f.forEach(function (x) { if (x.inicio === undefined && x.pilula === undefined) x.inicio = true; }); // fixados antigos (0.7.4): no Início
     return f;
   }
@@ -2101,9 +2102,10 @@
   function secaoAntiga(sec) {
     if (sec === 'aparencia') {
       var marcada = false;
-      var bolas = CORES.map(function (c) {
+      var bolas = CORES.concat(minhasCores().map(function (c) { return ['Sua cor ' + c, c, 1]; })).map(function (c) {
         var m = c[1].toUpperCase() === String(config.cor).toUpperCase(); if (m) marcada = true;
-        return '<button class="cor' + (m ? ' marcada' : '') + '" data-cor="' + c[1] + '" aria-label="' + c[0] + '" data-dica="' + c[0] + '" style="background:' + c[1] + '"></button>';
+        var bt = '<button class="cor' + (m ? ' marcada' : '') + '" data-cor="' + c[1] + '" aria-label="' + c[0] + '" data-dica="' + c[0] + '" style="background:' + c[1] + '"></button>';
+        return c[2] ? '<span class="cor-minha">' + bt + '<button class="cor-tira" data-cor-tira="' + c[1] + '" aria-label="Tirar esta cor">' + svg('x', 9) + '</button></span>' : bt;
       }).join('');
       return '<div class="card" style="display:flex;flex-direction:column;gap:14px"><span class="rotulo">COR DE DESTAQUE</span><div class="cores">' + bolas +
         '<button class="cor-outra' + (marcada ? '' : ' marcada') + '" id="outra-cor" aria-expanded="' + seletorAberto + '">' + (marcada ? svg('mais', 14) : '<span class="amostra"></span>') + 'Outra cor</button></div>' +
@@ -2571,6 +2573,8 @@
     if (bl) { config.baloes = bl.dataset.baloes; salvar(); enviar({ tipo: 'baloes', so: config.baloes !== 'windows' }); desenharConteudo(); return; }
     var c = e.target.closest('[data-cor]');
     if (c) { config.cor = c.dataset.cor; aplicarCor(config.cor); seletorAberto = false; salvar(); desenharConteudo(); return; }
+    if (e.target.closest('#cor-guardar')) { if (!corGuardada()) config.minhasCores = minhasCores().concat([String(config.cor).toUpperCase()]).slice(-14); salvar(); manterRolagem(desenharConteudo); return; }
+    var ct = e.target.closest('[data-cor-tira]'); if (ct) { config.minhasCores = minhasCores().filter(function (c) { return c !== ct.dataset.corTira; }); salvar(); manterRolagem(desenharConteudo); return; }
     if (e.target.closest('#outra-cor')) { seletorAberto = !seletorAberto; desenharConteudo(); return; }
     var en = e.target.closest('[data-energia]');
     if (en) {
@@ -4229,12 +4233,16 @@
     if (i === 0) { r = c; g = x; } else if (i === 1) { r = x; g = c; } else if (i === 2) { g = c; b = x; } else if (i === 3) { g = x; b = c; } else if (i === 4) { r = x; b = c; } else { r = c; b = x; }
     return '#' + [r, g, b].map(function (n) { var t = Math.round((n + m) * 255).toString(16); return t.length < 2 ? '0' + t : t; }).join('').toUpperCase();
   }
+  // cores feitas pela pessoa: ficam na fila, junto das prontas (até 14)
+  function minhasCores() { return (Array.isArray(config.minhasCores) ? config.minhasCores : []).filter(function (c) { return /^#[0-9A-F]{6}$/i.test(c); }); }
+  function corGuardada() { var a = String(config.cor).toUpperCase(); return CORES.some(function (c) { return c[1].toUpperCase() === a; }) || minhasCores().some(function (c) { return c.toUpperCase() === a; }); }
   function seletorHtml() {
     hsv = hexParaHsv(config.cor);
     return '<div class="seletor"><div style="display:flex;flex-direction:column;gap:12px">' +
       '<div class="sv" id="sv" role="slider" aria-label="Tom e brilho" tabindex="0"><span class="puxador" id="sv-p"></span></div>' +
       '<div class="matiz" id="matiz" role="slider" aria-label="Cor" tabindex="0"><span class="puxador" id="matiz-p"></span></div></div>' +
-      '<div class="seletor-lado"><span class="previa"></span><input class="hex" id="hex" aria-label="Código da cor" maxlength="7" spellcheck="false" value="' + esc(config.cor) + '"></div></div>';
+      '<div class="seletor-lado"><span class="previa"></span><input class="hex" id="hex" aria-label="Código da cor" maxlength="7" spellcheck="false" value="' + esc(config.cor) + '">' +
+      '<button class="botao" id="cor-guardar"' + (corGuardada() ? ' disabled' : '') + '>' + svg('mais', 13) + '<span>' + (corGuardada() ? 'Guardada' : 'Guardar esta cor') + '</span></button></div></div>';
   }
   function pintarSeletor() {
     var sv = $('#sv'); if (!sv) return;
@@ -4256,6 +4264,7 @@
     var algum = false;
     document.querySelectorAll('[data-cor]').forEach(function (e) { var m = e.dataset.cor.toUpperCase() === config.cor; if (m) algum = true; e.classList.toggle('marcada', m); });
     var o = $('#outra-cor'); if (o) o.classList.toggle('marcada', !algum);
+    var g = $('#cor-guardar'); if (g) { g.disabled = algum; g.querySelector('span').textContent = algum ? 'Guardada' : 'Guardar esta cor'; }
   }
   function ligarSeletor() {
     var sv = $('#sv'), mz = $('#matiz'); if (!sv) return;

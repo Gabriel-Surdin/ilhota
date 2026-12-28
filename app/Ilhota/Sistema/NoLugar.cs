@@ -96,19 +96,20 @@ static class NoLugar
         Tapar(h);
         _ = Arquivos.Sta(() =>
         {
-            string onde = null; string[] marcados = Array.Empty<string>();
-            try { onde = Ler(h, out marcados); } catch (Exception e) { Dados.Log("pastas (janela do Windows): " + e.Message); }
-            tela.Post(_ =>
-            {
-                if (onde == null) { Destapar(h); return; }
-                try { abrir(onde, marcados); tapadas.Remove(h); Nativo.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); } catch (Exception e) { Destapar(h); Dados.Log("pastas (troca): " + e.Message); }
-            }, null);
+            string onde = null; dynamic doc = null;
+            try { onde = Ler(h, out doc); } catch (Exception e) { Dados.Log("pastas (janela do Windows): " + e.Message); }
+            if (onde == null) { tela.Post(_ => Destapar(h), null); return 0; }
+            tela.Post(_ => { try { abrir(onde, null); } catch (Exception e) { Dados.Log("pastas (troca): " + e.Message); } }, null);
+            // "mostrar na pasta": o Windows marca o arquivo um pouco depois de a janela abrir; a nossa já está à vista
+            var marcados = new List<string>(); long fim = Environment.TickCount64 + 1800;
+            try { while (marcados.Count == 0 && Environment.TickCount64 < fim && Nativo.IsWindow(h)) { foreach (dynamic x in doc.SelectedItems()) marcados.Add((string)x.Path); if (marcados.Count == 0) Thread.Sleep(80); } } catch { }
+            tela.Post(_ => { try { if (marcados.Count > 0) abrir(onde, marcados.Take(200).ToArray()); } catch { } tapadas.Remove(h); Nativo.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }, null);
             return 0;
         });
     }
-    static string Ler(IntPtr h, out string[] marcados)
+    static string Ler(IntPtr h, out dynamic docDela)
     {
-        marcados = Array.Empty<string>(); dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!); long fim = Environment.TickCount64 + 3500;
+        docDela = null; dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!); long fim = Environment.TickCount64 + 3500;
         while (Environment.TickCount64 < fim && Nativo.IsWindow(h))
         {
             foreach (dynamic w in shell.Windows())
@@ -117,9 +118,7 @@ static class NoLugar
                 {
                     if (w == null || (IntPtr)Convert.ToInt64(w.HWND) != h || (int)w.ReadyState != 4) continue; dynamic doc = w.Document; string p = doc.Folder.Self.Path;
                     string nosso = Nosso(p); if (nosso == null) { Dados.Log("pastas: deixei no Windows (" + (p.StartsWith("::") ? "lugar especial" : "não é pasta comum") + ")"); return null; }
-                    // "mostrar na pasta": o arquivo é marcado um instante depois de a janela abrir
-                    for (int i = 0; i < 4; i++) { var l = new List<string>(); foreach (dynamic x in doc.SelectedItems()) l.Add((string)x.Path); if (l.Count > 0) { marcados = l.Take(200).ToArray(); break; } Thread.Sleep(60); }
-                    return nosso;
+                    docDela = doc; return nosso;
                 }
                 catch (Exception e) when (e is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { } // ainda abrindo
             }

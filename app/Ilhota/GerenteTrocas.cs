@@ -37,7 +37,7 @@ sealed partial class Gerente
     void ComecarTrocas()
     {
         Sistema.Tecla.Atalho = o => contexto?.Post(_ => Atalho(o), null);
-        Sistema.Encaixe.Comecar(this);
+        Sistema.Encaixe.Comecar(this); Sistema.Janelas.MudouFrente = () => { foreach (var x in mesas) x.ConferirLugar(); };
         Sistema.NoLugar.Comecar(() => Sistema.Tecla.PodeVolume, MostrarVolume, () => !saindo && tExplorador && tPastas && tJanelas, (p, l) => { if (!saindo) AbrirPasta(p == "" ? null : p, l, true); });
         Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p == "" ? null : p); }, null));
         // a última imagem de cada janela, para as minimizadas no Alt+Tab (nada com jogo ou filme em tela cheia)

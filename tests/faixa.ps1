@@ -29,6 +29,12 @@ try {
   $p.Kill(); Start-Sleep 2; $m = Foto 'fim'; Exige ((Listras $m 25) -gt 60) 'fechou o app, voltou a ficar nítido'
   (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; $cfg = "$env:APPDATA\Ilhota\config.json"; [IO.File]::WriteAllText($cfg, ([IO.File]::ReadAllText($cfg) -replace '"faixaBlur":\s*70', '"faixaBlur":8')); Start-Process $app; Start-Sleep 15
   $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 5; $m = Foto 'fraco'; $f1 = Listras $m 25; Write-Host "intensidade 70: $c1, intensidade 8: $f1"; Exige ($f1 -gt $c1 + 25 -and $f1 -lt $s1 - 15) 'a intensidade muda o borrado'
+  # Win+D: as peças da área de trabalho continuam à vista, sem os programas
+  (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; [IO.File]::WriteAllText($cfg, ([IO.File]::ReadAllText($cfg) -replace '^\s*\{', '{"mesa":{"fundo":"sim","pecas":[{"t":"calendario","tela":"todas","g":"m"},{"t":"nota","tela":"todas","g":"m"}]},')); Start-Process $app; Start-Sleep 18
+  function Escuro($m) { $n = 0; for ($i = 0; $i -lt $b.Width; $i += 8) { for ($j = 90; $j -lt $b.Height - 90; $j += 8) { $q = $m.GetPixel($i, $j); if ($q.R + $q.G + $q.B -lt 6) { $n++ } } }; $n }
+  function WinD { [F.K]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero); [F.K]::keybd_event(0x44, 0, 0, [UIntPtr]::Zero); [F.K]::keybd_event(0x44, 0, 2, [UIntPtr]::Zero); [F.K]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero) }
+  Add-Type -Namespace F -Name K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e);'
+  $p.Refresh(); [F.M]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; Start-Sleep 1; WinD; Start-Sleep 3; $m = Foto 'wind'; $n1 = Escuro $m; WinD; Start-Sleep 3; $m = Foto 'windvolta'; Write-Host "peças com Win+D: $n1 pontos"; Exige ($n1 -gt 900) 'Win+D não esconde as peças'
   # arrasta uma janela até o alto: a barra de encaixe do Windows não pode aparecer junto
   [F.M]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; Start-Sleep 1; $c = $b.Width / 2; $q = Get-Process -Id $p.Id; [F.M]::ShowWindow($q.MainWindowHandle, 9) | Out-Null; Start-Sleep 2; $null = Foto 'solta'
   Add-Type -Namespace F -Name R -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RC r);'
