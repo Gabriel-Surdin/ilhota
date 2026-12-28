@@ -3,7 +3,9 @@ Add-Type -Namespace T -Name M -MemberDefinition '[DllImport("user32.dll")] publi
 function Botao($n) { [T.M]::mouse_event($n, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 }
 function Vai($x, $y, $de) { for ($i = 1; $i -le 12; $i++) { [T.M]::SetCursorPos([int]($de[0] + ($x - $de[0]) * $i / 12), [int]($de[1] + ($y - $de[1]) * $i / 12)) | Out-Null; Start-Sleep -Milliseconds 35 } }
 function Clica($p) { for ($v = 0; $v -lt 3; $v++) { Clica1 $p; $p.Refresh(); if ((Frente) -eq $p.MainWindowTitle) { return }; Start-Sleep 1 } }
-function Clica1($p) { $r = Ret $p.MainWindowHandle; [T.M]::SetCursorPos($r[0] + 180, $r[1] + 14) | Out-Null; Start-Sleep -Milliseconds 150; Botao 2; Botao 4; Start-Sleep 1; Write-Host "cliquei em $($p.MainWindowTitle), na frente: $(Frente)" }
+# outra janela da máquina de teste pode estar por cima: sobe a nossa antes de clicar
+Add-Type -Namespace T -Name Z -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);'
+function Clica1($p) { foreach ($z in -1, -2) { [T.Z]::SetWindowPos($p.MainWindowHandle, [IntPtr]$z, 0, 0, 0, 0, 0x13) | Out-Null }; $r = Ret $p.MainWindowHandle; [T.M]::SetCursorPos($r[0] + 180, $r[1] + 14) | Out-Null; Start-Sleep -Milliseconds 150; Botao 2; Botao 4; Start-Sleep 1; Write-Host "cliquei em $($p.MainWindowTitle), na frente: $(Frente)" }
 function Ret($h) { $r = New-Object 'int[]' 4; [T.M]::GetWindowRect($h, $r) | Out-Null; $r }
 function Troca($n) { node "$PSScriptRoot/trocas.cjs" $n $args[0]; $c = $LASTEXITCODE; Foto $n; if ($c -ne 0) { throw "FALHOU: $n" } }
 function Combina { foreach ($v in $args) { Tecla $v }; [array]::Reverse($args); foreach ($v in $args) { Tecla $v 1 } }
