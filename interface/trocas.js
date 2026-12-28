@@ -54,19 +54,26 @@
 
   // ---------------------------------------------------------------- encaixe
   var DESENHOS = [[[0, 0, .5, 1], [.5, 0, .5, 1]], [[0, 0, 2 / 3, 1], [2 / 3, 0, 1 / 3, 1]], [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]], [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]], [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]], [[.18, .08, .64, .84]], [[0, 0, 1, 1]]];
-  var enc = caixa('enc', 'menu', 'Encaixar a janela'), prev = caixa('enc-prev', '', ''), encTecla = false, encSel = -1, encLivre = null, encZ = []; prev.setAttribute('aria-hidden', 'true');
-  enc.innerHTML = DESENHOS.map(function (d) { return '<div class="enc-d">' + d.map(function (z) { var n = encZ.push(z) - 1; return '<button class="enc-z" role="menuitem" tabindex="-1" data-z="' + n + '" aria-label="' + Math.round(z[2] * 100) + '% da largura, ' + Math.round(z[3] * 100) + '% da altura" style="left:' + z[0] * 100 + '%;top:' + z[1] * 100 + '%;width:' + z[2] * 100 + '%;height:' + z[3] * 100 + '%"><i></i></button>'; }).join('') + '</div>'; }).join('');
+  var enc = caixa('enc', 'menu', 'Encaixar a janela'), prev = caixa('enc-prev', '', ''), encTecla = false, encSel = -1, encLivre = null, encZ = [], encG = [], prevAlvo = null, prevAntes = null, prevFim = null; prev.setAttribute('aria-hidden', 'true');
+  enc.innerHTML = DESENHOS.map(function (d, g) { return '<div class="enc-d">' + d.map(function (z) { var n = encZ.push(z) - 1; encG[n] = g; return '<button class="enc-z" role="menuitem" tabindex="-1" data-z="' + n + '" aria-label="' + Math.round(z[2] * 100) + '% da largura, ' + Math.round(z[3] * 100) + '% da altura" style="left:' + z[0] * 100 + '%;top:' + z[1] * 100 + '%;width:' + z[2] * 100 + '%;height:' + z[3] * 100 + '%"><i></i></button>'; }).join('') + '</div>'; }).join('');
   function mostrarEncaixe(sim, tecla, livre) {
-    if (!sim) { if (enc.hidden) return; enc.hidden = prev.hidden = true; document.body.classList.remove('encaixando'); P.reenviar(); return; }
+    if (!sim) { if (enc.hidden) return; enc.hidden = prev.hidden = true; prevAlvo = prevAntes = null; document.body.classList.remove('encaixando'); P.reenviar(); return; }
     P.fechar(); encTecla = !!tecla; encSel = -1; var k = K(); encLivre = livre ? { x: livre.x / k, y: livre.y / k, w: livre.w / k, h: livre.h / k } : { x: 0, y: 0, w: innerWidth, h: innerHeight };
     enc.hidden = false; enc.style.left = (innerWidth - enc.offsetWidth) / 2 + 'px'; enc.style.top = '10px'; document.body.classList.add('encaixando'); encMarcar(tecla ? 0 : -1); enviar({ tipo: 'topo' }); P.reenviar();
-    var l = [].map.call(enc.querySelectorAll('.enc-z'), function (b, i) { var r = b.getBoundingClientRect(), z = encZ[i]; return { px: Math.round(r.left * k), py: Math.round(r.top * k), pw: Math.round(r.width * k), ph: Math.round(r.height * k), x: z[0], y: z[1], w: z[2], h: z[3] }; });
+    // pela posição final: medindo o que está na tela, a animação de descida deslocava a área que sente o mouse
+    var X = enc.offsetLeft, Y = enc.offsetTop, l = [].map.call(enc.querySelectorAll('.enc-z'), function (b, i) { var d = b.parentNode, z = encZ[i]; return { g: encG[i], px: Math.round((X + d.offsetLeft + b.offsetLeft) * k), py: Math.round((Y + d.offsetTop + b.offsetTop) * k), pw: Math.round(b.offsetWidth * k), ph: Math.round(b.offsetHeight * k), x: z[0], y: z[1], w: z[2], h: z[3] }; });
     enviar({ tipo: 'encaixe', zonas: l }); if (tecla) { enviar({ tipo: 'painel', aberto: true }); enc.tabIndex = -1; enc.focus(); }
   }
+  // a mesma conta do programa: folga inteira na beira, metade entre duas janelas
+  function onde(z, a, v) { var x1 = a.x + a.w * z[0] + (z[0] < .01 ? v : v / 2), y1 = a.y + a.h * z[1] + (z[1] < .01 ? v : v / 2), x2 = a.x + a.w * (z[0] + z[2]) - (z[0] + z[2] > .99 ? v : v / 2), y2 = a.y + a.h * (z[1] + z[3]) - (z[1] + z[3] > .99 ? v : v / 2); if (z[2] > .99 && z[3] > .99) return { x: a.x, y: a.y, w: a.w, h: a.h }; return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; }
   // mostra na tela onde a janela vai ficar
   function encMarcar(i) {
     encSel = i; enc.querySelectorAll('.enc-z').forEach(function (b, n) { b.classList.toggle('sel', n === i); }); prev.hidden = i < 0;
-    if (i >= 0) { var z = encZ[i], a = encLivre, v = P.vao(); prev.style.left = a.x + a.w * z[0] + v + 'px'; prev.style.top = a.y + a.h * z[1] + v + 'px'; prev.style.width = a.w * z[2] - 2 * v + 'px'; prev.style.height = a.h * z[3] - 2 * v + 'px'; }
+    if (i >= 0) { var z = encZ[i], a = encLivre, v = P.vao(); var r = onde(z, a, v);
+      // a área que a tela mostra é a da posição final junto com a de antes; se seguisse a animação, o retângulo saía cortado
+      prevAntes = prevAlvo; prevAlvo = r; clearTimeout(prevFim); prevFim = setTimeout(function () { prevAntes = null; P.reenviar(); }, 260);
+      if (!prevAntes) prev.style.transition = 'none'; prev.style.left = r.x + 'px'; prev.style.top = r.y + 'px'; prev.style.width = r.w + 'px'; prev.style.height = r.h + 'px'; if (!prevAntes) { prev.offsetWidth; prev.style.transition = ''; }
+    } else { prevAlvo = prevAntes = null; }
     P.reenviar();
   }
   enc.addEventListener('mousemove', function (e) { if (!encTecla) return; var b = e.target.closest('[data-z]'); if (b && +b.dataset.z !== encSel) encMarcar(+b.dataset.z); });
@@ -76,6 +83,28 @@
     var d = { ArrowRight: 1, ArrowDown: 1, Tab: e.shiftKey ? -1 : 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (d) encMarcar((encSel + d + encZ.length) % encZ.length); else if (e.key === 'Enter') encFim(encSel); else if (e.key === 'Escape') encFim(-1); else return;
     e.preventDefault(); e.stopPropagation();
+  });
+
+  // ---------------------------------------------------------------- completar: outro app para o espaço que sobrou
+  var comp = caixa('comp', 'dialog', 'Escolha o que fica aqui'), cpItens = [], cpR = null, cpT = null;
+  function completar(d) {
+    clearTimeout(cpT); if (!d) { if (comp.hidden) return; comp.hidden = true; comp.innerHTML = ''; enviar({ tipo: 'miniaturas', itens: [] }); P.reenviar(); return; }
+    var k = K(); cpItens = d.itens; cpR = d.ret; comp.style.left = d.ret.x / k + 'px'; comp.style.top = d.ret.y / k + 'px'; comp.style.width = d.ret.w / k + 'px'; comp.style.height = d.ret.h / k + 'px';
+    var w = d.ret.w / k - 40, n = Math.max(1, Math.min(d.itens.length, w > 760 ? 3 : w > 440 ? 2 : 1, 3));
+    comp.innerHTML = '<div class="cp-cab"><b>O que fica aqui?</b><button class="cp-x" data-cp="-1" aria-label="Deixar vazio">' + svg('x', 14) + '</button></div><div class="cp-g" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' + d.itens.map(function (j, i) { return '<button class="cp-i" data-cp="' + i + '"><span class="cp-t"><i' + (j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '></i><span>' + esc(j.titulo) + '</span></span><span class="cp-f" data-f="' + i + '"' + (j.foto ? ' style="background-image:url(' + j.foto + ')"' : j.min && j.icone ? ' style="background-image:url(' + j.icone + ');background-size:44px"' : '') + '></span></button>'; }).join('') + '</div>';
+    comp.hidden = false; enviar({ tipo: 'topo' }); P.reenviar(); enviar({ tipo: 'painel', aberto: true }); comp.tabIndex = -1; comp.focus(); cpT = setTimeout(cpVivas, 200);
+  }
+  // as miniaturas vivas são desenhadas pelo Windows por cima: só as que estão inteiras à vista
+  function cpVivas() {
+    if (comp.hidden) return; var k = K(), g = comp.querySelector('.cp-g').getBoundingClientRect();
+    enviar({ tipo: 'miniaturas', itens: [].map.call(comp.querySelectorAll('.cp-f'), function (f) { var j = cpItens[+f.dataset.f], r = f.getBoundingClientRect(); return j.min || r.top < g.top - 1 || r.bottom > g.bottom + 1 ? null : { id: j.id, x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) }; }).filter(Boolean) });
+  }
+  comp.addEventListener('scroll', function () { enviar({ tipo: 'miniaturas', itens: [] }); clearTimeout(cpT); cpT = setTimeout(cpVivas, 120); }, true);
+  function cpFim(i) { if (comp.hidden) return; var j = cpItens[i]; completar(null); enviar({ tipo: 'completar', id: j ? j.id : null }); }
+  comp.addEventListener('click', function (e) { var b = e.target.closest('[data-cp]'); if (b) cpFim(+b.dataset.cp); });
+  comp.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cpFim(-1); return; }
+    var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; var l = comp.querySelectorAll('.cp-i'), i = [].indexOf.call(l, document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); e.preventDefault(); e.stopPropagation();
   });
 
   // ---------------------------------------------------------------- print
@@ -184,12 +213,12 @@
   // ---------------------------------------------------------------- ligação com a ilha
   window.trocasPartes = function () {
     if (!print.hidden) return [{ x: 0, y: 0, w: Math.ceil(innerWidth * K()), h: Math.ceil(innerHeight * K()), r: 0 }];
-    var l = []; if (!osd.hidden) l.push(parte(osd, 26)); if (!colar.hidden) l.push(parte(colar, 26)); if (!enc.hidden) l.push(parte(enc, 26)); if (!prev.hidden) l.push(parte(prev, 18)); return l;
+    var l = []; if (!osd.hidden) l.push(parte(osd, 26)); if (!colar.hidden) l.push(parte(colar, 26)); if (!enc.hidden) l.push(parte(enc, 26)); if (!prev.hidden) [prevAlvo, prevAntes].forEach(function (r) { if (r) l.push(P.parteDe(r, 18)); }); if (!comp.hidden) l.push(parte(comp, 18)); return l;
   };
   window.trocas = {
-    osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar,
+    osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, completar: completar,
     // clicou fora: a caixa de copiados e a do encaixe fecham; o print também, para não prender a tela
-    fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); if (!print.hidden) prFim('cancelar'); },
-    guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden; }
+    fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); cpFim(-1); if (!print.hidden) prFim('cancelar'); },
+    guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }
   };
 })();

@@ -13,6 +13,11 @@
   var cfg = {}, abas = [], at = 0, lugares = { pastas: [], discos: [], lixeira: 0 }, recortados = {}, prontas = false, colator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
   function opc(k, p) { return cfg[k] === undefined ? p : cfg[k]; }
   function guardar(k, v) { cfg[k] = v; mandar('guardar', { explorador: cfg }); }
+  // cada pasta lembra o seu jeito (lista ou grade, tamanho, ordem); as outras seguem o padrão, que começa em lista
+  function chaveVer(a) { a = a || A(); return a && a.caminho ? a.caminho.toLowerCase().replace(/\\$/, '') : ''; }
+  function pv(k, p, a) { var o = (cfg.vistas || {})[chaveVer(a)]; if (o && o[k] !== undefined) return o[k]; var g = cfg.padrao || {}; return g[k] !== undefined ? g[k] : p; }
+  function mudarVer(m, vivo) { var v = cfg.vistas = cfg.vistas || {}, c = chaveVer(), o = Object.assign({}, v[c], m); delete v[c]; v[c] = o; var l = Object.keys(v); if (l.length > 400) l.slice(0, l.length - 400).forEach(function (x) { delete v[x]; }); if (!vivo) mandar('guardar', { explorador: cfg }); }
+  function verEmTodas() { cfg.padrao = { vista: pv('vista', 'lista'), tam: pv('tam', 92), ordem: pv('ordem', 'nome'), desc: pv('desc', false) }; cfg.vistas = {}; mandar('guardar', { explorador: cfg }); abas.forEach(ordenar); desenhar(); recado('Todas as pastas ficam deste jeito'); }
   function A() { return abas[at]; }
   function lixo(a) { return (a || A()).caminho === 'lixeira'; } function inicio(a) { return (a || A()).caminho === 'inicio'; } function comum(a) { return !lixo(a) && !inicio(a); }
   function junta(p, n) { return p.replace(/\\$/, '') + '\\' + n; } function pai(p) { p = p.replace(/\\$/, ''); if (/^\\\\[^\\]+\\[^\\]+$/.test(p) || /^[a-z]:$/i.test(p)) return 'inicio'; var i = p.lastIndexOf('\\'); var r = p.slice(0, i); return /^[a-z]:$/i.test(r) ? r + '\\' : r; }
@@ -59,7 +64,7 @@
     });
   }
   function ordenar(a) {
-    var o = opc('ordem', 'nome'), s = opc('desc', false) ? -1 : 1, q = norm(a.q.trim()), l = a.achados || (q ? a.itens.filter(function (x) { var n = norm(x.n); return q.split(/\s+/).every(function (p) { return n.indexOf(p) >= 0; }); }) : a.itens);
+    var o = pv('ordem', 'nome', a), s = pv('desc', false, a) ? -1 : 1, q = norm(a.q.trim()), l = a.achados || (q ? a.itens.filter(function (x) { var n = norm(x.n); return q.split(/\s+/).every(function (p) { return n.indexOf(p) >= 0; }); }) : a.itens);
     if (lixo(a) && !cfg.ordemLixo) { o = 'data'; s = -1; }
     a.ver = l.slice().sort(function (x, y) { if (x.p !== y.p) return y.p - x.p; var d = o === 'data' ? x.m - y.m : o === 'tam' ? x.t - y.t : o === 'tipo' ? colator.compare(x.p ? '' : tipo(x).t + ext(x.n), y.p ? '' : tipo(y).t + ext(y.n)) : 0; return (d || colator.compare(x.n, y.n)) * s; });
     a.pos = {}; a.ver.forEach(function (x, i) { a.pos[x.c] = i; });
@@ -91,11 +96,11 @@
   function editarTrilha() { var t = $('#trilha'), i = document.createElement('input'); i.value = comum() ? A().caminho : ''; i.setAttribute('aria-label', 'Caminho'); i.spellcheck = false; t.innerHTML = ''; t.appendChild(i); i.focus(); i.select();
     i.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Escape') { i.onblur = null; desenharTrilha(); area.focus(); } if (e.key === 'Enter') { var v = i.value.trim().replace(/^"|"$/g, ''); if (!v) return; if (/^[a-z]:$/i.test(v)) v += '\\'; pedir('existe', { caminho: v }).then(function (r) { if (r.ok) { i.onblur = null; ir(v); area.focus(); } else if (r.arquivo) { i.onblur = null; ir(pai(v), false, null, v); area.focus(); } else { recado('Não achei esse caminho'); i.select(); } }); } }; i.onblur = desenharTrilha; }
 
-  function emLista() { return opc('vista', 'grade') === 'lista' || lixo(); }
-  var COLS = 'minmax(180px, 1fr) 150px 110px 90px';
+  function emLista() { return pv('vista', 'lista') === 'lista' || lixo(); }
+  var COLS = 'minmax(150px, 1fr) minmax(0, 150px) minmax(0, 110px) minmax(0, 90px)';
   function desenhar() {
-    var a = A(), li = emLista(); area.className = 'area ' + (li ? 'lista' : 'grade'); $('#modo').innerHTML = svg(opc('vista', 'grade') === 'lista' ? 'grade' : 'linhas', 18); $('#modo').title = opc('vista', 'grade') === 'lista' ? 'Ver em grade' : 'Ver em lista';
-    var ca = $('#cabeca'); ca.hidden = !li || inicio(); if (!ca.hidden) { ca.style.gridTemplateColumns = COLS; var o = lixo() && !cfg.ordemLixo ? 'data' : opc('ordem', 'nome'), de = lixo() && !cfg.ordemLixo ? true : opc('desc', false); ca.innerHTML = [['nome', 'Nome'], ['data', lixo() ? 'Apagado em' : 'Mudou em'], ['tipo', 'Tipo'], ['tam', 'Tamanho']].map(function (x) { return '<button data-ordem="' + x[0] + '" class="' + (o === x[0] ? 'on' + (de ? ' desc' : '') : '') + '">' + x[1] + (o === x[0] ? svg('acima', 11) : '') + '</button>'; }).join(''); }
+    var a = A(), li = emLista(); area.className = 'area ' + (li ? 'lista' : 'grade'); $('#modo').innerHTML = svg(pv('vista', 'lista') === 'lista' ? 'grade' : 'linhas', 18); $('#modo').title = pv('vista', 'lista') === 'lista' ? 'Ver em grade' : 'Ver em lista';
+    var ca = $('#cabeca'); ca.hidden = !li || inicio(); if (!ca.hidden) { ca.style.gridTemplateColumns = COLS; var o = lixo() && !cfg.ordemLixo ? 'data' : pv('ordem', 'nome'), de = lixo() && !cfg.ordemLixo ? true : pv('desc', false); ca.innerHTML = [['nome', 'Nome'], ['data', lixo() ? 'Apagado em' : 'Mudou em'], ['tipo', 'Tipo'], ['tam', 'Tamanho']].map(function (x) { return '<button data-ordem="' + x[0] + '" class="' + (o === x[0] ? 'on' + (de ? ' desc' : '') : '') + '">' + x[1] + (o === x[0] ? svg('acima', 11) : '') + '</button>'; }).join(''); }
     vazio.hidden = true; pool = {}; chao.innerHTML = '';
     if (inicio(a)) { chao.style.height = 'auto'; chao.innerHTML = inicioHtml(); rodape(); return; }
     if (!a.carregando && !a.ver.length && !a.procurando) {
@@ -105,7 +110,7 @@
     medir(); pintar(); rodape();
   }
   function medir() {
-    var w = area.clientWidth, n = A().ver.length; if (emLista()) { G = { cols: 1, w: w - 20, h: 40, x: 10, y: 2 }; } else { var t = opc('tam', 92), cw = t + 44; G = { cols: Math.max(1, Math.floor((w - 20) / cw)), h: t + 62, x: 10, y: 4, t: t }; G.w = (w - 20) / G.cols; chao.style.setProperty('--t', t + 'px'); }
+    var w = area.clientWidth, n = A().ver.length; if (emLista()) { G = { cols: 1, w: w - 20, h: 40, x: 10, y: 2 }; } else { var t = pv('tam', 92), cw = t + 44; G = { cols: Math.max(1, Math.floor((w - 20) / cw)), h: t + 62, x: 10, y: 4, t: t }; G.w = (w - 20) / G.cols; chao.style.setProperty('--t', t + 'px'); }
     chao.style.height = Math.ceil(n / G.cols) * G.h + 16 + 'px';
   }
   var pool = {};
@@ -122,7 +127,7 @@
     Object.keys(pool).forEach(function (c) { if (!viva[c]) { if (editando && pool[c].contains(editando)) return; pool[c].remove(); delete pool[c]; } }); chao.appendChild(f);
   }
   function dentro(x) {
-    var nm = '<span class="nome" title="' + esc(x.n) + '">' + esc(aVista(x)) + '</span>'; if (!emLista()) return cara(x, opc('tam', 92)) + nm;
+    var nm = '<span class="nome" title="' + esc(x.n) + '">' + esc(aVista(x)) + '</span>'; if (!emLista()) return cara(x, pv('tam', 92)) + nm;
     return '<span class="nl">' + cara(x, 24) + nm + (A().achados || x.de ? '<small title="' + esc(pai(x.de || x.c)) + '">' + esc(pai(x.de || x.c)) + '</small>' : '') + '</span><span>' + quando(x.m) + '</span><span>' + (x.p ? 'Pasta' : NOMES[tipo(x).t]) + '</span><span>' + (x.p && !lixo() ? '' : tam(x.t)) + '</span>';
   }
   function rodape() {
@@ -296,17 +301,17 @@
   document.addEventListener('click', function (e) {
     var x = e.target.closest('[data-x]'), ab = e.target.closest('.aba'), g = e.target.closest('[data-ir]'), j = e.target.closest('[data-jan]'), o = e.target.closest('[data-ordem]'), f = e.target.closest('[data-f]');
     if (x) fecharAba(+x.dataset.x); else if (ab) trocarAba(+ab.dataset.aba); else if (j) mandar('janela', { acao: j.dataset.jan }); else if (g) { if (e.ctrlKey) { novaAba(g.dataset.ir, true); desenharAbas(); } else if (g.dataset.ir !== A().caminho) { ir(g.dataset.ir); area.focus(); } }
-    else if (e.target.closest('.trilha')) { if (!e.target.closest('input')) editarTrilha(); } else if (o) { var k = o.dataset.ordem; cfg.ordemLixo = lixo(); if (opc('ordem', 'nome') === k) cfg.desc = !opc('desc', false); else { cfg.ordem = k; cfg.desc = k === 'data' || k === 'tam'; } guardar('ordem', opc('ordem', 'nome')); abas.forEach(ordenar); desenhar(); }
+    else if (e.target.closest('.trilha')) { if (!e.target.closest('input')) editarTrilha(); } else if (o) { var k = o.dataset.ordem, igual = pv('ordem', 'nome') === k; cfg.ordemLixo = lixo(); mudarVer({ ordem: k, desc: igual ? !pv('desc', false) : k === 'data' || k === 'tam' }); abas.forEach(ordenar); desenhar(); }
     else if (f) ({ copiar: copiar, cortar: function () { copiar(true); }, renomear: renomear, apagar: function () { apagar(); }, restaurar: restaurar, esvaziar: esvaziar })[f.dataset.f]();
   });
   $('#volta').onclick = function () { seta(-1); }; $('#vai').onclick = function () { seta(1); }; $('#sobe').onclick = subir; $('#aba-nova').onclick = function () { novaAba('inicio'); desenharTudo(); };
-  $('#modo').onclick = function () { guardar('vista', opc('vista', 'grade') === 'lista' ? 'grade' : 'lista'); desenhar(); };
+  $('#modo').onclick = function () { mudarVer({ vista: pv('vista', 'lista') === 'lista' ? 'grade' : 'lista' }); desenhar(); };
   $('#borda-topo').addEventListener('pointerdown', function (e) { if (!e.button) mandar('janela', { acao: 'topo' }); });
   $('#opcoes').onclick = function () {
     if (!menu.hidden) { fecharMenu(); return; } var r = this.getBoundingClientRect(), O = [['nome', 'Nome'], ['data', 'Data'], ['tipo', 'Tipo'], ['tam', 'Tamanho']];
     var lig = function (k, t, ic, p) { return { ic: ic, t: t, on: opc(k, p), fica: true, f: function () { guardar(k, !opc(k, p)); fecharMenu(); $('#opcoes').onclick(); if (k === 'ocultos') renovar(); else desenhar(); } }; };
-    abrirMenu([{ html: '<div class="linha">' + svg('fotos', 17) + '<b>Tamanho</b><input type="range" id="tamanho" min="56" max="200" step="4" aria-label="Tamanho" value="' + opc('tam', 92) + '"></div>' }, '-'].concat(O.map(function (o) { return { ic: opc('ordem', 'nome') === o[0] ? 'check' : 'ordem', t: 'Ordenar por ' + o[1].toLowerCase(), f: function () { cfg.desc = o[0] === 'data' || o[0] === 'tam'; guardar('ordem', o[0]); abas.forEach(ordenar); desenhar(); } }; }), ['-', lig('ext', 'Mostrar .jpg, .pdf…', 'texto', true), lig('ocultos', 'Mostrar ocultos', 'olhar', false), '-', { ic: 'engrenagem', t: 'Ajustes da Ilhota', f: function () { mandar('ajustes'); } }]), r.right - 250, r.bottom + 6);
-    $('#tamanho').oninput = function () { cfg.tam = +this.value; if (opc('vista', 'grade') === 'lista') cfg.vista = 'grade'; desenhar(); }; $('#tamanho').onchange = function () { guardar('tam', cfg.tam); };
+    abrirMenu([{ html: '<div class="linha">' + svg('fotos', 17) + '<b>Tamanho</b><input type="range" id="tamanho" min="56" max="200" step="4" aria-label="Tamanho" value="' + pv('tam', 92) + '"></div>' }, '-'].concat(O.map(function (o) { return { ic: pv('ordem', 'nome') === o[0] ? 'check' : 'ordem', t: 'Ordenar por ' + o[1].toLowerCase(), f: function () { mudarVer({ ordem: o[0], desc: o[0] === 'data' || o[0] === 'tam' }); abas.forEach(ordenar); desenhar(); } }; }), ['-', { ic: 'copiar', t: 'Usar assim em todas as pastas', f: verEmTodas }, '-', lig('ext', 'Mostrar .jpg, .pdf…', 'texto', true), lig('ocultos', 'Mostrar ocultos', 'olhar', false), '-', { ic: 'engrenagem', t: 'Ajustes da Ilhota', f: function () { mandar('ajustes'); } }]), r.right - 250, r.bottom + 6);
+    $('#tamanho').oninput = function () { mudarVer({ tam: +this.value, vista: 'grade' }, true); desenhar(); }; $('#tamanho').onchange = function () { mudarVer({ tam: +this.value }); };
   };
 
   // ---------------------------------------------------------------- o que o programa manda

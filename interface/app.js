@@ -2339,35 +2339,20 @@
   }
   // 0.28: cada coisa que a Ilhota faz no lugar do Windows, com a sua chave
   function trocaCfg() { return config.trocas && typeof config.trocas === 'object' ? config.trocas : (config.trocas = {}); }
-  var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false, janelas: true };
+  var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false, janelas: true, completar: true };
   function trocaOn(k) { var v = trocaCfg()[k]; return v === undefined ? TROCAS_PADRAO[k] : v === true; }
   function telaLugar() {
     var l = function (k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); };
-    var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao, mesa = config.mesa || {}, tem = function (t) { return (mesa.pecas || []).some(function (p) { return p.t === t; }); };
+    var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao, mesa = config.mesa || {};
     return cartao('ARQUIVOS', l('explorador', 'Explorador da Ilhota', 'Abre com Win+E.') + (trocaOn('explorador') ? l('pastas', 'Pastas também abrem nele', 'Vale para as pastas abertas na área de trabalho e por outros programas.', true) + (trocaOn('pastas') ? l('janelas', 'Trocar também as janelas que abrirem no do Windows', 'Por exemplo, “Mostrar na pasta” do navegador. Painel de Controle, celular e rede continuam no do Windows.', true) : '') : '') +
         '<button class="botao aj-solto" data-explorador>Abrir o explorador</button>') +
       cartao('TECLADO', l('volume', 'Volume', 'Mostra o nosso ao usar as teclas de volume. Com Shift, muda o brilho do monitor onde está o mouse.') +
         l('print', 'Print', 'Win+Shift+S.') + (trocaOn('print') ? l('printTecla', 'Usar também a tecla Print Screen', 'Desligue o Lightshot antes, se ele usar essa tecla.', true) : '') +
         l('colar', 'Copiados', 'Win+V: escolha e ele já cola.')) +
       cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, ou use Win+Z.') +
-        (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) : '')) +
-      cartao('ÁREA DE TRABALHO', '<span class="fraco aj-ajuda">As peças ficam atrás dos programas. Arraste para mudar de lugar; botão direito muda o tamanho ou tira.</span>' +
-        MESA_PECAS.map(function (p) { return linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'mesaPeca', p[0], tem(p[0])) + (tem(p[0]) ? mesaOnde(p[0]) : ''); }).join('') +
-        (mesa.pecas && mesa.pecas.length ? linhaOpcoes('Fundo', segsHtml('data-mesa="fundo" data-v', [['sim', 'Com fundo'], ['nao', 'Sem fundo']], mesa.fundo === 'nao' ? 'nao' : 'sim'), 'Para mudar uma só, clique nela com o botão direito.') +
-          linhaOpcoes('Cores', segsHtml('data-mesa="tema" data-v', [['ilhota', 'Iguais às da Ilhota'], ['escura', 'Escuras'], ['clara', 'Claras']], mesa.tema || 'ilhota')) +
-          linhaOpcoes('Ao arrastar', segsHtml('data-mesa="alinhar" data-v', [['guias', 'Guias'], ['grade', 'Grade'], ['livre', 'Livre']], mesa.alinhar || 'guias'), { grade: 'Encaixa numa grade.', livre: 'Fica onde você soltar.' }[mesa.alinhar] || 'Mostra linhas e puxa para o centro, as bordas e as outras peças.') : '') +
+        (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) + l('completar', 'Sugerir outra janela para o espaço que sobrar', '', true) : '')) +
+      cartao('ÁREA DE TRABALHO', linhaOpcoes('Peças', '<button class="botao" data-mesa-editar>' + svg('lapis', 15) + 'Editar</button>', 'Relógio, tempo, calendário, música, nota e atalhos, atrás dos programas.') +
         linhaChave('<span><b>Esconder os ícones do Windows</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('lugar');
-  }
-  var MESA_PECAS = [['relogio', 'relogio', 'Relógio grande'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'O que está na área de trabalho']];
-  // com mais de um monitor, cada peça escolhe onde aparece
-  function mesaOnde(t) {
-    var ts = info.telas || []; if (ts.length < 2) return ''; var p = config.mesa.pecas.filter(function (x) { return x.t === t; })[0];
-    return '<div class="aj-linha aj-dentro"><span class="fraco">Aparece em</span>' + segsHtml('data-mesa-tela="' + t + '" data-v', ts.map(function (c, i) { return [c, i ? 'Tela ' + (i + 1) : 'Principal']; }).concat([['todas', ts.length > 2 ? 'Todas' : 'Nas duas']]), p.tela === 'todas' || ts.indexOf(p.tela) >= 0 ? p.tela : ts[0]) + '</div>';
-  }
-  function mesaTroca(t) {
-    var m = config.mesa && typeof config.mesa === 'object' ? config.mesa : (config.mesa = {}); if (!Array.isArray(m.pecas)) m.pecas = [];
-    if (m.pecas.some(function (p) { return p.t === t; })) m.pecas = m.pecas.filter(function (p) { return p.t !== t; });
-    else m.pecas.push({ t: t, tela: chaveTela(), g: 'm' }); // sem x e y: a própria área de trabalho acha um lugar livre
   }
   function manterRolagem(f) { var sc = document.querySelector('.secao'), y = sc ? sc.scrollTop : 0; f(); var sc2 = document.querySelector('.secao'); if (sc2) sc2.scrollTop = y; }
   // Arrastar pela alça para mudar a ordem (peças da ilha fechada e abas): a linha segue o mouse e as outras abrem espaço
@@ -2526,8 +2511,7 @@
     var mo = e.target.closest('[data-modo]');
     if (mo) { config.modoIlha = mo.dataset.modo; salvar(); aplicarModo(); desenharConteudo(); return; }
     if (e.target.closest('[data-explorador]')) { fechar(); enviar({ tipo: 'explorador' }); return; }
-    var mt = e.target.closest('button[data-mesa-tela]'); if (mt) { config.mesa.pecas.forEach(function (p) { if (p.t === mt.dataset.mesaTela) p.tela = mt.dataset.v; }); salvar(); manterRolagem(desenharConteudo); return; }
-    var mz = e.target.closest('button[data-mesa]'); if (mz) { config.mesa[mz.dataset.mesa] = mz.dataset.v; if (mz.dataset.mesa === 'fundo') config.mesa.pecas.forEach(function (p) { delete p.f; }); salvar(); manterRolagem(desenharConteudo); return; }
+    if (e.target.closest('[data-mesa-editar]')) { fechar(); enviar({ tipo: 'mesaEditar' }); return; }
     var va = e.target.closest('[data-vao]'); if (va) { trocaCfg().vao = +va.dataset.vao; salvar(); manterRolagem(desenharConteudo); return; }
     var ch = e.target.closest('[data-chave]');
     if (ch) { trocarChave(ch.dataset.chave, ch.dataset.id); return; }
@@ -3578,8 +3562,6 @@
       config.teclaWin = config.teclaWin === false; enviar({ tipo: 'teclaWin', ligada: config.teclaWin });
     } else if (tipo === 'troca') {
       trocaCfg()[id] = !trocaOn(id);
-    } else if (tipo === 'mesaPeca') {
-      mesaTroca(id);
     } else if (tipo === 'mesaIcones') {
       config.mesa = config.mesa || {}; config.mesa.semIcones = config.mesa.semIcones !== true;
     } else if (tipo === 'altTab') {
@@ -5079,7 +5061,7 @@
   // o que as outras peças usam daqui (trocas.js)
   window.pecasIlha = {
     enviar: enviar, svg: svg, esc: esc, norm: norm, parteDe: parteDe, reenviar: reenviarForma, lugar: baseLugar, alturaIlha: alturaPilula,
-    vao: function () { return ((config.trocas || {}).vao === undefined ? 8 : config.trocas.vao) / 2 / (window.devicePixelRatio || 1); },
+    vao: function () { return ((config.trocas || {}).vao === undefined ? 8 : config.trocas.vao) / (window.devicePixelRatio || 1); },
     fechar: function () { esconderDica(); esconderPop(); fecharMenu(); if (miniAberta) fecharMiniaturas(true); dockFecharVol(); fechar(); if (window.trocas) { var c = document.getElementById('colar'); if (c) c.hidden = true; } },
     guardar: function (k, v) { config[k] = v; salvar(); if (aberta && config.aba === 'personalizar') desenharConteudo(); }
   };

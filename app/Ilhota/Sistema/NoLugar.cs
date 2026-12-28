@@ -29,11 +29,12 @@ static class NoLugar
         volume = podeVolume; mostrarVolume = mostrar; pastas = podePastas; abrir = abrirPasta; tela = SynchronizationContext.Current; proc = Chegou;
         foreach (uint ev in new uint[] { 0x8002 /* apareceu */, 0x8018 /* deixou de estar guardada */ }) ganchos.Add(SetWinEventHook(ev, ev, IntPtr.Zero, proc, 0, 0, 2));
         Som.MudouVolume = () => tela?.Post(_ => { if (volume() && quadrinho != IntPtr.Zero && AVista(quadrinho)) mostrarVolume(); }, null);
+        EsconderCedo();
         relogio = new() { Interval = 2500 }; relogio.Tick += (_, _) => { if (volume()) Task.Run(Som.Acompanhar); else if (quadrinho != IntPtr.Zero) { Destapar(quadrinho); quadrinho = IntPtr.Zero; } }; relogio.Start();
     }
     public static void Parar()
     {
-        relogio?.Stop(); foreach (var g in ganchos) UnhookWinEvent(g); ganchos.Clear(); foreach (var h in tapadas.ToArray()) Destapar(h); quadrinho = IntPtr.Zero;
+        relogio?.Stop(); if (linhaCedo != 0) PostThreadMessage(linhaCedo, 0x0012, IntPtr.Zero, IntPtr.Zero); foreach (var g in ganchos) UnhookWinEvent(g); ganchos.Clear(); foreach (var h in tapadas.ToArray()) Destapar(h); quadrinho = IntPtr.Zero;
     }
     // a própria pessoa pediu o do Windows: a próxima janela dele passa
     public static void Deixar() => livreAte = Environment.TickCount64 + 5000;
@@ -49,7 +50,7 @@ static class NoLugar
         try
         {
             string c = Classe(h);
-            if (c == "CabinetWClass") { if (ev == 0x8002) Pasta(h); return; }
+            if (c == "CabinetWClass") { if (ev == 0x8002) Pasta(h); return; } // já está escondida (EsconderCedo)
             if (c is XAML or "NativeHWNDHost") Quadrinho(h, c);
         }
         catch (Exception e) { Dados.Log("no lugar do Windows: " + e.Message); }
@@ -90,22 +91,55 @@ static class NoLugar
     // ---------- Explorador aberto por outro programa: descobre a pasta, abre a nossa e fecha a dele.
     // O que a nossa não sabe mostrar (Painel de Controle, celular, rede, dentro de um ZIP) continua no do Windows.
     static readonly HashSet<IntPtr> vistas = new();
+
+    // A janela do Windows tem que sumir antes do primeiro desenho. Uma linha só para isso, sem esperar a da interface:
+    // assim que a janela nasce, fica transparente e sem área; se for para continuar no Windows, Mostrar() devolve.
+    [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr h; public uint m; public IntPtr w, l; public uint t; public int x, y; }
+    [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint cor, byte alfa, uint f);
+    [DllImport("user32.dll")] static extern bool PostThreadMessage(uint t, uint m, IntPtr w, IntPtr l); [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    static Aviso procCedo; static uint linhaCedo; static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, bool> sumidas = new();
+    static void EsconderCedo()
+    {
+        var t = new Thread(() =>
+        {
+            linhaCedo = GetCurrentThreadId(); procCedo = (g, ev, h, obj, filho, th, tp) =>
+            {
+                if (obj != 0 || filho != 0 || h == IntPtr.Zero || !pastas() || Environment.TickCount64 < livreAte) return;
+                if (sumidas.TryGetValue(h, out var fim)) { if (!fim && ev == 0x8002) Sumir(h); return; }
+                if (Classe(h) == "CabinetWClass" && ev != 0x8001) { sumidas[h] = false; Sumir(h); _ = Task.Delay(7000).ContinueWith(_ => { if (sumidas.TryGetValue(h, out var ok) && !ok && Nativo.IsWindow(h)) Mostrar(h); }); } // se algo der errado, ela não fica invisível
+            };
+            var g1 = SetWinEventHook(0x8000, 0x8000, IntPtr.Zero, procCedo, 0, 0, 2); var g2 = SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, procCedo, 0, 0, 2);
+            while (GetMessage(out var m, IntPtr.Zero, 0, 0) > 0) { } UnhookWinEvent(g1); UnhookWinEvent(g2);
+        }) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "janelas do Windows" }; t.Start();
+    }
+    static void Sumir(IntPtr h)
+    {
+        long ex = Nativo.GetWindowLongPtr(h, -20).ToInt64(); if ((ex & 0x80000) == 0) Nativo.SetWindowLongPtr(h, -20, (IntPtr)(ex | 0x80000)); SetLayeredWindowAttributes(h, 0, 0, 2);
+        var r = CreateRectRgn(0, 0, 0, 0); if (SetWindowRgn(h, r, false) == 0) DeleteObject(r);
+    }
+    static void Mostrar(IntPtr h)
+    {
+        sumidas[h] = true; if (!Nativo.IsWindow(h)) return; SetWindowRgn(h, IntPtr.Zero, true); SetLayeredWindowAttributes(h, 0, 255, 2);
+        long ex = Nativo.GetWindowLongPtr(h, -20).ToInt64(); Nativo.SetWindowLongPtr(h, -20, (IntPtr)(ex & ~0x80000L)); Nativo.SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x37 /* refaz a moldura */);
+        if (sumidas.Count > 200) foreach (var x in sumidas.Keys) if (!Nativo.IsWindow(x)) sumidas.TryRemove(x, out _);
+    }
     static void Pasta(IntPtr h)
     {
-        if (!pastas() || Environment.TickCount64 < livreAte || !vistas.Add(h)) return; if (vistas.Count > 200) vistas.RemoveWhere(x => !Nativo.IsWindow(x));
-        Tapar(h); long ini = Environment.TickCount64;
+        if (!pastas() || Environment.TickCount64 < livreAte || !vistas.Add(h)) return; sumidas.TryAdd(h, false); Sumir(h); if (vistas.Count > 200) vistas.RemoveWhere(x => !Nativo.IsWindow(x));
+        long ini = Environment.TickCount64;
         _ = Arquivos.Sta(() =>
         {
             string onde = null; dynamic win = null;
             try { onde = Ler(h, out win); } catch (Exception e) { Dados.Log("pastas (janela do Windows): " + e.Message); }
-            if (onde == null) { tela.Post(_ => Destapar(h), null); return 0; }
+            if (onde == null) { Mostrar(h); return 0; }
             tela.Post(_ => { try { abrir(onde, null); } catch (Exception e) { Dados.Log("pastas (troca): " + e.Message); } }, null);
             if (anotados < 40) { anotados++; Dados.Log($"pastas: troquei a janela do Windows em {Environment.TickCount64 - ini} ms"); }
             // "mostrar na pasta": o Windows marca o arquivo um pouco depois de a janela abrir; a nossa já está à vista
             var marcados = new List<string>(); long fim = Environment.TickCount64 + 1800;
             try { while (marcados.Count == 0 && Environment.TickCount64 < fim && Nativo.IsWindow(h)) { dynamic itens = win.Document.SelectedItems(); int q = itens.Count; for (int i = 0; i < q && i < 200; i++) marcados.Add((string)itens.Item(i).Path); if (marcados.Count == 0) Thread.Sleep(80); } } catch (Exception e) { Dados.Log("pastas (marcados): " + e.Message); }
             if (anotados < 40) { anotados++; Dados.Log($"pastas: {marcados.Count} arquivo(s) marcado(s) em {Environment.TickCount64 - ini} ms"); }
-            tela.Post(_ => { try { if (marcados.Count > 0) abrir(onde, marcados.Take(200).ToArray()); } catch { } tapadas.Remove(h); Nativo.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }, null);
+            tela.Post(_ => { try { if (marcados.Count > 0) abrir(onde, marcados.Take(200).ToArray()); } catch { } sumidas[h] = true; Nativo.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }, null);
             return 0;
         });
     }

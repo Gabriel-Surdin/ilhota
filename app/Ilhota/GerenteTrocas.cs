@@ -39,7 +39,7 @@ sealed partial class Gerente
     void ComecarTrocas()
     {
         Sistema.Tecla.Atalho = o => contexto?.Post(_ => Atalho(o), null);
-        Sistema.Encaixe.Comecar(this); Sistema.Janelas.MudouFrente = () => { foreach (var x in mesas) x.ConferirLugar(); };
+        Sistema.Encaixe.Comecar(this);
         Sistema.NoLugar.Comecar(() => Sistema.Tecla.PodeVolume, MostrarVolume, () => !saindo && tExplorador && tPastas && tJanelas, (p, l) => { if (!saindo) AbrirPasta(p == "" ? null : p, l, true); });
         Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p == "" ? null : p); }, null));
         // a última imagem de cada janela, para as minimizadas no Alt+Tab (nada com jogo ou filme em tela cheia)
@@ -231,9 +231,30 @@ sealed partial class Gerente
         // sem a escolha gravada (ex.: voltou tudo ao padrão) os ícones também voltam; só mexe se fomos nós que escondemos
         bool sem = cfg.TryGetProperty("mesa", out var m2) && m2.ValueKind == JsonValueKind.Object && m2.TryGetProperty("semIcones", out var si) && si.ValueKind == JsonValueKind.True;
         Sistema.Mesa.Icones(!sem);
-        if (!on) { foreach (var x in mesas) x.Close(); mesas.Clear(); return; }
+        if (!on && !editandoMesa) { foreach (var x in mesas) x.Close(); mesas.Clear(); return; }
         if (mesas.Count == 0) foreach (var t in Screen.AllScreens) { var j = new JanelaMesa(this, t); mesas.Add(j); j.Show(); }
         else foreach (var x in mesas) x.Config(cfg.GetRawText());
+    }
+    // ---------- editar: a Ilhota recolhe, os programas saem da frente e as peças ficam soltas para arrumar
+    bool editandoMesa; string mesaAntes;
+    public void EditarMesa()
+    {
+        if (editandoMesa || saindo) return; editandoMesa = true;
+        try { using var d = JsonDocument.Parse(Dados.LerConfig()); mesaAntes = d.RootElement.TryGetProperty("mesa", out var m) ? m.GetRawText() : "{}"; AcertarMesa(d.RootElement); } catch { mesaAntes = "{}"; }
+        foreach (var j in janelas) j.ForaDeFoco();
+        Shell("MinimizeAll"); foreach (var x in mesas) x.Editar(true);
+    }
+    public void FimDaEdicao(bool salvar)
+    {
+        if (!editandoMesa) return; editandoMesa = false;
+        foreach (var x in mesas) x.Editar(false);
+        if (!salvar) MesaMudou(mesaAntes); else try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { }
+        Shell("UndoMinimizeALL");
+    }
+    static void Shell(string o)
+    {
+        try { var t = Type.GetTypeFromProgID("Shell.Application")!; var s = Activator.CreateInstance(t)!; t.InvokeMember(o, System.Reflection.BindingFlags.InvokeMethod, null, s, null); Marshal.ReleaseComObject(s); }
+        catch (Exception e) { Dados.Log("área de trabalho: " + e.Message); }
     }
     public void MesaMudou(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('mesa'," + json + ")");
     void FecharTrocas()
@@ -242,5 +263,8 @@ sealed partial class Gerente
         foreach (var x in mesas.ToArray()) try { x.Close(); } catch { } mesas.Clear();
         foreach (var x in exploradores.ToArray()) try { x.Close(); } catch { }
     }
+    // o Explorador do Windows reiniciou e levou as peças junto: volta quando ele estiver de pé
+    async void MesaVolta() { await Task.Delay(4000); if (!saindo) RefazerMesa(); }
+    bool mesaCaindo; public void MesaCaiu() { if (mesaCaindo || saindo) return; mesaCaindo = true; contexto?.Post(_ => { mesaCaindo = false; MesaVolta(); }, null); }
     void RefazerMesa() { foreach (var x in mesas) x.Close(); mesas.Clear(); try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { } }
 }

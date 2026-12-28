@@ -274,6 +274,8 @@ sealed class Janela : Form
             case "print": painelAberto = false; gerente.Print(this, m.Clone()); break;
             case "colar": painelAberto = false; if (m.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String) gerente.Colar(cid.GetString()); else gerente.VoltarFoco(); break;
             case "anotar": if (anotadas++ < 40) Dados.Log("ilha: " + m.GetProperty("texto").GetString()); break;
+            case "mesaEditar": gerente.EditarMesa(); break;
+            case "completar": painelAberto = false; Sistema.Encaixe.Completou(this, m.TryGetProperty("id", out var cpi) && cpi.ValueKind == JsonValueKind.String && long.TryParse(cpi.GetString(), out long cph) ? (IntPtr)cph : IntPtr.Zero); break;
             case "encaixe": if (!m.TryGetProperty("zonas", out _)) painelAberto = false; Sistema.Encaixe.Mensagem(this, m.Clone()); break;
             case "explorador": gerente.AbrirPasta(m.TryGetProperty("caminho", out var pc) ? pc.GetString() : null); break;
             case "topo": Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); break; // HWND_TOPMOST; sem mover, sem redimensionar, sem ativar, sem mexer no dono
@@ -422,7 +424,7 @@ sealed class Janela : Form
                     break;
                 }
             case "abrirApp":
-                { string qualApp = m.GetProperty("id").GetString(); if (qualApp == Sistema.Janelas.ARQUIVOS || qualApp.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(qualApp); break; }
+                { string qualApp = m.GetProperty("id").GetString(); if (qualApp == Sistema.Janelas.ARQUIVOS || gerente.ExploradorLigado && qualApp.Equals("Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase) || qualApp.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(qualApp); break; }
             case "abrirArquivo": Sistema.Indice.Abrir(m.GetProperty("caminho").GetString()); break;
             // ---------- 0.9: Prateleira, agenda, lembrete
             case "copiados": Sistema.Copiados.Recarregar(); Js_("ilhota.copiados", Sistema.Copiados.Lista()); break;

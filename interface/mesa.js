@@ -1,7 +1,7 @@
 // Peças da área de trabalho (app/Ilhota/JanelaMesa.cs). A lista mora em config.mesa.pecas: { t: tipo, tela, x, y, g: p|m|g, txt }.
 (function () {
   'use strict';
-  var $ = function (s) { return document.querySelector(s); }, web = window.chrome && window.chrome.webview, casa = $('#mesa'), menu = $('#menu'), M = { pecas: [] }, info = { area: { x: 0, y: 0, w: innerWidth, h: innerHeight }, chave: '', principal: true, telas: [] }, cfg = {}, midia = null, tempo = null, tempoEm = 0, atalhos = null, els = new Map();
+  var $ = function (s) { return document.querySelector(s); }, web = window.chrome && window.chrome.webview, casa = $('#mesa'), M = { pecas: [] }, info = { area: { x: 0, y: 0, w: innerWidth, h: innerHeight }, chave: '', principal: true, telas: [] }, cfg = {}, midia = null, tempo = null, tempoEm = 0, atalhos = null, els = new Map();
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }, Z = { p: .78, m: 1, g: 1.3 }, CHEIA = { tempo: 176, musica: 128, atalhos: 420, relogio: 180 }; // altura com tudo dentro: o lugar é escolhido antes de o tempo e os ícones chegarem
   function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
   function mandar(o) { if (web) web.postMessage(JSON.stringify(o)); }
@@ -49,12 +49,12 @@
     });
     forma(); if (novo) guardar();
   }
-  function forma() { var k = devicePixelRatio || 1, l = []; els.forEach(function (e) { l.push({ x: Math.floor(e.X * k) - 6, y: Math.floor(e.Y * k) - 6, w: Math.ceil(e.W * k) + 12, h: Math.ceil(e.H * k) + 12 }); }); if (!menu.hidden) l.push({ x: menu.offsetLeft * k, y: menu.offsetTop * k, w: menu.offsetWidth * k, h: menu.offsetHeight * k }); if (leva) l = [{ x: 0, y: 0, w: innerWidth * k, h: innerHeight * k }]; mandar({ tipo: 'forma', partes: l }); }
+  function forma() { var k = devicePixelRatio || 1, l = []; els.forEach(function (e) { l.push({ x: Math.floor(e.X * k) - 6, y: Math.floor(e.Y * k) - 6, w: Math.ceil(e.W * k) + 12, h: Math.ceil(e.H * k) + 12 }); }); if (editando) l = [{ x: 0, y: 0, w: innerWidth * k, h: innerHeight * k }]; mandar({ tipo: 'forma', partes: l }); }
 
   var leva = null, tamanhos = new ResizeObserver(function () { if (!leva) por(); }); // o conteúdo cresceu: não deixa sair da tela
   function de(e) { var s = e.target.closest('.p'), r = null; els.forEach(function (x, p) { if (x === s) r = p; }); return r; }
-  casa.addEventListener('pointerdown', function (e) { fechar(); if (e.button || e.target.closest('button, textarea')) return; var p = de(e); if (!p) return; var el = els.get(p); leva = { p: p, e: el, dx: e.clientX - el.X, dy: e.clientY - el.Y, x0: e.clientX, y0: e.clientY }; el.setPointerCapture(e.pointerId); });
-  casa.addEventListener('pointermove', function (e) { if (!leva) return; if (!leva.foi) { if (Math.hypot(e.clientX - leva.x0, e.clientY - leva.y0) < 4) return; leva.foi = true; leva.e.classList.add('leva'); mandar({ tipo: 'mexendo', sim: true }); forma(); } var q = alinhar(leva, e.clientX - leva.dx, e.clientY - leva.dy, e.altKey ? 'livre' : M.alinhar || 'guias'); muda(leva.p, q.x, q.y); por(); });
+  casa.addEventListener('pointerdown', function (e) { if (!editando || e.button) return; e.preventDefault(); var p = de(e); escolhida = p; desenharMini(); if (!p) return; var el = els.get(p); leva = { p: p, e: el, dx: e.clientX - el.X, dy: e.clientY - el.Y, x0: e.clientX, y0: e.clientY }; el.setPointerCapture(e.pointerId); });
+  casa.addEventListener('pointermove', function (e) { if (!leva) return; if (!leva.foi) { if (Math.hypot(e.clientX - leva.x0, e.clientY - leva.y0) < 4) return; leva.foi = true; leva.e.classList.add('leva'); document.documentElement.classList.add('levando'); desenharMini(); } var q = alinhar(leva, e.clientX - leva.dx, e.clientY - leva.dy, e.altKey ? 'livre' : M.alinhar || 'guias'); muda(leva.p, q.x, q.y); por(); });
   // ---------- alinhar: linhas no centro, nas bordas e nas outras peças (Alt solta de tudo)
   var riscos = document.createElement('div'); riscos.id = 'riscos'; document.body.appendChild(riscos);
   function alinhar(l, x, y, modo) {
@@ -74,22 +74,65 @@
     }
     riscos.className = modo; riscos.style.backgroundPosition = cx + 'px ' + cy + 'px'; riscos.innerHTML = linhas.join(''); return { x: x, y: y };
   }
-  function solta() { if (!leva) return; var l = leva; leva = null; riscos.className = ''; riscos.innerHTML = ''; l.e.classList.remove('leva'); if (l.foi) { muda(l.p, l.e.X, l.e.Y); mandar({ tipo: 'mexendo', sim: false }); por(); guardar(); } }
+  function solta() { if (!leva) return; var l = leva; leva = null; riscos.className = ''; riscos.innerHTML = ''; l.e.classList.remove('leva'); document.documentElement.classList.remove('levando'); if (l.foi) { muda(l.p, l.e.X, l.e.Y); por(); guardar(); } desenharMini(); }
   casa.addEventListener('pointerup', solta); casa.addEventListener('pointercancel', solta);
-  casa.addEventListener('click', function (e) { var c = e.target.closest('[data-c]'); if (c) mandar({ tipo: 'midia', c: c.dataset.c }); });
-  casa.addEventListener('dblclick', function (e) { var a = e.target.closest('[data-a]'); if (a) mandar({ tipo: 'abrir', caminho: atalhos[+a.dataset.a].caminho }); });
-  casa.addEventListener('focusin', function (e) { if (e.target.tagName === 'TEXTAREA') return; }); casa.addEventListener('pointerdown', function (e) { if (e.target.tagName === 'TEXTAREA') mandar({ tipo: 'foco' }); });
+  casa.addEventListener('click', function (e) { if (editando) return; var c = e.target.closest('[data-c]'); if (c) mandar({ tipo: 'midia', c: c.dataset.c }); });
+  casa.addEventListener('dblclick', function (e) { if (editando) return; var a = e.target.closest('[data-a]'); if (a) mandar({ tipo: 'abrir', caminho: atalhos[+a.dataset.a].caminho }); });
+  casa.addEventListener('pointerdown', function (e) { if (!editando && e.target.tagName === 'TEXTAREA') mandar({ tipo: 'foco' }); });
   var tn = null; casa.addEventListener('input', function (e) { var p = de(e); if (!p) return; p.txt = e.target.value; clearTimeout(tn); tn = setTimeout(guardar, 700); });
   casa.addEventListener('focusout', function (e) { if (e.target.tagName !== 'TEXTAREA') return; clearTimeout(tn); var p = de(e); if (p) els.get(p).h = D.nota(p); guardar(); mandar({ tipo: 'semFoco' }); });
-  document.addEventListener('contextmenu', function (e) {
-    e.preventDefault(); var p = de(e); if (!p) return; menu.innerHTML = '<div class="g">' + [['p', 'P'], ['m', 'M'], ['g', 'G']].map(function (x) { return '<button data-g="' + x[0] + '" class="' + (x[0] === (p.g || 'm') ? 'on' : '') + '" aria-label="Tamanho ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div><button data-fundo role="menuitemcheckbox" aria-checked="' + comFundo(p) + '">' + svg(comFundo(p) ? 'certo' : 'quadro', 14) + 'Com fundo</button>' +
-      '<button data-meio="x">' + svg('centro-h', 14) + 'Centralizar de lado a lado</button><button data-meio="y">' + svg('centro-v', 14) + 'Centralizar na altura</button>' +
-      ((info.telas || []).length > 1 ? '<div class="g">' + info.telas.map(function (c, i) { return [c, 'Tela ' + (i + 1)]; }).concat([['todas', 'Todas']]).map(function (x) { return '<button data-tela="' + x[0] + '" class="' + (x[0] === p.tela ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + '<button data-tira>' + svg('x', 14) + 'Tirar daqui</button>'; menu.hidden = false; menu.p = p;
-    menu.style.left = Math.min(e.clientX, innerWidth - 258) + 'px'; menu.style.top = Math.min(e.clientY, innerHeight - menu.offsetHeight - 8) + 'px'; forma();
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------------------------------------------------------------- editar (botão em Ajustes, Windows). Fora daqui as peças ficam paradas.
+  var editando = false, barraEm = null, escolhida = null, barra = document.createElement('div'), mini = document.createElement('div');
+  var TIPOS = [['relogio', 'relogio', 'Relógio'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'Atalhos']];
+  barra.id = 'barra'; mini.id = 'mini'; barra.hidden = mini.hidden = true; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Editar a área de trabalho'); mini.setAttribute('role', 'toolbar'); mini.setAttribute('aria-label', 'Peça escolhida'); document.body.appendChild(barra); document.body.appendChild(mini);
+  function segs(k, l, v) { return '<div class="segs">' + l.map(function (x) { return '<button data-m="' + k + '" data-v="' + x[0] + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
+  function editar(sim) {
+    if (sim === editando) return; editando = sim; escolhida = null; document.documentElement.classList.toggle('editando', sim); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); desenharBarra(); por(); if (sim) document.body.focus();
+  }
+  function desenharBarra() {
+    barra.hidden = !editando; if (!editando) { mini.hidden = true; barraEm = null; return; } var l = minhas();
+    barra.innerHTML = '<div class="b-p">' + TIPOS.map(function (x) { var on = l.some(function (p) { return p.t === x[0]; }); return '<button data-p="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + svg(x[1], 20, on) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="b-o">' + segs('fundo', [['sim', 'Com fundo'], ['nao', 'Sem fundo']], M.fundo === 'nao' ? 'nao' : 'sim') + segs('tema', [['ilhota', 'Cores da Ilhota'], ['escura', 'Escuras'], ['clara', 'Claras']], M.tema || 'ilhota') + segs('alinhar', [['guias', 'Guias'], ['grade', 'Grade'], ['livre', 'Livre']], M.alinhar || 'guias') +
+      '<span class="b-e"></span><button class="b-n" data-fim="nao">Cancelar</button><button class="b-s" data-fim="sim">Salvar</button></div>';
+    var k = devicePixelRatio || 1; var bx = info.area.x / k + (info.area.w / k - barra.offsetWidth) / 2, by = info.area.y / k + 16;
+    function tapa(x, y) { var t = 0; document.querySelectorAll('.p').forEach(function (p) { var r = p.getBoundingClientRect(); t += Math.max(0, Math.min(r.right, x + barra.offsetWidth) - Math.max(r.left, x)) * Math.max(0, Math.min(r.bottom, y + barra.offsetHeight) - Math.max(r.top, y)); }); return t; }
+    if (!barraEm || !barraEm.mao && tapa(barraEm.x, barraEm.y)) { // fica onde não tapa nenhuma peça: em cima, embaixo ou no meio
+      var melhor = 1e9; [by, (info.area.y + info.area.h) / k - barra.offsetHeight - 16, (info.area.y + info.area.h / 2) / k - barra.offsetHeight / 2].forEach(function (y) { var t = tapa(bx, y); if (t < melhor - 1) { melhor = t; barraEm = { x: bx, y: y }; } });
+    }
+    barra.style.left = Math.max(8, Math.min(innerWidth - barra.offsetWidth - 8, barraEm.x)) + 'px'; barra.style.top = Math.max(8, Math.min(innerHeight - barra.offsetHeight - 8, barraEm.y)) + 'px'; desenharMini();
+  }
+  function desenharMini() {
+    var e = escolhida && els.get(escolhida); els.forEach(function (x) { x.classList.toggle('escolhida', editando && x === e); }); mini.hidden = !editando || !e || !!(leva && leva.foi); if (mini.hidden) return; var p = escolhida, f = comFundo(p);
+    mini.innerHTML = [['p', 'P'], ['m', 'M'], ['g', 'G']].map(function (x) { return '<button data-g="' + x[0] + '" class="' + (x[0] === (p.g || 'm') ? 'on' : '') + '" title="Tamanho" aria-label="Tamanho ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '<i></i><button data-fundo class="' + (f ? 'on' : '') + '" title="Fundo" aria-label="Fundo">' + svg('quadro', 17, f) + '</button><button data-meio="x" title="Centralizar de lado a lado" aria-label="Centralizar de lado a lado">' + svg('centro-h', 17) + '</button><button data-meio="y" title="Centralizar na altura" aria-label="Centralizar na altura">' + svg('centro-v', 17) + '</button><i></i><button data-tira title="Tirar" aria-label="Tirar">' + svg('lixeira', 17) + '</button>';
+    var y = e.Y - mini.offsetHeight - 12, br = barra.getBoundingClientRect(), bate = function (t) { return t < 8 || t + mini.offsetHeight > innerHeight - 8 || t < br.bottom && t + mini.offsetHeight > br.top && e.X < br.right && e.X + e.W > br.left; }; if (bate(y) && !bate(e.Y + e.H + 12)) y = e.Y + e.H + 12; else if (bate(y)) y = e.Y + 12; mini.style.left = Math.max(8, Math.min(innerWidth - mini.offsetWidth - 8, e.X + (e.W - mini.offsetWidth) / 2)) + 'px'; mini.style.top = Math.min(y, innerHeight - mini.offsetHeight - 8) + 'px';
+  }
+  function mexeu() { desenhar(); desenharBarra(); guardar(); }
+  // cada tela arruma as suas: ligar aqui o que já está na outra faz a peça aparecer nas duas
+  function liga(t) {
+    var p = M.pecas.find(function (x) { return x.t === t; }), outras = (info.telas || []).filter(function (x) { return x !== info.chave; });
+    if (!p) M.pecas.push(p = { t: t, tela: info.chave, g: 'm' }); else if (minhas().indexOf(p) < 0) { p.em = p.em || {}; if (typeof p.x === 'number') p.em[p.tela] = { x: p.x, y: p.y }; delete p.x; delete p.y; p.tela = 'todas'; }
+    else if (p.tela === 'todas' && outras.length === 1) { var q = p.em && p.em[outras[0]]; p.tela = outras[0]; if (q) { p.x = q.x; p.y = q.y; } } else { M.pecas = M.pecas.filter(function (x) { return x !== p; }); p = null; }
+    escolhida = p && minhas().indexOf(p) >= 0 ? p : null; mexeu();
+  }
+  barra.addEventListener('pointerdown', function (e) {
+    if (e.button || e.target.closest('button')) return; var dx = e.clientX - barraEm.x, dy = e.clientY - barraEm.y; barra.setPointerCapture(e.pointerId);
+    function anda(m) { barraEm = { x: m.clientX - dx, y: m.clientY - dy }; barra.style.left = Math.max(8, Math.min(innerWidth - barra.offsetWidth - 8, barraEm.x)) + 'px'; barra.style.top = Math.max(8, Math.min(innerHeight - barra.offsetHeight - 8, barraEm.y)) + 'px'; }
+    function solta() { barra.removeEventListener('pointermove', anda); barra.removeEventListener('pointerup', solta); barra.removeEventListener('pointercancel', solta); barraEm = { x: barra.offsetLeft, y: barra.offsetTop, mao: true }; }
+    barra.addEventListener('pointermove', anda); barra.addEventListener('pointerup', solta); barra.addEventListener('pointercancel', solta);
   });
-  menu.addEventListener('click', function (e) { var b = e.target.closest('button'), p = menu.p; if (!b) return; if (b.dataset.g) p.g = b.dataset.g; else if (b.dataset.fundo !== undefined) p.f = !comFundo(p); else if (b.dataset.tela) p.tela = b.dataset.tela;
-    else if (b.dataset.meio) { var e2 = els.get(p), k = devicePixelRatio || 1, a = info.area; muda(p, b.dataset.meio === 'x' ? a.x / k + (a.w / k - e2.W) / 2 : e2.X, b.dataset.meio === 'y' ? a.y / k + (a.h / k - e2.H) / 2 : e2.Y); } else M.pecas = M.pecas.filter(function (x) { return x !== p; }); fechar(); desenhar(); guardar(); });
-  function fechar() { if (!menu.hidden) { menu.hidden = true; forma(); } }
+  barra.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.p) liga(b.dataset.p); else if (b.dataset.fim) mandar({ tipo: 'fimEdicao', salvar: b.dataset.fim === 'sim' }); else if (b.dataset.m) { M[b.dataset.m] = b.dataset.v; if (b.dataset.m === 'fundo') M.pecas.forEach(function (p) { delete p.f; }); mexeu(); } });
+  mini.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), p = escolhida; if (!b || !p) return; var e2 = els.get(p), k = devicePixelRatio || 1, a = info.area;
+    if (b.dataset.g) p.g = b.dataset.g; else if (b.dataset.fundo !== undefined) p.f = !comFundo(p); else if (b.dataset.meio) muda(p, b.dataset.meio === 'x' ? a.x / k + (a.w / k - e2.W) / 2 : e2.X, b.dataset.meio === 'y' ? a.y / k + (a.h / k - e2.H) / 2 : e2.Y); else { liga(p.t); return; }
+    mexeu();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!editando) return; if (e.key === 'Escape') { mandar({ tipo: 'fimEdicao', salvar: false }); return; } if (e.key === 'Enter' && !e.target.closest('button')) { mandar({ tipo: 'fimEdicao', salvar: true }); return; }
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], x = escolhida && els.get(escolhida); if (!x) return;
+    if (d) { var n = e.shiftKey ? 10 : 1; muda(escolhida, x.X + d[0] * n, x.Y + d[1] * n); por(); desenharMini(); clearTimeout(tn); tn = setTimeout(guardar, 400); e.preventDefault(); } else if (e.key === 'Delete') liga(escolhida.t);
+  });
 
   // visual "Cor da música": as peças pegam a cor da capa, escura o bastante para o texto branco
   var daMusica = false, capaVista = null;
@@ -121,8 +164,8 @@
       var T = c.mesa && c.mesa.tema || 'ilhota', claro = T === 'clara' || T === 'ilhota' && c.visual === 'clara', cor = T === 'ilhota' && /^#[0-9a-f]{6}$/i.test(c.cor || '') ? c.cor : claro ? '#0d0d0d' : '#ffffff', r = parseInt(cor.slice(1), 16), luz = ((r >> 16) * 299 + (r >> 8 & 255) * 587 + (r & 255) * 114) / 1000; if (claro && luz > 185) { cor = '#1f4fe0'; luz = 90; } var h = document.documentElement; h.classList.toggle('clara', claro); h.classList.toggle('vidro', T === 'ilhota' && c.visual === 'vidro'); daMusica = T === 'ilhota' && (c.visual || 'musica') === 'musica'; corDaCapa(); h.style.setProperty('--cor', cor); h.style.setProperty('--cor-txt', luz > 150 ? '#000' : '#fff');
       if (leva) return; var n = c.mesa && Array.isArray(c.mesa.pecas) ? c.mesa : { pecas: [] };
       // reaproveita as peças que já estão na tela (a nota que está sendo escrita não perde letra)
-      n = Object.assign({}, n, { pecas: n.pecas.map(function (p) { var v = M.pecas.find(function (q) { return q.t === p.t && q.tela === p.tela; }); if (!v) return Object.assign({}, p); var escrevendo = p.t === 'nota' && els.get(v) && els.get(v).contains(document.activeElement), txt = v.txt; Object.assign(v, p); if (typeof p.x !== 'number') { delete v.x; delete v.y; } if (typeof p.f !== 'boolean') delete v.f; if (escrevendo) v.txt = txt; return v; }) }); M = n; desenhar();
+      n = Object.assign({}, n, { pecas: n.pecas.map(function (p) { var v = M.pecas.find(function (q) { return q.t === p.t && q.tela === p.tela; }); if (!v) return Object.assign({}, p); var escrevendo = p.t === 'nota' && els.get(v) && els.get(v).contains(document.activeElement), txt = v.txt; Object.assign(v, p); if (typeof p.x !== 'number') { delete v.x; delete v.y; } if (typeof p.f !== 'boolean') delete v.f; if (escrevendo) v.txt = txt; return v; }) }); M = n; if (escolhida && M.pecas.indexOf(escolhida) < 0) escolhida = null; desenhar(); if (editando) desenharBarra();
     },
-    midia: function (m) { midia = m; pintar('musica'); corDaCapa(); }, atalhos: function (l) { atalhos = l || []; pintar('atalhos'); }, saiu: function () { fechar(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+    midia: function (m) { midia = m; pintar('musica'); corDaCapa(); }, atalhos: function (l) { atalhos = l || []; pintar('atalhos'); }, editar: editar, saiu: function () { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
   };
 })();

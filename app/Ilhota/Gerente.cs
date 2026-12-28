@@ -333,7 +333,7 @@ sealed partial class Gerente : ApplicationContext
     }
     // Ícone grande e nítido (48 px, como no Iniciar): pelo id do app da Store ou pelo .exe; sem isso, o ícone antigo (32 px)
     static readonly Dictionary<string, string> iconesJanela = new();
-    static string IconeDaJanela(Sistema.Janelas.Info x)
+    public static string IconeDaJanela(Sistema.Janelas.Info x)
     {
         // 0.22.6: a data do programa entra na chave: app atualizado com a Ilhota aberta mostra o ícone novo
         string chave = x.Aumid != "" ? "a:" + x.Aumid + "|" + x.Caminho : "e:" + Sistema.Indice.Carimbo(x.Caminho);
@@ -607,6 +607,8 @@ sealed partial class Gerente : ApplicationContext
         }
         catch (Exception e) { Dados.Log("alt+tab: " + e.Message); FimDaTroca(null); }
     }
+    // as outras janelas, da usada há menos tempo para a mais antiga
+    public List<Sistema.Janelas.Info> JanelasParaEncaixe() { var o = Sistema.Janelas.Recentes; return Sistema.Janelas.Listar(JanelasNossas()).Select((x, i) => (x, i, r: o.IndexOf((IntPtr)x.Id))).OrderBy(t => t.r < 0 ? 1000 + t.i : t.r).Select(t => t.x).ToList(); }
     void MostrarTroca()
     {
         if (trocaOnde == null || !trocaOnde.Pronta) return;

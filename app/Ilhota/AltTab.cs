@@ -64,7 +64,7 @@ static class AltTab
             {
                 if (!IsWindowVisible(h)) return true;
                 GetWindowThreadProcessId(h, out uint pid);
-                if (!nossos.Contains(pid)) return true;
+                if (!nossos.Contains(pid) || Sistema.Janelas.Arquivos.Contains(h)) return true; // o explorador é uma janela de verdade: tem que aparecer em todas as listas
                 long ex = Nativo.GetWindowLongPtr(h, -20).ToInt64();
                 // 0.14.8: o navegador interno cria uma janela auxiliar invisível do tamanho do monitor (título "Ilhota").
                 // Ela fica atrás dos apps mas na frente da área de trabalho e "comia" os cliques nela (Win+D resolvia).

@@ -1,4 +1,4 @@
-// As peças da área de trabalho (relógio, tempo, calendário…): uma janela transparente por monitor, atrás de todos os
+﻿// As peças da área de trabalho (relógio, tempo, calendário…): uma janela transparente por monitor, atrás de todos os
 // programas e na frente do papel de parede. Mesmo jeito da ilha: a página diz onde estão as peças e só elas recebem clique.
 using System.Runtime.InteropServices;
 using System.Text;
@@ -9,9 +9,8 @@ namespace Ilhota;
 
 sealed class JanelaMesa : Form
 {
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     readonly Gerente gerente; readonly Screen tela; CoreWebView2CompositionController ctl; CoreWebView2 web; IDCompositionDevice dcomp; IDCompositionTarget alvo; IDCompositionVisual visual;
-    bool pronta, rastreando, mexendo; IntPtr cursor; string ultimaMidia = ""; readonly System.Windows.Forms.Timer relogio = new() { Interval = 350 }; FileSystemWatcher vigia; int voltas;
+    bool pronta, rastreando; IntPtr cursor; string ultimaMidia = ""; readonly System.Windows.Forms.Timer relogio = new() { Interval = 350 }; FileSystemWatcher vigia; int voltas;
 
     public JanelaMesa(Gerente g, Screen t)
     {
@@ -20,7 +19,7 @@ sealed class JanelaMesa : Form
     }
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80 | 0x00200000 | 0x08000000; return c; } } // fora do Alt+Tab, desenho pela composição, não rouba a frente
     protected override bool ShowWithoutActivation => true;
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Nativo.SoFerramenta(Handle); try { int um = 1; Nativo.DwmSetWindowAttribute(Handle, 33, ref um, 4); } catch { } Fundo(); }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Nativo.SoFerramenta(Handle); try { int um = 1; Nativo.DwmSetWindowAttribute(Handle, 33, ref um, 4); } catch { } papel = IntPtr.Zero; Prender(); }
     void Fundo() => Nativo.SetWindowPos(Handle, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
 
     protected override async void OnLoad(EventArgs e)
@@ -35,7 +34,7 @@ sealed class JanelaMesa : Form
             web.SetVirtualHostNameToFolderMapping("ilhota.app", Path.Combine(Dados.Programa, "interface"), CoreWebView2HostResourceAccessKind.DenyCors);
             web.NavigationStarting += (_, a) => { if (!a.Uri.StartsWith("https://ilhota.app/")) a.Cancel = true; }; web.NewWindowRequested += (_, a) => a.Handled = true;
             web.WebMessageReceived += (_, a) => { if (a.Source.StartsWith("https://ilhota.app/")) try { Mensagem(JsonDocument.Parse(a.TryGetWebMessageAsString()).RootElement); } catch (Exception x) { Dados.Log("mesa: " + x.Message); } };
-            web.NavigationCompleted += (_, _) => { pronta = true; Config(Dados.LerConfig()); relogio.Start(); };
+            web.NavigationCompleted += (_, _) => { pronta = true; Config(Dados.LerConfig()); if (editando) Js("mesa.editar(true)"); relogio.Start(); };
             web.Navigate("https://ilhota.app/mesa.html");
         }
         catch (Exception x) { Dados.Log("mesa: " + x); }
@@ -54,11 +53,11 @@ sealed class JanelaMesa : Form
                     foreach (var r in m.GetProperty("partes").EnumerateArray()) p.AddRectangle(new RectangleF(r.GetProperty("x").GetSingle(), r.GetProperty("y").GetSingle(), r.GetProperty("w").GetSingle(), r.GetProperty("h").GetSingle()));
                     var v = Region; Region = p.PointCount > 0 ? new Region(p) : new Region(new Rectangle(0, 0, 1, 1)); v?.Dispose(); break;
                 }
-            case "mexendo": mexendo = m.GetProperty("sim").GetBoolean(); break;
+            case "fimEdicao": gerente.FimDaEdicao(m.GetProperty("salvar").GetBoolean()); break;
             case "guardar": gerente.MesaMudou(m.GetProperty("mesa").GetRawText()); break;
             case "midia": gerente.ComandoMidia(m.GetProperty("c").GetString(), 0); break;
-            case "foco": Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & ~0x08000000L)); Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } break;
-            case "semFoco": Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x08000000L)); Fundo(); break;
+            case "foco": if (editando) break; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & ~0x08000000L)); Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } break;
+            case "semFoco": if (editando) break; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x08000000L)); Fundo(); break;
             case "atalhos": Atalhos(); break;
             case "abrir":
                 {
@@ -83,46 +82,36 @@ sealed class JanelaMesa : Form
     void Tique()
     {
         if (gerente.UltimaMidia is { } md) { string s = JsonSerializer.Serialize(md); if (s != ultimaMidia) { ultimaMidia = s; Js("mesa.midia(" + s + ")"); } }
-        ConferirLugar();
+        if (++voltas % 6 == 0) Prender();
     }
-    // "Mostrar área de trabalho" (Win+D) traz o papel de parede para a frente de tudo, inclusive das peças. Nessa hora elas
-    // ficam por cima dele (o Windows só aceita isso de janela "sempre visível"); quando um programa volta, descem para trás.
-    bool subiu; int anotados;
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
-    static string Classe(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
-    bool PapelNaFrente()
+
+    // As peças pertencem à área de trabalho do Windows: a janela tem o papel de parede como dona. Assim o Win+D leva as
+    // duas juntas e tudo o mais (programas, menus do botão direito) fica por cima sozinho, sem a Ilhota ficar trocando a ordem.
+    IntPtr papel; bool editando, fechando;
+    void Prender()
     {
-        for (IntPtr h = Handle; (h = GetWindow(h, 3 /* a de cima */)) != IntPtr.Zero;)
-        {
-            if (!Nativo.IsWindowVisible(h) || Classe(h) is not ("WorkerW" or "Progman")) continue;
-            var r = Sistema.Captura.Visivel(h); if (Rectangle.Intersect(r, tela.Bounds).Width > 200) return true;
-        }
-        return false;
+        if (editando || !IsHandleCreated) return;
+        var p = Nativo.FindWindow("Progman", null); if (p == IntPtr.Zero || p == papel && Nativo.IsWindowVisible(Handle)) return;
+        papel = p; Nativo.SetWindowLongPtr(Handle, -8, p); if (Visible && !Nativo.IsWindowVisible(Handle)) Nativo.ShowWindow(Handle, 4); Fundo();
     }
-    public void ConferirLugar()
+    // o Explorador reiniciou: o Windows destrói junto o que pertencia a ele
+    protected override void OnHandleDestroyed(EventArgs e) { base.OnHandleDestroyed(e); if (!Disposing && !fechando && papel != IntPtr.Zero && !Nativo.IsWindow(papel)) gerente.MesaCaiu(); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { fechando = true; base.OnFormClosing(e); }
+
+    public void Editar(bool sim)
     {
-        if (mexendo || !IsHandleCreated) return;
-        try
-        {
-            bool sumiu = !Nativo.IsWindowVisible(Handle) || Nativo.IsIconic(Handle); if (sumiu) Nativo.ShowWindow(Handle, 4);
-            // o menu Iniciar e a própria ilha por cima não contam como "um programa voltou"
-            var f = Nativo.GetForegroundWindow(); GetWindowThreadProcessId(f, out uint dono);
-            bool naMesa = f == IntPtr.Zero || Classe(f) is "WorkerW" or "Progman" or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" || dono == Environment.ProcessId && !Sistema.Janelas.Arquivos.Contains(f);
-            if (sumiu || PapelNaFrente())
-            {
-                if (anotados++ < 5) Dados.Log("área de trabalho à mostra: as peças subiram" + (sumiu ? " (o Windows tinha escondido)" : ""));
-                Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); subiu = true;
-            }
-            else if (subiu && !naMesa || !subiu && ++voltas % 40 == 0) { subiu = false; Fundo(); }
-        }
-        catch { }
+        if (editando == sim) return; editando = sim;
+        long ex = Nativo.GetWindowLongPtr(Handle, -20).ToInt64();
+        Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(sim ? ex & ~0x08000000L : ex | 0x08000000L));
+        Nativo.SetWindowPos(Handle, new IntPtr(sim ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
+        if (sim) { if (tela.Primary) { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } } } else Fundo();
+        Js("mesa.editar(" + (sim ? "true" : "false") + ")");
     }
 
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == 0x0112 && (m.WParam.ToInt64() & 0xFFF0) == 0xF020) { m.Result = IntPtr.Zero; return; }
-        if (m.Msg == 0x21 && (Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & 0x08000000) != 0) { m.Result = (IntPtr)3; return; } // clicar numa peça não a leva para a frente dos programas
+        if (m.Msg == 0x21 && !editando && (Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & 0x08000000) != 0) { m.Result = (IntPtr)3; return; } // clicar numa peça não a leva para a frente dos programas
         if (Mouse(ref m)) return; base.WndProc(ref m);
     }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Js("mesa.saiu()"); }
