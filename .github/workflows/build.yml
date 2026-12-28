@@ -80,20 +80,6 @@ jobs:
           dotnet run --project tests/Interacoes.Tests/Interacoes.Tests.csproj -- "$pasta" restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # Abre a Ilhota de verdade ao lado do Covil publicado. Só no ramo de teste
-      - name: A Ilhota de verdade
-        if: github.ref == 'refs/heads/trabalho'
-        timeout-minutes: 25
-        shell: pwsh
-        run: |
-          npm install --no-save --no-package-lock --silent playwright-core@1.49.1
-          tests/real.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
-          tests/jogos.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
-      - uses: actions/upload-artifact@v4
-        if: always() && github.ref == 'refs/heads/trabalho'
-        continue-on-error: true
-        with: { name: fotos-do-teste, path: 'fotos/*', retention-days: 5 }
-
       - name: Instalador
         shell: pwsh
         run: |
@@ -113,6 +99,20 @@ jobs:
           path: saida/*
           retention-days: 3
 
+      # Abre a Ilhota de verdade ao lado do Covil publicado. Só no ramo de teste
+      - name: A Ilhota de verdade
+        if: github.ref == 'refs/heads/trabalho'
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          npm install --no-save --no-package-lock --silent playwright-core@1.49.1
+          tests/real.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
+          tests/jogos.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/trabalho'
+        continue-on-error: true
+        with: { name: fotos-do-teste, path: 'fotos/*', retention-days: 5 }
+
       - name: Publicar a versão
         if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && inputs.publicar)
         shell: pwsh
@@ -129,7 +129,7 @@ jobs:
   # o desfoque só existe no Windows mais novo: confere lá, com o instalador que acabou de sair. Só no ramo de teste
   desfoque:
     needs: montar
-    if: github.ref == 'refs/heads/trabalho'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trabalho' }}
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
