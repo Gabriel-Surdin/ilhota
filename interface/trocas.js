@@ -69,12 +69,18 @@
   // mostra na tela onde a janela vai ficar
   function encMarcar(i) {
     encSel = i; enc.querySelectorAll('.enc-z').forEach(function (b, n) { b.classList.toggle('sel', n === i); }); prev.hidden = i < 0;
-    if (i >= 0) { var z = encZ[i], a = encLivre, v = P.vao(); var r = onde(z, a, v);
+    if (i >= 0) porPrev(onde(encZ[i], encLivre, P.vao())); else prevAlvo = prevAntes = null;
+    P.reenviar();
+  }
+  function porPrev(r) {
       // a área que a tela mostra é a da posição final junto com a de antes; se seguisse a animação, o retângulo saía cortado
       prevAntes = prevAlvo; prevAlvo = r; clearTimeout(prevFim); prevFim = setTimeout(function () { prevAntes = null; P.reenviar(); }, 260);
       if (!prevAntes) prev.style.transition = 'none'; prev.style.left = r.x + 'px'; prev.style.top = r.y + 'px'; prev.style.width = r.w + 'px'; prev.style.height = r.h + 'px'; if (!prevAntes) { prev.offsetWidth; prev.style.transition = ''; }
-    } else { prevAlvo = prevAntes = null; }
-    P.reenviar();
+  }
+  // arrastando na beira da tela, sem a barra: só o retângulo de onde ela vai ficar
+  function encaixeBorda(z, livre) {
+    if (!enc.hidden) return; if (!z) { prev.hidden = true; prevAlvo = prevAntes = null; P.reenviar(); return; }
+    var k = K(), novo = prev.hidden; prev.hidden = false; porPrev(onde(z, { x: livre.x / k, y: livre.y / k, w: livre.w / k, h: livre.h / k }, P.vao())); if (novo) enviar({ tipo: 'topo' }); P.reenviar();
   }
   enc.addEventListener('mousemove', function (e) { if (!encTecla) return; var b = e.target.closest('[data-z]'); if (b && +b.dataset.z !== encSel) encMarcar(+b.dataset.z); });
   function encFim(i) { mostrarEncaixe(false); enviar({ tipo: 'encaixe', i: i }); }
@@ -216,7 +222,7 @@
     var l = []; if (!osd.hidden) l.push(parte(osd, 26)); if (!colar.hidden) l.push(parte(colar, 26)); if (!enc.hidden) l.push(parte(enc, 26)); if (!prev.hidden) [prevAlvo, prevAntes].forEach(function (r) { if (r) l.push(P.parteDe(r, 18)); }); if (!comp.hidden) l.push(parte(comp, 18)); return l;
   };
   window.trocas = {
-    osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, completar: completar,
+    osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, encaixeBorda: encaixeBorda, completar: completar,
     // clicou fora: a caixa de copiados e a do encaixe fecham; o print também, para não prender a tela
     fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); cpFim(-1); if (!print.hidden) prFim('cancelar'); },
     guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }

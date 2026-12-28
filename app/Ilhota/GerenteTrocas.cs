@@ -34,6 +34,7 @@ sealed partial class Gerente
         bool pode = !saindo && cheiosAntes.Count == 0;
         Sistema.Tecla.PodeVolume = pode && tVolume; Sistema.Tecla.PodePrint = pode && tPrint; Sistema.Tecla.PodePrintTecla = pode && tPrint && tPrintTecla;
         Sistema.Tecla.PodeColar = pode && tColar; Sistema.Tecla.PodeEncaixe = pode && tEncaixe; Sistema.Tecla.PodeExplorador = pode && tExplorador;
+        Sistema.Encaixe.BeirasNossas(pode && tEncaixe);
     }
 
     void ComecarTrocas()
