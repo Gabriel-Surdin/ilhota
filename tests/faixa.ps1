@@ -24,6 +24,8 @@ try {
   Exige ($c.R + $c.G + $c.B -gt 30 -and $c0.R + $c0.G + $c0.B -gt 30) 'a faixa nunca fica preta'
   # sem placa de vídeo não existe desfoque: aí a Ilhota tem que perceber e deixar nítido
   if ($log -match 'entregou preto') { Exige ($c1 -gt 60 -and $c2 -gt 60) 'sem desfoque aqui: percebeu e deixou nítido' } else { Exige ($c1 -lt $s1 / 3 -and $c2 -lt $s2 / 3) 'com app maximizado as duas faixas ficam borradas' }
+  $x = [int]($b.Width / 2); $y = $b.Height - 1; $baixo = 0; while ($m.GetPixel($x, $y).R + $m.GetPixel($x, $y).G + $m.GetPixel($x, $y).B -gt 60) { $y--; $baixo++ }; $topo = $b.Height - 49 - $baixo; $y = $topo + 4; while ($m.GetPixel($x, $y).R + $m.GetPixel($x, $y).G + $m.GetPixel($x, $y).B -le 60) { $y-- }; $cima = 0; while ($m.GetPixel($x, $y).R -lt 240) { $y--; $cima++ }
+  Write-Host "folga da dock: em cima $cima, embaixo $baixo"; Exige ($cima -eq $baixo) 'a folga em cima e embaixo da dock é igual'
   if ($log -match 'entregou preto') { throw 'FALHOU: usou o desfoque do Windows' }
   # menos intensidade = ainda dá para ver as listras
   $p.Kill(); Start-Sleep 2; $m = Foto 'fim'; Exige ((Listras $m 25) -gt 60) 'fechou o app, voltou a ficar nítido'

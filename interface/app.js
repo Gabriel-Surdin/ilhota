@@ -531,6 +531,8 @@
   // 0.15: formato da ilha — 'ilha' (pílula solta no topo), 'integrada' (encostada na borda, com curvas) ou
   // 'barra' (largura toda). Solta pela tela ela sempre vira pílula.
   function formato() { var f = formatoReal(); return f === 'barra' ? 'barra' : notch() || (f === 'integrada' && !lugarAtualCru().solta) ? 'integrada' : 'ilha'; }
+  // a janela da Ilhota é 1 ponto mais baixa que o monitor: o que mora embaixo desconta isso, para a folga ser igual em cima e embaixo
+  function falta() { var d = window.screen ? window.screen.height - window.innerHeight : 0; return d > .2 && d < 2.5 ? 1 / (window.devicePixelRatio || 1) : 0; }
   function ilhaVao() { var v = config.vaoIlha; return typeof v === 'number' ? Math.max(0, Math.min(16, v)) : 3; } // folga entre a ilha, a borda e os apps
   function folgaBorda() { return formato() === 'ilha' ? ilhaVao() : 0; }
   // 0.15.1: barra do Windows mantida — quanto ela ocupa em cima/embaixo deste monitor (px da página); a ilha fica além dela
@@ -549,7 +551,7 @@
   // centro da pílula e para onde ela cresce
   function baseLugar() {
     var l = lugarAtual(), W = window.innerWidth, H = window.innerHeight;
-    if (!l.solta) return { cx: W / 2, cima: l.casa === 'baixo', iy: folgaBorda() + barraWin.cima, ib: folgaBorda() + barraWin.baixo };
+    if (!l.solta) return { cx: W / 2, cima: l.casa === 'baixo', iy: folgaBorda() + barraWin.cima, ib: Math.max(0, folgaBorda() - falta()) + barraWin.baixo };
     var cy = Math.min(Math.max(l.y * H, 30), H - 30);
     var mh = alturaPilula() / 2;
     return { cx: Math.min(Math.max(l.x * W, 40), W - 40), cima: cy > H / 2, iy: cy - mh, ib: H - (cy + mh) };
@@ -3769,6 +3771,7 @@
     ['sino', 'sino', 'Sino'], ['relogio', 'relogio', 'Hora e data'], ['lixeira', 'lixeira', 'Lixeira'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
     .concat(PECAS.filter(function (p) { return ['midia', 'jogo', 'solta'].indexOf(p[0]) >= 0 || atalhoSub(p[0]); }));
   var DOCK_LEVA = { hora: 0, data: 0, desktop: 0, apps: 1, bandeja: 1, sino: 1 }; // da ilha: 1 = o elemento muda para a dock; 0 = a dock tem o dela
+  function dockBase() { return Math.max(0, dockVao() - falta()); }
   function dockVao() { var v = config.dock && config.dock.vao; return typeof v === 'number' ? Math.max(0, Math.min(16, v)) : 3; } // folga embaixo e entre a dock e os apps
   var dockForaTimer = null, dockVol = false, lixo = 0, dockCoberta = true; // dockCoberta: algum app chega na borda de baixo
   var dockEl = document.createElement('div'); dockEl.id = 'dock'; dockEl.className = 'dock'; dockEl.hidden = true; dockEl.setAttribute('role', 'toolbar'); dockEl.setAttribute('aria-label', 'Dock');
@@ -3800,7 +3803,7 @@
   // onde ela fica à vista (a conta não depende da animação de esconder)
   function dockArea() {
     var d = dockCfg(), w = dockEl.offsetWidth;
-    return { x: (window.innerWidth - w) / 2, y: window.innerHeight - barraWin.baixo - dockVao() - d.alt, w: w, h: d.alt };
+    return { x: (window.innerWidth - w) / 2, y: window.innerHeight - barraWin.baixo - dockBase() - d.alt, w: w, h: d.alt };
   }
   function dockEscondida() { return dockEl.classList.contains('fora') || dockEl.classList.contains('cheia'); }
   function dockPartes() {
@@ -3822,7 +3825,7 @@
     }
     var nova = dockEl.hidden; dockEl.hidden = false;
     dockEl.dataset.icdesk = config.iconeDesktop || 'tela';
-    st.setProperty('--dock-alt', d.alt + 'px'); st.setProperty('--ico', (d.alt - 18) + 'px'); st.setProperty('--dock-base', (barraWin.baixo + dockVao()) + 'px');
+    st.setProperty('--dock-alt', d.alt + 'px'); st.setProperty('--ico', (d.alt - 18) + 'px'); st.setProperty('--dock-base', (barraWin.baixo + dockBase()) + 'px');
     d.pecas.forEach(function (x, i) { var el = dockEl1(x.id); if (!el) return; if (dockExtra[x.id]) { if (!x.on) { if (el.parentNode === dockEl) pil.appendChild(el); return; } var at = atalhoSub(x.id); if (at) el.hidden = !atalhoDisponivel(at); } if (el.parentNode !== dockEl) dockEl.appendChild(el); el.style.setProperty('--o', i + 1); el.classList.toggle('peca-off', !x.on); });
     dockVolumeIcone(); dockLixeiraIcone();
     if (nova) { atualizarHora(); enviar({ tipo: 'controles' }); enviar({ tipo: 'lixeira' }); }

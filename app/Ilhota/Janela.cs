@@ -422,7 +422,7 @@ sealed class Janela : Form
                     break;
                 }
             case "abrirApp":
-                { string ia = m.GetProperty("id").GetString(); if (ia == Sistema.Janelas.ARQUIVOS || ia.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(ia); break; }
+                { string qualApp = m.GetProperty("id").GetString(); if (qualApp == Sistema.Janelas.ARQUIVOS || qualApp.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(qualApp); break; }
             case "abrirArquivo": Sistema.Indice.Abrir(m.GetProperty("caminho").GetString()); break;
             // ---------- 0.9: Prateleira, agenda, lembrete
             case "copiados": Sistema.Copiados.Recarregar(); Js_("ilhota.copiados", Sistema.Copiados.Lista()); break;
