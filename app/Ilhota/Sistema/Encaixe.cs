@@ -47,6 +47,7 @@ static class Encaixe
     }
     public static bool Andando => arrastando != IntPtr.Zero && mudouLugar; static int passos;
     static int anotados; static bool eraMax, mudouLugar; static Point lugar;
+    [DllImport("user32.dll")] static extern bool GetClipCursor(out Nativo.RECT r); [DllImport("user32.dll")] static extern bool ClipCursor(IntPtr r);
     static Size Tam(IntPtr h) { GetWindowRect(h, out var r); return new Size(r.R - r.L, r.B - r.T); }
 
     static void Passo()
@@ -58,6 +59,8 @@ static class Encaixe
         if (++passos % 3 == 0) NoLugar.Arrastando();
         var p = Cursor.Position; var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(p)); if (j == null || !j.Pronta) return;
         double k = j.DeviceDpi / 96.0; var b = j.Retangulo;
+        // ao arrastar, o Windows não deixa o mouse entrar no espaço reservado da ilha: as opções de cima e o alto da tela ficavam fora do alcance
+        if (j.Area.Top > b.Top && GetClipCursor(out var preso) && preso.T == j.Area.Top) ClipCursor(IntPtr.Zero);
         bool perto = p.Y - b.Top < 90 * k && Math.Abs(p.X - (b.Left + b.Width / 2)) < 340 * k;
         if (onde == null) { if (perto) Mostrar(j, false); return; }
         bool longe = j != onde || p.Y - b.Top > 260 * k || Math.Abs(p.X - (b.Left + b.Width / 2)) > 460 * k;
