@@ -1,0 +1,13 @@
+/* 0.31: temas de cor. As mesmas cores valem na ilha, no Explorador e nos widgets. Preto, Claro, Vidro, Música e Ilha viva moram no estilo.css. */
+:root.t-grafite { --tb: #1c1e22; --tr: 28, 30, 34; --t1: #282b30; --t2: #33373e; --t3: #41464f; --tt: #f4f5f7; --tf: #a9aeb8; }
+:root.t-areia { --tb: #f4ead6; --tr: 244, 234, 214; --t1: #eadcc0; --t2: #dfceab; --t3: #d1bd94; --tt: #33291a; --tf: #655739; }
+:root.t-oceano { --tb: #06263a; --tr: 6, 38, 58; --t1: #0c3650; --t2: #134763; --t3: #1d5a7b; --tt: #eefaff; --tf: #a6cbdd; }
+:root.t-floresta { --tb: #0e2a1f; --tr: 14, 42, 31; --t1: #163a2c; --t2: #20493a; --t3: #2c5b49; --tt: #f0fbf4; --tf: #a8cbb9; }
+:root.t-vinho { --tb: #2e0b18; --tr: 46, 11, 24; --t1: #431526; --t2: #571f34; --t3: #6c2b43; --tt: #fff2f5; --tf: #dfb0be; }
+:root.tema-cor {
+  --fundo-rgb: var(--tr); --fundo: var(--tb); --painel-bg: var(--tb); --bg: var(--tb); --card: var(--t1); --card2: var(--t2); --card3: var(--t3);
+  --texto: var(--tt); --fraco: var(--tf); --linha: var(--t3); --anel: var(--tb); --pop: var(--t1); --flut: var(--t2);
+  --trilho: color-mix(in srgb, var(--tt) 24%, var(--tb)); --marca: color-mix(in srgb, var(--tt) 52%, var(--tb)); --apagado: color-mix(in srgb, var(--tt) 38%, var(--tb)); --ceu: color-mix(in srgb, var(--tt) 82%, var(--tb));
+  --sobre: color-mix(in srgb, var(--tt) 10%, transparent); --sobre2: color-mix(in srgb, var(--tt) 17%, transparent);
+}
+:root.t-areia { --flut: #33291a !important; }

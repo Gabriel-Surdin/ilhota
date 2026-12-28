@@ -70,6 +70,14 @@ static class Dados
         return "{}";
     }
 
+    // 0.31: sem ajustes em lugar nenhum = primeira vez neste PC. Começa mexendo no mínimo do Windows (a barra de tarefas fica)
+    // até a pessoa escolher o perfil na tela que abre sozinha (telaAbertura, no app.js).
+    public static void PrimeiraVez()
+    {
+        if (LerConfig() == "{}" && !File.Exists(Config))
+            SalvarConfig("{\"abertura\":\"pendente\",\"barraWin\":\"manter\",\"modelo\":\"compacta\",\"altTab\":false,\"teclaWin\":false,\"trocas\":{\"volume\":false,\"print\":false,\"colar\":false,\"encaixe\":false,\"explorador\":false,\"pastas\":false}}");
+    }
+
     static bool Valido(string t)
     {
         if (string.IsNullOrWhiteSpace(t) || t.IndexOf('\0') >= 0) return false;

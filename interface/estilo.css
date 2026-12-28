@@ -965,6 +965,24 @@ html.v-musica .ilha[data-mgrad="todo"].tem-cor-capa .ilha-grad { filter: opacity
 html.v-musica.com-capa body.f-integrada .ilha[data-mgrad="todo"]::before { --cf: color-mix(in srgb, var(--mc3) calc(var(--cor-a) * 100%), transparent); }
 html.v-musica.com-capa body.f-integrada .ilha[data-mgrad="todo"]::after { --cf: color-mix(in srgb, var(--mc1) calc(var(--cor-a) * 100%), transparent); }
 /* escolha do visual em Ajustes > Cores */
+/* 0.31: temas de cor, perfis e primeira abertura */
+.vis-mini.grafite { --vc: #33373e; } .vis-mini.grafite i:nth-child(-n+2) { background: #1c1e22; } .vis-mini.areia { --vc: #dfceab; } .vis-mini.areia i:nth-child(-n+2) { background: #f4ead6; }
+.vis-mini.oceano { --vc: #134763; } .vis-mini.oceano i:nth-child(-n+2) { background: #06263a; } .vis-mini.floresta { --vc: #20493a; } .vis-mini.floresta i:nth-child(-n+2) { background: #0e2a1f; }
+.vis-mini.vinho { --vc: #571f34; } .vis-mini.vinho i:nth-child(-n+2) { background: #2e0b18; }
+.perfis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.perfil { display: flex; flex-direction: column; gap: 5px; padding: 10px 10px 12px; border: 0; border-radius: 18px; background: var(--card2); cursor: pointer; text-align: left; font-size: 13px; line-height: 1.4; transition: background-color .15s; }
+.perfil:hover { background: var(--card3); } .perfil:active { transform: scale(.99); } .perfil[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cor); }
+.perfil > b { font-size: 15px; margin-top: 5px; } .perfil small { margin-top: auto; font-size: 12.5px; }
+.pf-mini { position: relative; height: 92px; border-radius: 11px; overflow: hidden; background: linear-gradient(#6f9bcf, #eec7a6 62%, #2f6a80 63%); }
+.pf-mini i { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 8px; background: #000; }
+.pf-mini i:nth-child(1) { top: 6px; width: 64px; height: 10px; } .pf-mini.pf-ilha i:nth-child(1) { width: 108px; }
+.pf-mini i:nth-child(2) { bottom: 6px; width: 108px; height: 13px; } .pf-mini.pf-ilha i:nth-child(2) { display: none; }
+.pf-mini.pf-essencial i:nth-child(2) { left: 0; transform: none; bottom: 0; width: 100%; height: 13px; border-radius: 0; background: #eef1f6; }
+.pf-mini i:nth-child(3), .pf-mini i:nth-child(4) { top: 24px; left: 12%; transform: none; width: 34%; height: 42px; border-radius: 5px; background: #f7f8fa; } .pf-mini i:nth-child(4) { left: 54%; display: none; } .pf-mini.pf-completo i:nth-child(4) { display: block; }
+.painel.abrindo .abas, .painel.abrindo .cena { display: none; }
+.abertura { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 4px 18px 8px; } .abertura h1 { margin: 0 0 18px; font: 700 28px/1.15 'Space Grotesk', sans-serif; }
+.ab-meio { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px; } .ab-meio .perfis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ab-meio .pf-mini { height: 118px; } .ab-meio .pf-mini :is(i:nth-child(3), i:nth-child(4)) { height: 58px; } .ab-meio .visual { background: var(--card); } .ab-meio .perfil { background: var(--card); } .ab-meio :is(.visual, .perfil):hover { background: var(--card2); }
+.ab-pe { display: flex; align-items: center; gap: 10px; padding-top: 14px; } .ab-bolas { flex: 1; display: flex; gap: 7px; } .ab-bolas i { width: 8px; height: 8px; border-radius: 4px; background: var(--card3); transition: width .25s var(--mola); } .ab-bolas i.on { width: 24px; background: var(--cor); }
 .visuais { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .visual { display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; border: 0; border-radius: 16px; background: var(--card2); cursor: pointer; font-size: 13px; font-weight: 600; text-align: center; transition: background-color .15s; }
 .visual:hover { background: var(--card3); }

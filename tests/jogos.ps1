@@ -8,6 +8,7 @@ $dados = "$env:LOCALAPPDATA\Covil"
 try {
   # sobras do Assistente (até a 0.29): saem sozinhas ao abrir, e o que é da pessoa fica
   $velho = "$env:LOCALAPPDATA\Ilhota\assistente-codex\runtime"; New-Item -ItemType Directory $velho, "$env:USERPROFILE\.codex" -Force | Out-Null; 'x' | Set-Content "$velho\codex.exe"; [IO.File]::WriteAllText("$env:USERPROFILE\.codex\config.toml", "model = 'x'`n[mcp_servers.ilhota_interacoes]`ncommand = 'C:\IlhotaInteracoes.exe'`n")
+  New-Item -ItemType Directory "$env:APPDATA\Ilhota" -Force | Out-Null; [IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"aba":"inicio"}')
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota; Parte 'sem'
   if ((Test-Path $velho) -or (Get-Content "$env:USERPROFILE\.codex\config.toml" -Raw) -ne "model = 'x'`n") { throw 'FALHOU: sobras do Assistente' } else { Write-Host '[teste] ok: as sobras do Assistente saíram' }
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null

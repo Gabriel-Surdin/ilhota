@@ -13,7 +13,7 @@ function ambiente(fo='barra',baixo=false,dpi=1){
   const classes=new Set(['fechada']),mensagens=[],m={corConteudo:'auto',fundo:30,blur:60,alt:44};
   const ret={left:fo==='barra'?0:400,top:baixo?836:0,width:largura,height:44};
   const ilha={dataset:{},classList:{contains:k=>classes.has(k)},style:{getPropertyValue:k=>k==='--larg-pilula'?largura+'px':''},getBoundingClientRect:()=>ret};
-  const ctx=vm.createContext({visual:()=>'preta',corDestaque:()=>ctx.config.cor,config:{modoIlha:'porcima',modelo:'completa',cor:'#FFFFFF'},configCarregada:true,mostrandoCompleta:false,
+  const ctx=vm.createContext({visual:()=>'preta',temaClaro:()=>false,corDestaque:()=>ctx.config.cor,config:{modoIlha:'porcima',modelo:'completa',cor:'#FFFFFF'},configCarregada:true,mostrandoCompleta:false,
     formato:()=>fo,modeloVisivel:()=>m,ilha,autoEscondida:false,fechadaParada:()=>!classes.has('fechando')&&!classes.has('aberta'),
     window:{innerWidth:1280,innerHeight:880,devicePixelRatio:dpi},Date:{now:()=>agora},enviar:o=>mensagens.push(JSON.parse(JSON.stringify(o)))});
   vm.runInContext(require('./sem-dock.cjs')+js.slice(inicio,fim),ctx);

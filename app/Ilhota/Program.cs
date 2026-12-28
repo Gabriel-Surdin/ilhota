@@ -39,6 +39,7 @@ static class Program
 
         Dados.Log("abrindo a Ilhota " + Dados.Versao + (args.Contains("--logon") ? " (início com o Windows, PC ligado há " + Environment.TickCount64 / 1000 + " s)" : ""));
         Sistema.Baloes.Conferir(File.Exists(Dados.Config), Path.Combine(Dados.Pasta, "baloes-originais.txt"));
+        Dados.PrimeiraVez();
         Guardiao.Iniciar();
         // Abrindo com o Windows: garante a tarefa de início rápido (em segundo plano, não atrasa a ilha)
         Task.Run(() => { try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"); if (k?.GetValue("Ilhota") != null) Inicio.Garantir(); } catch { } });

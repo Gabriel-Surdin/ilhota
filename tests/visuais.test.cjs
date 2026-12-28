@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const js=fs.readFileSync(path.join(__dirname,'../interface/app.js'),'utf8').replace(/\r\n/g,'\n'),janela=fs.readFileSync(path.join(__dirname,'../app/Ilhota/Janela.cs'),'utf8');
+const jan={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../interface/temas.js'),'utf8'),{window:jan});const TEMAS=jan.TEMAS;
 function ambiente(config={}){
   const m={compacta:{fundo:100,blur:0},completa:{fundo:80,blur:10}},classes=new Set();
-  const ctx=vm.createContext({config,$:()=>null,pedirTempo(){},tempo:null,modelos:()=>m,corClara:h=>h==='#FFFFFF',salvar(){},aplicarModo(){},configCarregada:false,corCapa:null,corCapa2:null,midia:null,setTimeout(){},clearTimeout(){},
+  const ctx=vm.createContext({TEMAS,config,$:()=>null,pedirTempo(){},tempo:null,modelos:()=>m,corClara:h=>h==='#FFFFFF',salvar(){},aplicarModo(){},configCarregada:false,corCapa:null,corCapa2:null,midia:null,setTimeout(){},clearTimeout(){},
     document:{documentElement:{classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k),add:k=>classes.add(k),remove:k=>classes.delete(k)},style:{setProperty(){}}}}});
   vm.runInContext(js.slice(js.indexOf('  // ---------- 0.19: visual da Ilhota inteira'),js.indexOf('  function salvar() {')),ctx);return {ctx,m,classes};
 }
@@ -50,4 +51,9 @@ test('Ilha viva: a cor segue o relógio sem saltos e o clima vem do tempo da cid
   assert.deepEqual([0,2,3,51,63,82,95].map(c=>e(720,c).ceu),['limpo','nuvens','nublado','garoa','chuva','temporal','temporal']);
   assert.equal(e(1200,0).dorme,false);assert.equal(e(1380,0).dorme,true);assert.equal(e(180,0).dorme,true);assert.equal(e(720,0).dorme,false);
   assert.equal(ctx.cenaEstado(720,null).ceu,'limpo');assert.equal(ctx.corDestaque(),'#FFE3AE');
+});
+test('temas de cor: classe, destaque próprio e texto escuro no claro',()=>{
+  const {ctx,classes}=ambiente();ctx.escolherVisual('areia');assert(classes.has('v-clara')&&classes.has('t-areia')&&classes.has('tema-cor')&&ctx.temaClaro());
+  ctx.escolherVisual('oceano');assert(!classes.has('v-clara')&&!classes.has('t-areia')&&classes.has('t-oceano'));assert.equal(ctx.corDestaque(),'#6FD6FF');
+  assert.equal(ambiente({visual:'oceano',cor:'#FF7A3D'}).ctx.corDestaque(),'#FF7A3D');ctx.escolherVisual('preta');assert(!classes.has('tema-cor'));
 });

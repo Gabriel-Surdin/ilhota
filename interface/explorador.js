@@ -325,7 +325,7 @@
   };
 
   // ---------------------------------------------------------------- o que o programa manda
-  function visual(c) { document.documentElement.classList.toggle('clara', c.visual === 'clara'); var cor = /^#[0-9a-f]{6}$/i.test(c.cor || '') ? c.cor : '#ffffff', r = parseInt(cor.slice(1), 16), luz = ((r >> 16) * 299 + (r >> 8 & 255) * 587 + (r & 255) * 114) / 1000; if (c.visual === 'clara' && luz > 185) { cor = '#1f4fe0'; luz = 90; } document.documentElement.style.setProperty('--cor', cor); document.documentElement.style.setProperty('--cor-txt', luz > 150 ? '#000' : '#fff'); }
+  function visual(c) { var v = c.visual === 'ilha' ? 'preta' : c.visual || 'musica', h = document.documentElement, cor = TEMAS.destaque(v, c.cor), r = parseInt(cor.slice(1), 16), luz = ((r >> 16) * 299 + (r >> 8 & 255) * 587 + (r & 255) * 114) / 1000; h.classList.toggle('clara', TEMAS.claro(v)); TEMAS.classes(h, v); h.style.setProperty('--cor', cor); h.style.setProperty('--cor-txt', luz > 150 ? '#000' : '#fff'); }
   window.exp = {
     comecar: function (c, i) { cfg = c.explorador && typeof c.explorador === 'object' ? c.explorador : {}; visual(c); document.body.classList.toggle('max', !!i.max); prontas = true; novaAba(i.caminho || 'inicio'); if (i.marcar && i.marcar.length) A().marcar = i.marcar; lugaresNovos(); area.focus(); this.maximizada(i.max); },
     config: function (c) { visual(c); var n = c.explorador; if (n && JSON.stringify(n) !== JSON.stringify(cfg)) { cfg = n; if (abas.length) { abas.forEach(ordenar); desenharLado(); desenhar(); } } },

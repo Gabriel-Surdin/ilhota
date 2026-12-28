@@ -11,6 +11,15 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   const clica = (s) => ver((x) => { const e = document.querySelector(x); if (!e) return false; e.click(); return true; }, s);
   const lz = async (k) => ok(await clica(`[data-lz="${k}"]`), 'clicou em ' + k);
   const pc = async (sub) => { if (await ver(() => document.querySelector('#painel').hidden)) { await clica('[data-peca=hora]'); await dorme(1200); } await clica('[data-aba=pc]'); await dorme(500); await lz('sub:' + sub); };
+  if (parte === 'primeira') {
+    await espera(() => !!document.querySelector('.abertura') && !document.querySelector('#painel').hidden, 30, 'a configuração inicial abriu sozinha');
+    ok(await ver(() => document.querySelector('.perfil[aria-pressed=true]').dataset.perfil === 'essencial'), 'começa no Essencial'); await dorme(1500);
+  }
+  if (parte === 'primeirailha') { ok(await clica('[data-perfil=ilha]'), 'escolheu Só a ilha'); await dorme(3000); ok(await ver(() => document.querySelector('.perfil[aria-pressed=true]').dataset.perfil === 'ilha'), 'o perfil valeu'); }
+  if (parte === 'primeirafim') {
+    await clica('[data-perfil=essencial]'); await dorme(2500); await clica('[data-abertura=avancar]'); await dorme(400); await clica('[data-visual=oceano]'); await dorme(400); await clica('[data-abertura=avancar]'); await dorme(400);
+    ok(await ver(() => !!document.querySelector('#campo-cidade')), 'chegou nas preferências'); await clica('[data-abertura=avancar]'); await dorme(1500); ok(await ver(() => !document.querySelector('.abertura') && !!document.querySelector('.inicio9')), 'terminou no Início');
+  }
   if (parte === 'limpeza') {
     await dorme(3000); await pc('limpeza'); await espera(() => !!document.querySelector('[data-lz="item:temp"]'), 120, 'achou os temporários');
     await espera(() => !!document.querySelector('.lz-num'), 420, 'mediu o disco'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));

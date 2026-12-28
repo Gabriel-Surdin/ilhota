@@ -13,7 +13,15 @@ try {
   $velho = "$env:LOCALAPPDATA\Temp\ilhota-velho.tmp"; [IO.File]::WriteAllBytes($velho, (New-Object byte[] 30MB)); (Get-Item $velho).CreationTime = (Get-Date).AddDays(-5); (Get-Item $velho).LastWriteTime = (Get-Date).AddDays(-5)
   $novo = "$env:LOCALAPPDATA\Temp\ilhota-novo.tmp"; [IO.File]::WriteAllBytes($novo, (New-Object byte[] 1MB))
   New-Item $ini -Force | Out-Null; Set-ItemProperty $ini 'AppDeTeste' "$env:WINDIR\notepad.exe"
-  $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota
+  # 0.31: PC sem ajustes: abre a configuração inicial, a barra do Windows fica até a pessoa escolher outro perfil e volta ao fechar
+  Add-Type -Namespace T -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string n); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);'
+  function Barra { $h = [IntPtr]::Zero; while (($h = [T.B]::FindWindowEx([IntPtr]::Zero, $h, 'Shell_TrayWnd', [NullString]::Value)) -ne [IntPtr]::Zero) { if ((Get-CimInstance Win32_Process -Filter "Name='explorer.exe'") -and [T.B]::FindWindowEx($h, [IntPtr]::Zero, 'Start', [NullString]::Value) -ne [IntPtr]::Zero) { return [T.B]::IsWindowVisible($h) } }; return $null }
+  Remove-Item "$env:APPDATA\Ilhota\config.json*" -ErrorAction SilentlyContinue; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota
+  Parte 'primeira'; Exige ((Barra) -ne $false) 'na primeira abertura a barra do Windows continua'
+  Parte 'primeirailha'; Exige ((Barra) -ne $true) 'no perfil Só a ilha a barra some'
+  Parte 'primeirafim'; $c = Get-Content "$env:APPDATA\Ilhota\config.json" -Raw | ConvertFrom-Json; Exige ($c.abertura -eq 'feita' -and $c.visual -eq 'oceano' -and $c.barraWin -eq 'manter' -and $c.altTab -eq $false) 'as escolhas foram salvas'
+  (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; Exige ((Barra) -ne $false) 'ao fechar, a barra do Windows está lá'
+  [IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"aba":"inicio"}'); Start-Process $Ilhota
   Parte 'limpeza'; Exige (-not (Test-Path $velho)) 'o temporário velho saiu'; Exige (Test-Path $novo) 'o temporário novo ficou'
   $vw = "$env:WINDIR\Temp\ilhota-velho.tmp"; [IO.File]::WriteAllBytes($vw, (New-Object byte[] 30MB)); (Get-Item $vw).CreationTime = (Get-Date).AddDays(-5); (Get-Item $vw).LastWriteTime = (Get-Date).AddDays(-5)
   Parte 'ajudante'; Exige (-not (Test-Path $vw)) 'o temporário do Windows saiu'; Parte 'memoria'; Parte 'ajudantefim'; Exige (-not (Test-Path "$env:ProgramFiles\Ilhota")) 'desligar tira o ajudante'
