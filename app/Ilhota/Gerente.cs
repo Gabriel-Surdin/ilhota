@@ -22,18 +22,9 @@ sealed partial class Gerente : ApplicationContext
     {
         Barra.Esconder();
         CriarJanelas();
-        // Prateleira > Copiados: ouve a área de transferência e manda a lista para todas as ilhas
-        Sistema.Assistente.ParaPagina = o => MandarAssistente("claude", o);
-        Sistema.Assistente.ParaChatGPT = o => MandarAssistente("chatgpt", o);
-        Sistema.Interacoes.Mudou = () => contexto?.Post(_ =>
-        {
-            if (!saindo) Todas("window.ilhota && ilhota.interacoes(" + JsonSerializer.Serialize(Sistema.Interacoes.Estado()) + ")");
-        }, null);
-        Sistema.Assistente.PerguntarPagina = js => janelas.FirstOrDefault()?.Avaliar(js) ?? Task.FromResult("");
-        Sistema.Prateleira.Mudou += () => Todas("window.ilhota && ilhota.prateleira && ilhota.prateleira(" + JsonSerializer.Serialize(Sistema.Prateleira.Estado()) + ")");
-        Sistema.Copiados.Mudou = () => Todas("window.ilhota && ilhota.copiados && ilhota.copiados(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
+        Sistema.Copiados.Mudou = () => Todas("window.trocas && trocas.copiados(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
         Sistema.Copiados.Iniciar();
-        Sistema.PonteExterna.Ligar();
+        _ = Task.Run(Sistema.Faxina.Fazer);
         Sistema.Jogos.Comecar(Todas, () => telaCheia);
         relogio.Tick += (s, e) => Tique();
         relogio.Start();
@@ -76,39 +67,11 @@ sealed partial class Gerente : ApplicationContext
         ligar.Start();
     }
 
-    // As páginas são recriadas quando os monitores mudam. O histórico da sessão
-    // em memória e a fila de interações pertencem ao gerente, não à WebView.
-    readonly Dictionary<string, List<JsonElement>> eventosAssistente = new() { ["claude"] = new(), ["chatgpt"] = new() };
-    void MandarAssistente(string ia, object evento)
-    {
-        var e = JsonSerializer.SerializeToElement(evento);
-        contexto?.Post(_ =>
-        {
-            if (saindo) return;
-            var l = eventosAssistente[ia];
-            string tipo = e.GetProperty("tipo").GetString();
-            if (tipo == "nova") l.Clear();
-            if (tipo is "estado" or "uso" or "entrando" or "instalando" or "erroLogin" or "externaEstado" or "externa")
-                l.RemoveAll(x => x.GetProperty("tipo").GetString() == tipo);
-            // Compactar deltas adjacentes evita um histórico de milhares de caracteres isolados.
-            if (tipo == "delta" && l.Count > 0 && l[^1].GetProperty("tipo").GetString() == "delta")
-            {
-                var txt = l[^1].GetProperty("texto").GetString() + e.GetProperty("texto").GetString();
-                l[^1] = JsonSerializer.SerializeToElement(new { tipo = "delta", texto = txt });
-            }
-            else l.Add(e);
-            if (l.Count > 2000) l.RemoveRange(0, l.Count - 2000);
-            Todas("window.ilhota && ilhota.assistente(" + JsonSerializer.Serialize(ia) + "," + e.GetRawText() + ")");
-        }, null);
-    }
-
     // ---------- notificações
     void AvisosChegaram(List<Dictionary<string, object>> novos)
     {
         if (saindo) return;
         var historico = Sistema.Avisos.Historico();
-        // Aviso dos apps (inclusive "terminei" do ChatGPT e do Claude) é sempre aviso comum, sem botões.
-        // Cartão com botões só existe para pergunta ou permissão de verdade (Interacoes.Pedir).
         if (novos.Count > 0) Dados.Log("notificações: " + novos.Count + " chegada(s)");
         string lista = JsonSerializer.Serialize(historico);
         bool silencio = Sistema.Rapido.NaoPerturbe() == 1;
@@ -450,7 +413,6 @@ sealed partial class Gerente : ApplicationContext
         saindo = true; Sistema.Tecla.PodeTrocar = false;
         relogio.Stop(); ponteiro.Stop(); cheia.Stop(); esperaMonitores?.Stop();
         Sistema.Tecla.Parar(); Sistema.Janelas.Parar(); Sistema.Avisos.Parar(); Sistema.Bandeja.Parar();
-        Sistema.PonteExterna.Parar(); Sistema.Assistente.CancelarLogin(); Sistema.Assistente.Nova(); Sistema.CodexAssistente.Nova();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= MonitoresMudaram;
         FecharTrocas();
         foreach (var s in sites.Values) { try { s.Close(); } catch { } }
@@ -558,9 +520,7 @@ sealed partial class Gerente : ApplicationContext
     }
 
     public void JanelaPronta(Janela j) { InicializarBandeja(); janelasAntes.Remove(j); AtualizarJanelas(); MandarIndice(j); MandarAvisos(j);
-        j.JsDeFora("window.ilhota && ilhota.interacoes(" + JsonSerializer.Serialize(Sistema.Interacoes.Estado()) + ")");
         j.JsDeFora(Sistema.Jogos.Estado());
-        j.JsDeFora("window.ilhota && ilhota.assistenteRepor(" + JsonSerializer.Serialize(eventosAssistente) + ")");
         MandarBandeja(j); PedirMidia(); cobertosAntes.Clear(); cobertosAntes.Add("?"); }
 
     // ---------- busca (tecla Windows): abre na ilha do monitor onde está o ponteiro

@@ -13,8 +13,7 @@ function bloco(a,b) {
 const fontes = {
   spotify:['musica','fonteMusica'], ytmusic:['musica','fonteMusica'],
   whatsapp:['whatsapp','fonteConversa'], discord:['whatsapp','fonteConversa'],
-  teams:['whatsapp','fonteConversa'], slack:['whatsapp','fonteConversa'],
-  copiados:['prateleira','pratSub'], arquivos:['prateleira','pratSub']
+  teams:['whatsapp','fonteConversa'], slack:['whatsapp','fonteConversa']
 };
 function node() {
   const classes=new Set(), attrs={}, props={}, filhos=[];
@@ -106,7 +105,7 @@ test('clique no atalho encaminha diretamente cada fonte, respeitando abas desati
     assert(consumido);assert.equal(aberturas.at(-1),aba);assert.equal(ctx.config[chave],id);
   }
   ctx.config.subOff=['spotify'];assert.equal(ctx.abrirAtalhoSub('atalho-spotify'),false);
-  ctx.config.abasOff=['prateleira'];assert.equal(ctx.abrirAtalhoSub('atalho-arquivos'),false);
+  ctx.config.abasOff=['whatsapp'];assert.equal(ctx.abrirAtalhoSub('atalho-discord'),false);
   assert.equal(ctx.abrirAtalhoSub('atalho-inexistente'),false);
   assert.equal(aberturas.length,Object.keys(fontes).length);
 });

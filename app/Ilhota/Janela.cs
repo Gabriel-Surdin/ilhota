@@ -232,23 +232,12 @@ sealed class Janela : Form
         catch (Exception e) { t.TrySetException(e); }
         return t.Task;
     }
-    // roda JS e devolve o resultado (JSON) — o assistente usa para ler agenda e clima da página
-    public Task<string> Avaliar(string s)
-    {
-        var t = new TaskCompletionSource<string>();
-        try { BeginInvoke(async () => { try { t.TrySetResult(pronta ? await web.ExecuteScriptAsync(s) : ""); } catch (Exception e) { t.TrySetException(e); } }); }
-        catch (Exception e) { t.TrySetException(e); }
-        return t.Task;
-    }
-
     // ---------------------------------------------------------------- mensagens da página
     void Mensagem(string texto)
     {
         JsonElement m;
         try { m = JsonDocument.Parse(texto).RootElement; } catch { return; }
         if (!m.TryGetProperty("tipo", out var t)) return;
-        string ia = m.TryGetProperty("ia", out var prov) && prov.ValueKind == JsonValueKind.String && prov.GetString() == "chatgpt" ? "chatgpt" : "claude";
-        bool gpt = ia == "chatgpt";
         switch (t.GetString())
         {
             case "forma": Forma(m); break;
@@ -426,9 +415,7 @@ sealed class Janela : Form
             case "abrirApp":
                 { string qualApp = m.GetProperty("id").GetString(); if (qualApp == Sistema.Janelas.ARQUIVOS || gerente.ExploradorLigado && qualApp.Equals("Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase) || qualApp.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(qualApp); break; }
             case "abrirArquivo": Sistema.Indice.Abrir(m.GetProperty("caminho").GetString()); break;
-            // ---------- 0.9: Prateleira, agenda, lembrete
-            case "copiados": Sistema.Copiados.Recarregar(); Js_("ilhota.copiados", Sistema.Copiados.Lista()); break;
-            case "copiar": Sistema.Copiados.Copiar(m.GetProperty("id").ToString()); break;
+            // ---------- 0.9: copiados, agenda, lembrete
             case "copiadoFixar": Sistema.Copiados.Fixar(m.GetProperty("id").ToString()); break;
             case "copiadoTirar": Sistema.Copiados.Tirar(m.GetProperty("id").ToString()); break;
             case "copiadosLimpar": Sistema.Copiados.Limpar(); break;
@@ -436,65 +423,6 @@ sealed class Janela : Form
                 {
                     string c = m.GetProperty("caminho").GetString();
                     try { if (gerente.ExploradorLigado) gerente.AbrirPasta(Path.GetDirectoryName(c), new[] { c }); else System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + c + "\""); } catch (Exception e) { Dados.Log("mostrar na pasta: " + e.Message); }
-                    break;
-                }
-            case "arquivosConferir":
-                {
-                    var l = m.GetProperty("caminhos").EnumerateArray().Select(x => x.GetString()).ToList();
-                    EmSegundoPlano(() => { Js_("ilhota.arquivosExistem", l.Where(c => File.Exists(c) || Directory.Exists(c)).ToList()); return Task.CompletedTask; });
-                    break;
-                }
-            case "arrastarArquivo": ArrastarParaFora(m.GetProperty("caminho").GetString()); break;
-            // ---------- Parte 2: assistente
-            case "assistenteEstado": EmSegundoPlano(async () =>
-                { var e = gpt ? await Sistema.CodexAssistente.Estado() : await Sistema.Assistente.Estado(); e["tipo"] = "estado"; Sistema.Assistente.Emitir(ia, e); }); break;
-            case "assistenteInstalar": EmSegundoPlano(async () =>
-                {
-                    Sistema.Assistente.Emitir(ia, new { tipo = "instalando" });
-                    var resultado = gpt ? await Sistema.CodexAssistente.Instalar() : await Sistema.Assistente.Instalar();
-                    var estado = gpt ? await Sistema.CodexAssistente.Estado() : await Sistema.Assistente.Estado();
-                    estado["tipo"] = "estado"; Sistema.Assistente.Emitir(ia, estado);
-                    if (!resultado.Item1) Sistema.Assistente.Emitir(ia, new { tipo = "erroLogin", texto = resultado.Item2 });
-                }); break;
-            case "assistenteEntrar": EmSegundoPlano(async () =>
-                {
-                    if (gpt) await Sistema.CodexAssistente.Entrar();
-                    else
-                    {
-                        Sistema.Assistente.Emitir(ia, new { tipo = "entrando" });
-                        bool ok = await Sistema.Assistente.Entrar();
-                        var e = await Sistema.Assistente.Estado(); e["tipo"] = "estado"; Sistema.Assistente.Emitir(ia, e);
-                        if (!ok || !(bool)e["logado"]) Sistema.Assistente.Emitir(ia, new { tipo = "erroLogin", texto = "O Claude não confirmou o login. Tente novamente." });
-                    }
-                }); break;
-            case "assistenteExternoEstado":
-                Sistema.Assistente.Emitir(ia, new { tipo = "externaEstado", ligada = Sistema.PonteExterna.Habilitada(ia),
-                    instalada = (gpt ? Sistema.CodexAssistente.Achar() : Sistema.Assistente.AcharClaude()) != null });
-                break;
-            case "assistenteExterno":
-                {
-                    bool ligar = m.GetProperty("ligar").GetBoolean();
-                    EmSegundoPlano(async () =>
-                    {
-                        string msg = await Sistema.PonteExterna.Configurar(ia, ligar);
-                        Sistema.Assistente.Emitir(ia, new { tipo = "externa", texto = msg, ligada = Sistema.PonteExterna.Habilitada(ia) });
-                    }); break;
-                }
-            case "assistenteCancelarLogin": if (gpt) EmSegundoPlano(Sistema.CodexAssistente.CancelarLogin); else Sistema.Assistente.CancelarLogin(); break;
-            case "assistenteReabrirLogin": if (!gpt) Sistema.Assistente.ReabrirLogin(); break;
-            case "assistenteCodigoLogin": if (!gpt) Sistema.Assistente.CodigoLogin(m.GetProperty("codigo").GetString()); break;
-            case "assistenteEnviar":
-                { string txt = m.GetProperty("texto").GetString(); EmSegundoPlano(() => gpt ? Sistema.CodexAssistente.Enviar(txt) : Sistema.Assistente.Enviar(txt)); break; }
-            case "assistenteUso": EmSegundoPlano(async () =>
-                { var u = gpt ? await Sistema.CodexAssistente.Uso() : await Sistema.Assistente.Uso(); Sistema.Assistente.Emitir(ia, new { tipo = "uso", uso = u }); }); break;
-            case "interacaoResposta":
-                {
-                    var id = m.GetProperty("id").GetString();
-                    var sim = m.GetProperty("sim").GetBoolean();
-                    var respostas = m.TryGetProperty("respostas", out var rv) && rv.ValueKind == JsonValueKind.Object
-                        ? rv.Deserialize<Dictionary<string, string[]>>() : new Dictionary<string, string[]>();
-                    if (!Sistema.Interacoes.Responder(id, sim, respostas))
-                        Js_("ilhota.aviso", "Esta solicitação não está mais pendente ou precisa de uma resposta completa.");
                     break;
                 }
             case "saltos":
@@ -507,18 +435,6 @@ sealed class Janela : Form
                     break;
                 }
             case "saltoAbrir": Sistema.Saltos.Abrir(m.GetProperty("id").GetString()); break;
-            case "assistenteParar": if (gpt) EmSegundoPlano(Sistema.CodexAssistente.Parar); else Sistema.Assistente.Parar(); break;
-            case "assistenteNovo": if (gpt) Sistema.CodexAssistente.Nova(); else Sistema.Assistente.Nova(); break;
-            case "assistenteDesfazer": { string id = m.GetProperty("id").GetString(); EmSegundoPlano(() => { var r = Sistema.Assistente.Desfazer(id); Sistema.Assistente.Emitir(ia, new { tipo = "desfeito", id, texto = r }); return Task.CompletedTask; }); break; }
-            case "pratEstado": EmSegundoPlano(() => { Js_("ilhota.prateleira", Sistema.Prateleira.Estado()); return Task.CompletedTask; }); break;
-            case "pratGuardar":
-                {
-                    var l = m.GetProperty("caminhos").EnumerateArray().Select(x => x.GetString()).ToList();
-                    EmSegundoPlano(async () => { int n = await Sistema.Prateleira.Guardar(l); Js_("ilhota.prateleira", Sistema.Prateleira.Estado()); if (n < l.Count) Js("window.ilhota && ilhota.aviso('Não consegui copiar " + (l.Count - n) + " para o Drive')"); });
-                    break;
-                }
-            case "pratTirar": { string c = m.GetProperty("caminho").GetString(); EmSegundoPlano(() => { Sistema.Prateleira.Tirar(c); Js_("ilhota.prateleira", Sistema.Prateleira.Estado()); return Task.CompletedTask; }); break; }
-            case "pratAbrirPasta": { var pp = Sistema.Prateleira.Pasta(); if (pp != null && gerente.ExploradorLigado) gerente.AbrirPasta(pp); else if (pp != null) try { System.Diagnostics.Process.Start("explorer.exe", "\"" + pp + "\""); } catch { } break; }
             case "agenda":
                 {
                     var urls = m.GetProperty("urls").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
@@ -526,6 +442,7 @@ sealed class Janela : Form
                     break;
                 }
             case "escolherImagem": EscolherImagem(); break;
+            case "aceitaSoltar": aceitaSoltar = m.GetProperty("v").GetBoolean(); break;
             case "imagemDoArquivo": { string c = m.GetProperty("caminho").GetString(); EmSegundoPlano(() => { ImagemDoArquivo(c); return Task.CompletedTask; }); break; }
             case "recentes": EmSegundoPlano(() => { Js_("ilhota.recentes", Sistema.Indice.Recentes()); return Task.CompletedTask; }); break;
             case "comando": Comando(m.GetProperty("nome").GetString()); break;
@@ -1054,8 +971,9 @@ sealed class Janela : Form
         return r;
     }
 
-    // ---------------------------------------------------------------- 0.9: arquivos (Prateleira)
-    // Soltar arquivos na ilha: guarda na Prateleira. A página só vê o nome; o caminho vem daqui.
+    // ---------------------------------------------------------------- arquivos arrastados para cima da ilha
+    // Só a lixeira da dock e a imagem do lembrete recebem: a página diz quando (aceitaSoltar) e o ponteiro mostra.
+    bool aceitaSoltar;
     Point ultimoArrasto; string[] ultimosSoltos = Array.Empty<string>();
     void LigarSoltar()
     {
@@ -1063,10 +981,10 @@ sealed class Janela : Form
         DragEnter += (s, e) =>
         {
             bool arq = e.Data?.GetDataPresent(DataFormats.FileDrop) == true;
-            e.Effect = arq ? DragDropEffects.Link : DragDropEffects.None;
+            aceitaSoltar = false; e.Effect = DragDropEffects.None;
             if (arq) Js("window.ilhota && ilhota.recebendo && ilhota.recebendo(true)");
         };
-        DragOver += (s, e) => { var p = PointToClient(new Point(e.X, e.Y)); if (p != ultimoArrasto) { ultimoArrasto = p; Js($"window.ilhota && ilhota.arrastando({p.X},{p.Y})"); } };
+        DragOver += (s, e) => { e.Effect = aceitaSoltar ? DragDropEffects.Link : DragDropEffects.None; var p = PointToClient(new Point(e.X, e.Y)); if (p != ultimoArrasto) { ultimoArrasto = p; Js($"window.ilhota && ilhota.arrastando({p.X},{p.Y})"); } };
         DragLeave += (s, e) => { Js("window.ilhota && ilhota.arrastando(null)"); };
         DragLeave += (s, e) => Js("window.ilhota && ilhota.recebendo && ilhota.recebendo(false)");
         DragDrop += (s, e) =>
@@ -1079,26 +997,10 @@ sealed class Janela : Form
                 try { if (!pasta) tam = new FileInfo(c).Length; } catch { }
                 return new Dictionary<string, object> { ["caminho"] = c, ["nome"] = Path.GetFileName(c.TrimEnd('\\')), ["tam"] = tam, ["pasta"] = pasta, ["onde"] = Path.GetFileName(Path.GetDirectoryName(c.TrimEnd('\\')) ?? "") };
             }).ToList();
-            Dados.Log($"prateleira: {l.Count} arquivo(s) solto(s)");
+            Dados.Log($"arrastar: {l.Count} arquivo(s) solto(s)");
             ultimosSoltos = caminhos; var onde = PointToClient(new Point(e.X, e.Y));
             JsDeFora($"window.ilhota && ilhota.arquivosSoltos({JsonSerializer.Serialize(l)},{onde.X},{onde.Y})");
         };
-    }
-
-    // Arrastar da Prateleira para fora (pasta, e-mail, WhatsApp…): o Windows faz o arrasto com o arquivo de verdade
-    void ArrastarParaFora(string caminho)
-    {
-        if (!File.Exists(caminho) && !Directory.Exists(caminho)) return;
-        BeginInvoke(() =>
-        {
-            try
-            {
-                SoltarBotao(); Nativo.ReleaseCapture();
-                var d = new DataObject(DataFormats.FileDrop, new[] { caminho });
-                DoDragDrop(d, DragDropEffects.Copy | DragDropEffects.Link | DragDropEffects.Move);
-            }
-            catch (Exception e) { Dados.Log("arrastar para fora: " + e.Message); }
-        });
     }
 
     // ---------------------------------------------------------------- 0.9: imagem do lembrete
@@ -1325,7 +1227,7 @@ sealed class Janela : Form
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     // Enquanto o menu do app (ou qualquer janela dele) estiver na frente, a caixa fica aberta. Quando sai:
     // se a frente voltou para a ilha, continua; se foi para outra coisa (escolheu algo, clicou fora), a caixa fecha.
-    // Nunca puxa o foco de volta (isso fechava o menu de alguns apps, como o Claude).
+    // Nunca puxa o foco de volta (isso fechava o menu de alguns apps).
     // Cada clique com o botão direito começa uma "segurada" nova. Antes, a segurada de um clique antigo acabava no meio da
     // nova e soltava a caixa (por isso recolhia depois de 2, 7, 12, 21 cliques, sem padrão).
     int geracaoMenu;

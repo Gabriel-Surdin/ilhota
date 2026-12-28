@@ -16,14 +16,14 @@ static class Gpu
     struct ITEM { public IntPtr nome; public uint status; public uint pad; public double valor; } // PDH_FMT_COUNTERVALUE_ITEM_W com double
 
     const uint PDH_FMT_DOUBLE = 0x200, PDH_FMT_NOCAP100 = 0x8000, PDH_MORE_DATA = 0x800007D2;
-    static IntPtr consulta, contador;
+    static IntPtr consulta, contador; static readonly object trava = new();
     static DateTime ultima = DateTime.MinValue;
 
     // pid → % (o maior entre os motores da placa, como o Gerenciador de Tarefas)
     public static Dictionary<int, double> PorProcesso()
     {
         var r = new Dictionary<int, double>();
-        try
+        lock (trava) try
         {
             if (consulta == IntPtr.Zero || (DateTime.UtcNow - ultima).TotalSeconds > 30)
             {

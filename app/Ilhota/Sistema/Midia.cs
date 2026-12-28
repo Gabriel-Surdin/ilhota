@@ -114,7 +114,7 @@ static class Midia
         try
         {
             if (sites != null) { ultimosSites = sites; ultimaLeituraSites = DateTime.UtcNow; }
-            else if ((DateTime.UtcNow - ultimaLeituraSites).TotalSeconds < 3) sites = ultimosSites; // letra/assistente
+            else if ((DateTime.UtcNow - ultimaLeituraSites).TotalSeconds < 3) sites = ultimosSites; // letra
             // Prioridade para o player musical interno efetivamente ativo, mesmo quando o
             // Windows escolheu outra aba do Edge. As ilhas recebem esta única amostra.
             var internas = (sites ?? Array.Empty<MidiaDoSite>()).Where(x => x != null && !string.IsNullOrWhiteSpace(x.Titulo)).ToList();
@@ -263,7 +263,7 @@ static class Midia
         try
         {
             GlobalSystemMediaTransportControlsSession s = null;
-            if (sessaoAlvo == "" && !somenteWebView) s = await Sessao(); // Assistente legado
+            if (sessaoAlvo == "" && !somenteWebView) s = await Sessao();
             else
             {
                 mgr ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();

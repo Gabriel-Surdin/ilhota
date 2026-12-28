@@ -1,4 +1,4 @@
-// Prateleira > Copiados: o mesmo histórico do Win+V. Com o histórico do Windows ligado, a lista É a do Windows
+// Copiados (Win+V): o mesmo histórico do Win+V. Com o histórico do Windows ligado, a lista É a do Windows
 // (tirar/limpar aqui também tira de lá). Desligado, a ilha guarda a lista dela até desligar o PC (como o Win+V faz).
 // Fixados ficam para sempre em %APPDATA%\Ilhota\copiados-fixos.json.
 // Respeita quem pede para não ser guardado (gerenciadores de senha marcam o que copiam).
@@ -47,8 +47,8 @@ static class Copiados
     public static Action Mudou;
     static string Pasta => Path.Combine(Dados.Pasta, "copiados");
     static string ArquivoFixosLocal => Path.Combine(Dados.Pasta, "copiados-fixos.json");
-    // 0.11: com a Prateleira no Google Drive, os fixados também ficam lá (Meu Drive\Ilhota\_copiados): aparecem nos dois PCs
-    static string PastaFixos { get { var p = Prateleira.Pasta(); if (p == null) return null; var d = Path.Combine(p, "_copiados"); try { Directory.CreateDirectory(d); File.SetAttributes(d, File.GetAttributes(d) | FileAttributes.Hidden); } catch { } return d; } }
+    // 0.11: com o Google Drive no PC, os fixados também ficam lá (Meu Drive\Ilhota\_copiados): aparecem nos dois PCs
+    static string PastaFixos { get { var p = DriveLocal.Pasta(); if (p == null) return null; var d = Path.Combine(p, "_copiados"); try { Directory.CreateDirectory(d); File.SetAttributes(d, File.GetAttributes(d) | FileAttributes.Hidden); } catch { } return d; } }
     static string ArquivoFixos { get { var d = PastaFixos; return d == null ? ArquivoFixosLocal : Path.Combine(d, "fixos.json"); } }
 
     public static void Iniciar()

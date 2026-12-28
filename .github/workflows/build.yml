@@ -67,22 +67,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path publicar\IlhotaBlur.dll)) { throw "IlhotaBlur.dll ausente no publish" }
           if (-not (Test-Path publicar\IlhotaAjudante.exe)) { throw "IlhotaAjudante.exe ausente no publish" }
-          dotnet publish app/IlhotaInteracoes/IlhotaInteracoes.csproj -c Release -r win-x64 --self-contained -o publicar-interacoes
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item publicar-interacoes/IlhotaInteracoes.exe,publicar-interacoes/IlhotaInteracoes.dll,publicar-interacoes/IlhotaInteracoes.deps.json,publicar-interacoes/IlhotaInteracoes.runtimeconfig.json publicar/
-          if (-not (Test-Path publicar\IlhotaInteracoes.exe)) { throw "IlhotaInteracoes.exe ausente no publish" }
 
-      - name: Testes de interface e interações
+      - name: Testes de interface e do programa
         shell: pwsh
         run: |
           $jsTests = @(Get-ChildItem tests -Filter *.test.cjs | ForEach-Object FullName)
           node --test @jsTests
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $pasta = Join-Path $env:RUNNER_TEMP ("ilhota-interacoes-" + [guid]::NewGuid())
-          $helper = (Resolve-Path publicar/IlhotaInteracoes.exe).Path
-          dotnet run --project tests/Interacoes.Tests/Interacoes.Tests.csproj -- "$pasta" "$helper"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet run --project tests/Interacoes.Tests/Interacoes.Tests.csproj -- "$pasta" restore
+          $pasta = Join-Path $env:RUNNER_TEMP ("ilhota-testes-" + [guid]::NewGuid())
+          dotnet run --project tests/Programa.Tests/Programa.Tests.csproj -- "$pasta"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Instalador

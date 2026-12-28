@@ -1,16 +1,16 @@
 // 0.17: os Ajustes foram reorganizados; nomes antigos (config salva até a 0.16) continuam abrindo a página certa.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'../interface/app.js'),'utf8').replace(/\r\n/g,'\n');
-const ini=src.indexOf('  var SECOES = ['),fim=src.indexOf('  function emBreve08(');
+const ini=src.indexOf('  var SECOES = ['),fim=src.indexOf('  // Linha com chave liga');
 function ambiente(config){const ctx={config};vm.createContext(ctx);vm.runInContext(src.slice(ini,fim),ctx);return ctx;}
 test('nomes antigos levam para a página nova',()=>{
-  const c=ambiente({}),de={fechada:'formato',aberta:'abas',aparencia:'cores',tela:'posicao',inicio:'sistema',bandeja:'sistema',atualizacoes:'sistema',agenda:'agenda',lembrete:'lembrete',prateleira:'prateleira',notificacoes:'notificacoes'};
+  const c=ambiente({}),de={fechada:'formato',aberta:'painel',abas:'painel',telainicio:'painel',aparencia:'cores',tela:'posicao',inicio:'sistema',bandeja:'janelas',atualizacoes:'sistema',agenda:'tempo',lembrete:'notificacoes',prateleira:'painel',assistente:'sistema',lugar:'arquivos',notificacoes:'notificacoes'};
   for(const k in de)assert.equal(c.paginaAjustes(k),de[k],k);
   assert.equal(c.paginaAjustes(undefined),'formato');assert.equal(c.paginaAjustes('nao-existe'),'formato');
 });
 test('clicar na seção volta à última parte vista nela',()=>{
   const c=ambiente({ajustesParte:{ilha:'tamanho',painel:'xx'}});
-  assert.equal(c.paginaAjustes('ilha'),'tamanho');assert.equal(c.paginaAjustes('painel'),'telainicio');assert.equal(c.grupoDaSecao('lembrete'),'painel');
+  assert.equal(c.paginaAjustes('ilha'),'tamanho');assert.equal(c.paginaAjustes('painel'),'painel');assert.equal(c.grupoDaSecao('fundo'),'ilha');assert.equal(c.grupoDaSecao('Aparência'),'ilha');
 });
 test('não há duas funções com o mesmo nome no app.js',()=>{
   const n=[...src.matchAll(/^  function (\w+)\(/gm)].map(m=>m[1]),rep=n.filter((x,i)=>n.indexOf(x)!==i);

@@ -10,7 +10,7 @@ static class Gasto
 {
     static Dictionary<int, (DateTime inicio, TimeSpan cpu)> antes = new();
     static DateTime antesEm = DateTime.MinValue, ultimaLinha = DateTime.MinValue;
-    static bool ocupado;
+    static bool ocupado; static TimeSpan euAntes;
 
     public static async Task Conferir(CoreWebView2Environment env)
     {
@@ -41,10 +41,14 @@ static class Gasto
             }
             antes = novo; antesEm = agora;
             if (partes.Count == 0) return;
+            using (var eu = Process.GetCurrentProcess()) { var t = eu.TotalProcessorTime; if (euAntes != TimeSpan.Zero && seg is >= 20 and <= 200) partes["programa"] = (t - euAntes).TotalSeconds / seg / Environment.ProcessorCount * 100; euAntes = t; }
             double total = partes.Values.Sum(), min = (agora - ultimaLinha).TotalMinutes;
             if (min < 2 || (total < 15 && min < 30)) return;
             ultimaLinha = agora;
-            Dados.Log("gasto: " + total.ToString("0.0") + "% do processador no último minuto — " +
+            // placa de vídeo: a mesma conta do Gerenciador de Tarefas, numa janela de 2 s
+            var nossos = infos.Select(x => x.ProcessInfo.ProcessId).Append(Environment.ProcessId).ToHashSet(); Gpu.PorProcesso(); await Task.Delay(2000);
+            double placa = Gpu.PorProcesso().Where(k => nossos.Contains(k.Key)).Sum(k => k.Value);
+            Dados.Log("gasto: " + total.ToString("0.0") + "% do processador no último minuto, " + placa.ToString("0.0") + "% da placa de vídeo — " +
                 string.Join(", ", partes.Where(k => k.Value >= 0.1).OrderByDescending(k => k.Value).Take(6).Select(k => k.Key + " " + k.Value.ToString("0.0") + "%")));
         }
         catch (Exception e) { Dados.Log("gasto: " + e.Message); }

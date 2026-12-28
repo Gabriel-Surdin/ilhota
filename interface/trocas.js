@@ -28,16 +28,17 @@
 
   // ---------------------------------------------------------------- copiados: Win+V
   var colar = caixa('colar', 'dialog', 'Copiados'), clLista = [], clVe = [], clSel = 0;
-  colar.innerHTML = '<label class="cl-busca">' + svg('busca', 16) + '<input id="cl-q" autocomplete="off" spellcheck="false" placeholder="Procurar no que você copiou" aria-label="Procurar no que você copiou"></label><div class="cl-lista" role="listbox"></div>';
+  colar.innerHTML = '<label class="cl-busca">' + svg('busca', 16) + '<input id="cl-q" autocomplete="off" spellcheck="false" placeholder="Procurar no que você copiou" aria-label="Procurar no que você copiou"><button class="cl-limpar" type="button">Limpar</button></label><div class="cl-lista" role="listbox"></div>';
   var clQ = colar.querySelector('input'), clL = colar.querySelector('.cl-lista');
   function abrirColar(l) {
     if (!colar.hidden) { fecharColar(true); return; }
     P.fechar(); clLista = l || []; clQ.value = ''; clSel = 0; colar.hidden = false; colar.style.height = Math.min(440, innerHeight - 160) + 'px'; clDesenhar(); junto(colar, 10); P.reenviar(); enviar({ tipo: 'painel', aberto: true }); clQ.focus();
   }
   function clDesenhar() {
+    colar.querySelector('.cl-limpar').hidden = !clLista.some(function (c) { return !c.fixo; });
     var q = P.norm(clQ.value.trim()); clVe = clLista.filter(function (c) { return !q || P.norm(c.texto || '').indexOf(q) >= 0; }); clSel = Math.max(0, Math.min(clSel, clVe.length - 1));
     clL.innerHTML = clVe.length ? clVe.map(function (c, i) {
-      return '<button class="cl-item' + (i === clSel ? ' sel' : '') + '" role="option" aria-selected="' + (i === clSel) + '" tabindex="-1" data-i="' + i + '">' + (c.tipo === 'imagem' ? '<i class="cl-img" style="background-image:url(' + c.mini + ')"></i><span class="fraco">Imagem ' + esc(c.texto) + '</span>' : (c.tipo === 'link' ? svg('link', 15) : '') + '<span class="cl-txt">' + esc(c.texto.slice(0, 400)) + '</span>') + (c.fixo ? svg('alfinete', 13, true) : '') + '</button>';
+      return '<button class="cl-item' + (i === clSel ? ' sel' : '') + (c.fixo ? ' fixo' : '') + '" role="option" aria-selected="' + (i === clSel) + '" tabindex="-1" data-i="' + i + '">' + (c.tipo === 'imagem' ? '<i class="cl-img" style="background-image:url(' + c.mini + ')"></i><span class="fraco">Imagem ' + esc(c.texto) + '</span>' : (c.tipo === 'link' ? svg('link', 15) : '') + '<span class="cl-txt">' + esc(c.texto.slice(0, 400)) + '</span>') + '<span class="cl-acoes"><i class="cl-fixar" data-cl="copiadoFixar" title="' + (c.fixo ? 'Desafixar' : 'Fixar') + '">' + svg('alfinete', 14, c.fixo) + '</i><i data-cl="copiadoTirar" title="Remover">' + svg('x', 13) + '</i></span></button>';
     }).join('') : '<p class="cl-vazio">' + (clLista.length ? 'Nada com esse nome.' : 'O que você copiar aparece aqui.') + '</p>';
     var s = clL.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
   }
@@ -50,7 +51,10 @@
     e.preventDefault(); e.stopPropagation();
   });
   clL.addEventListener('mousemove', function (e) { var b = e.target.closest('[data-i]'); if (b && +b.dataset.i !== clSel) { clSel = +b.dataset.i; clL.querySelectorAll('.cl-item').forEach(function (x, i) { x.classList.toggle('sel', i === clSel); }); } });
-  clL.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) clEscolher(+b.dataset.i); });
+  // fixar, remover e limpar: o programa muda a lista e manda de volta (copiados)
+  function copiados(l) { clLista = l || []; if (!colar.hidden) { var y = clL.scrollTop; clDesenhar(); clL.scrollTop = y; } }
+  colar.querySelector('.cl-limpar').addEventListener('click', function (e) { e.preventDefault(); enviar({ tipo: 'copiadosLimpar' }); clQ.focus(); });
+  clL.addEventListener('click', function (e) { var a = e.target.closest('[data-cl]'); if (a) { enviar({ tipo: a.dataset.cl, id: clVe[+a.closest('[data-i]').dataset.i].id }); clQ.focus(); return; } var b = e.target.closest('[data-i]'); if (b) clEscolher(+b.dataset.i); });
 
   // ---------------------------------------------------------------- encaixe
   var DESENHOS = [[[0, 0, .5, 1], [.5, 0, .5, 1]], [[0, 0, 2 / 3, 1], [2 / 3, 0, 1 / 3, 1]], [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]], [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]], [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]], [[.18, .08, .64, .84]], [[0, 0, 1, 1]]];
@@ -222,7 +226,7 @@
     var l = []; if (!osd.hidden) l.push(parte(osd, 26)); if (!colar.hidden) l.push(parte(colar, 26)); if (!enc.hidden) l.push(parte(enc, 26)); if (!prev.hidden) [prevAlvo, prevAntes].forEach(function (r) { if (r) l.push(P.parteDe(r, 18)); }); if (!comp.hidden) l.push(parte(comp, 18)); return l;
   };
   window.trocas = {
-    osd: mostrarOsd, recado: recado, colar: abrirColar, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, encaixeBorda: encaixeBorda, completar: completar,
+    osd: mostrarOsd, recado: recado, colar: abrirColar, copiados: copiados, print: abrirPrint, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, encaixeBorda: encaixeBorda, completar: completar,
     // clicou fora: a caixa de copiados e a do encaixe fecham; o print também, para não prender a tela
     fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); cpFim(-1); if (!print.hidden) prFim('cancelar'); },
     guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }

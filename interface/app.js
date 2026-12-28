@@ -55,24 +55,20 @@
 
   var ABAS = [
     ['inicio', 'casa', 'Início'], ['controles', 'controles', 'Controles'], ['pc', 'chip', 'PC'], ['jogos', 'jogos', 'Jogos'],
-    ['musica', 'musica', 'Música'], ['whatsapp', 'msg', 'Conversas'], ['prateleira', 'prateleira', 'Prateleira'], ['claude', 'claude', 'Assistente'],
+    ['musica', 'musica', 'Música'], ['whatsapp', 'msg', 'Conversas'],
     ['personalizar', 'engrenagem', 'Ajustes'], ['energia', 'power', 'Energia']
   ];
-  var CHEGA = { claude: 'parte 2' };
   // Ajustes > Abas: o que aparece (Início e Ajustes sempre aparecem)
   var SUBS = {
     musica: [['spotify', 'spotify', 'Spotify'], ['ytmusic', 'yt', 'YouTube Music']],
     whatsapp: [['whatsapp', 'zap', 'WhatsApp'], ['discord', 'discord', 'Discord'], ['teams', 'teams', 'Teams'], ['slack', 'slack', 'Slack']]
   };
-  // Cada subaba de Música, Conversas e Prateleira tem uma peça independente, com o mesmo modelo e zonas.
+  // Cada subaba de Música e Conversas tem uma peça independente, com o mesmo modelo e zonas.
   var ATALHOS_SUB = Object.keys(SUBS).reduce(function (l, aba) {
     return l.concat(SUBS[aba].map(function (x) {
       return { id: 'atalho-' + x[0], aba: aba, fonte: x[0], icone: x[1], nome: x[2] };
     }));
-  }, []).concat([
-    { id: 'atalho-copiados', aba: 'prateleira', fonte: 'copiados', icone: 'copiados', nome: 'Copiados' },
-    { id: 'atalho-arquivos', aba: 'prateleira', fonte: 'arquivos', icone: 'arquivos', nome: 'Arquivos' }
-  ]);
+  }, []);
   function atalhoSub(id) { return ATALHOS_SUB.find(function (x) { return x.id === id; }); }
   var FIXAS = ['inicio', 'personalizar'];
   function subLigada(id) { return (config.subOff || []).indexOf(id) < 0; }
@@ -89,7 +85,6 @@
     if (!atalhoDisponivel(a)) return false;
     if (a.aba === 'musica') config.fonteMusica = a.fonte;
     else if (a.aba === 'whatsapp') config.fonteConversa = a.fonte;
-    else if (a.aba === 'prateleira') config.pratSub = a.fonte;
     abrir(a.aba);
     return true;
   }
@@ -584,8 +579,6 @@
     var o = { tipo: 'forma', partes: [{ x: Math.floor(r.left * k), y: Math.floor(r.top * k), w: Math.ceil(r.width * k), h: Math.ceil(r.height * k), r: raio * k }] };
     // Com a ilha fechada, as janelinhas abertas (menu do botão direito, miniaturas, música, dica) continuam
     // recebendo clique e aparecendo, não importa quem chamou esta função (antes uma delas "sumia" ao mexer o mouse)
-    var pf = document.getElementById('pede-fixa');
-    if (pf && !pf.hidden) { var dp = pf.getBoundingClientRect(); if (dp.width) o.partes.push({ x: Math.floor(dp.left * k), y: Math.floor(dp.top * k), w: Math.ceil(dp.width * k), h: Math.ceil(dp.height * k), r: (parseFloat(getComputedStyle(pf).borderTopLeftRadius) || 22) * k }); }
     // o menu do botão direito pode sair para fora do painel/da busca (lista curta): conta sempre
     var mc = document.getElementById('menu-ctx');
     if (mc && !mc.hidden) { var dm = mc.getBoundingClientRect(); if (dm.width) o.partes.push({ x: Math.floor(dm.left * k), y: Math.floor(dm.top * k), w: Math.ceil(dm.width * k), h: Math.ceil(dm.height * k), r: 14 * k }); }
@@ -620,7 +613,7 @@
   // Vigia: com a ilha fechada e parada, a área que recebe clique é só a pílula. Se algo deixou a área maior
   // (uma animação interrompida, por exemplo), corrige em até 1,5 s: nada da Ilhota pode tapar a tela à toa.
   setInterval(function () {
-    if (!aberta && !buscando && !notificando && !avisando && !bandejando && !calendariando && !popAberto && !miniAberta && $('#pede-fixa').hidden && $('#menu-ctx').hidden && $('#dica').hidden && !ilha.classList.contains('escondida') && !ilha.classList.contains('fechando')) { ajustarPilulaSoSeMudou(); medirEnviar(true); }
+    if (!aberta && !buscando && !notificando && !avisando && !bandejando && !calendariando && !popAberto && !miniAberta && $('#menu-ctx').hidden && $('#dica').hidden && !ilha.classList.contains('escondida') && !ilha.classList.contains('fechando')) { ajustarPilulaSoSeMudou(); medirEnviar(true); }
   }, 1500);
   // WhatsApp e YouTube Music precisam de mais altura
   // 0.17.1: Música e Conversas (sites) abrem mais largos: o menu na esquerda tinha tirado espaço deles
@@ -634,7 +627,7 @@
     ilha.style.setProperty('--larg-aberta', l); return true;
   }
   function alturaAberta() {
-    var alta = config.aba === 'whatsapp' || config.aba === 'musica' || config.aba === 'claude';
+    var alta = config.aba === 'whatsapp' || config.aba === 'musica';
     var h = alta ? Math.max(580, Math.min(window.innerHeight - 24, 880)) : 580;
     if (barraSai()) return Math.min(alta ? h : 550, Math.max(1, espacoPainel())); // sem o cabeçalho, o painel comum é mais baixo
     return h;
@@ -684,7 +677,6 @@
   }
   function prepararCaixa(tipo) {
     clearTimeout(dicaTimer); if (!dica.hidden) esconderDica();
-    if (!$('#pede-fixa').hidden) astTirarFixa();
     if (aberta || ilha.classList.contains('aberta') || fecharPainelTimer !== null) { desmontarPainel(); enviar({ tipo: 'site', site: null }); }
     if (buscando && tipo !== 'buscando') fecharBusca(true);
     if (notificando && tipo !== 'notificando') fecharNotifs(true);
@@ -740,7 +732,7 @@
       enviar({ tipo: 'painel', aberto: true });
     }
     desenharAbas(); desenharConteudo(); pedirDados();
-    marcarConversaAtualVista(); astAtualizarFixa();
+    marcarConversaAtualVista();
   }
   function fechar() {
     if (bandejando) { fecharBandeja(); return; }
@@ -748,7 +740,7 @@
     if (notificando) { fecharNotifs(); return; }
     if (calendariando) { fecharCalendario(); return; }
     if (!aberta) return;
-    aberta = false; jgCor(); confirmando = null; seletorAberto = false; tempoAberto = false; soltarOlhos(); ilha.classList.remove('mostrar-parada', 'olhos-na-ilha');
+    aberta = false; ajBusca = ''; jgCor(); confirmando = null; seletorAberto = false; tempoAberto = false; soltarOlhos(); ilha.classList.remove('mostrar-parada', 'olhos-na-ilha');
     if (cenaTeste) { pararDia(); cenaTeste = ''; pintarCena(); }
     if (mostrandoCompleta && !seguraCompleta && (!ilha.classList.contains('sob-mouse') || !mouseExpande())) { mostrandoCompleta = false; aplicarPecas(); ilha.style.setProperty('--larg-pilula', larguraPilula()); }
     clearTimeout(animTimer); animando = false;
@@ -770,7 +762,7 @@
   function finalizarFechoPainel() {
     if (aberta) return;
     desmontarPainel();
-    astAtualizarFixa(); medirEnviar();
+    medirEnviar();
     // A animação terminou: a geometria real ainda é validada, mas não há uma segunda espera.
     atualizarBlurBarra(true);
   }
@@ -1290,7 +1282,7 @@
   var confirmando = null, relogioLigado = false;
   // 0.14.2: a rolagem fica onde estava ao clicar em algo, e volta ao mesmo ponto quando você sai de uma página e volta
   var rolagens = {}, rolagemChave = '';
-  function chaveRolagem() { return config.aba + '|' + (config.aba === 'personalizar' ? config.secaoAjustes || '' : config.aba === 'prateleira' ? config.pratSub || '' : config.aba === 'pc' ? config.pcSub || '' : ''); }
+  function chaveRolagem() { return config.aba + '|' + (config.aba === 'personalizar' ? config.secaoAjustes || '' : config.aba === 'pc' ? config.pcSub || '' : ''); }
   function guardarRolagem() {
     if (!rolagemChave) return;
     var l = []; conteudo.querySelectorAll('*').forEach(function (el) { if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY)) l.push(el.scrollTop); });
@@ -1303,7 +1295,7 @@
   function desenharConteudo() {
     guardarRolagem(); rolagemChave = chaveRolagem();
     desenharConteudoJa();
-    ilha.classList.toggle('mostrar-parada', aberta && barraSai() && config.aba === 'personalizar' && config.secaoAjustes === 'cores');
+    ilha.classList.toggle('mostrar-parada', aberta && barraSai() && config.aba === 'personalizar' && config.secaoAjustes === 'fundo');
     devolverRolagem();
   }
   function desenharConteudoJa() {
@@ -1312,20 +1304,13 @@
     ajustarAltura();
     pintarCena();
     if (a === 'inicio') { conteudo.innerHTML = telaInicio(); ligarDeslizantes(); atualizarRolo(document.getElementById('rolo-inicio')); }
-    else if (a === 'personalizar') { conteudo.innerHTML = telaPersonalizar(); if (seletorAberto) ligarSeletor(); ligarDeslizantes(); atualizarPrevia(); astLigarAjustes(); }
+    else if (a === 'personalizar') { var ajF = document.activeElement, ajP = ajF && ajF.id === 'aj-q' ? ajF.selectionStart : -1; conteudo.innerHTML = telaPersonalizar(); if (ajP >= 0) { var ajN = $('#aj-q'); ajN.focus({ preventScroll: true }); ajN.setSelectionRange(ajP, ajP); } if (seletorAberto) ligarSeletor(); ligarDeslizantes(); atualizarPrevia(); }
     else if (a === 'energia') conteudo.innerHTML = telaEnergia();
     else if (a === 'jogos') conteudo.innerHTML = telaJogos();
     else if (a === 'controles') { conteudo.innerHTML = telaControles(); ligarDeslizantes(); }
     else if (a === 'pc') conteudo.innerHTML = telaPcTudo();
     else if (a === 'musica') { conteudo.innerHTML = telaMusica(); ligarDeslizantes(); }
     else if (a === 'whatsapp') conteudo.innerHTML = telaConversas();
-    else if (a === 'prateleira') conteudo.innerHTML = telaPrateleira();
-    else if (a === 'claude') { conteudo.innerHTML = '<div class="as-tela">' + telaAssistente() + '</div>'; ligarAssistente(); astAtualizarFixa(); }
-    else {
-      var aba = ABAS.filter(function (x) { return x[0] === a; })[0] || ABAS[0];
-      var quando = CHEGA[a] === 'parte 2' ? 'Chega na parte 2 do projeto.' : 'Chega na versão ' + CHEGA[a] + '.';
-      conteudo.innerHTML = '<div class="em-breve"><span class="icone">' + svg(aba[1], 28) + '</span><b style="font-size:18px">' + esc(aba[2]) + '</b><span class="fraco" style="font-size:14px">' + quando + '</span></div>';
-    }
     atualizarHora();
     areaSite();
     jgCor();
@@ -1410,7 +1395,7 @@
       (lado ? '<div class="lado9">' + lado + '</div>' : '') + '</div>';
   }
   // 0.23: o que aparece no Início. config.inicioDestaque = peça grande; config.inicioOff = peças desligadas
-  var PECAS_INICIO = [['musica', 'musica', 'Música'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['rapidos', 'som', 'Volume, brilho e botões rápidos'], ['apps', 'app', 'Apps fixados e abertos']];
+  var PECAS_INICIO = [['musica', 'musica', 'Música'], ['tempo', 'nuvem-sol', 'Clima'], ['calendario', 'agenda', 'Calendário'], ['rapidos', 'som', 'Volume, brilho e botões rápidos'], ['apps', 'app', 'Apps fixados e abertos']];
   function destaqueInicio() { return config.inicioDestaque === 'tempo' || config.inicioDestaque === 'calendario' ? config.inicioDestaque : 'musica'; }
   function pecaInicio(id) {
     if (id === 'rapidos' && config.agendaInicio && visual() !== 'ilha') return false; // os compromissos ocupam o lugar dele
@@ -1431,15 +1416,14 @@
   }
   function telaAjustesInicio() {
     var d = destaqueInicio(), viva = visual() === 'ilha', off = config.inicioOff || [];
-    return (viva ? cartao('EM DESTAQUE', '<span class="fraco aj-ajuda">No visual Ilha viva, o destaque é a própria vista. Nos outros visuais dá para escolher.</span>') :
-      cartao('EM DESTAQUE', '<div class="visuais dest9">' + PECAS_INICIO.slice(0, 3).map(function (p) {
+    return (viva ? cartao('Destaque do Início', '<span class="fraco aj-ajuda">No visual Ilha viva, o destaque é a paisagem.</span>') :
+      cartao('Destaque do Início', '<div class="visuais dest9">' + PECAS_INICIO.slice(0, 3).map(function (p) {
         return '<button class="visual" data-destaque="' + p[0] + '" aria-pressed="' + (d === p[0]) + '"><span class="dest-mini"><i>' + svg(p[1], 24, true) + '</i><i></i><i></i><i></i></span>' + p[2] + '</button>';
       }).join('') + '</div>')) +
-      cartao('O QUE MAIS APARECE', PECAS_INICIO.filter(function (p) { return viva ? ['musica', 'rapidos', 'apps'].indexOf(p[0]) >= 0 : p[0] !== d; }).map(function (p) {
-        var nota = p[0] === 'musica' && !viva ? '<span class="fraco">Pequena, e só quando tem algo tocando.</span>' : '';
+      cartao('Também no Início', PECAS_INICIO.filter(function (p) { return viva ? ['musica', 'rapidos', 'apps'].indexOf(p[0]) >= 0 : p[0] !== d; }).map(function (p) {
+        var nota = p[0] === 'musica' && !viva ? '<span class="fraco">Aparece quando há algo tocando.</span>' : '';
         return linhaChave(svg(p[1], 18) + '<span><b>' + (viva && p[0] === 'rapidos' ? 'Volume' : p[2]) + '</b>' + nota + '</span>', 'inicio', p[0], pecaInicio(p[0]));
-      }).join('') + (viva ? '' : linhaChave(svg('agenda', 18) + '<span><b>Compromissos do dia</b><span class="fraco">Ficam no lugar do volume e do brilho.</span></span>', 'agendaInicio', '', !!config.agendaInicio))) +
-      botaoPadrao('telainicio');
+      }).join('') + (viva ? '' : linhaChave(svg('agenda', 18) + '<span><b>Compromissos do dia</b><span class="fraco">Substitui volume e brilho.</span></span>', 'agendaInicio', '', !!config.agendaInicio)));
   }
   // volume, brilho e três botões: o mesmo que a aba Controles usa, só que à mão
   function rapidos9() {
@@ -1768,114 +1752,6 @@
     return saida;
   }
 
-  // ---------- 0.9: Prateleira = Copiados (o que você copia) + Arquivos (arraste para a ilha para guardar)
-  var copiadosLista = [], recebendo = false;
-  function quandoFoi(ms) {
-    var s = (Date.now() - ms) / 1000;
-    return s < 60 ? 'agora' : s < 3600 ? Math.floor(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : Math.floor(s / 86400) === 1 ? 'ontem' : Math.floor(s / 86400) + ' dias';
-  }
-  function telaPrateleira() {
-    var sub = config.pratSub === 'arquivos' ? 'arquivos' : 'copiados';
-    var topo = '<div class="prat-topo"><div class="segs prat-segs">' +
-      '<button data-prat="copiados" class="' + (sub === 'copiados' ? 'ativa' : '') + '">' + svg('copiados', 15) + 'Copiados</button>' +
-      '<button data-prat="arquivos" class="' + (sub === 'arquivos' ? 'ativa' : '') + '">' + svg('arquivos', 15) + 'Arquivos</button></div>' +
-      (sub === 'copiados' && copiadosLista.some(function (c) { return !c.fixo; }) ? '<button class="cal-btn texto" data-copiados-limpar>Limpar</button>' : '') + '</div>';
-    if (sub === 'copiados') {
-      var l = copiadosLista;
-      if (!l.length) return topo + '<div class="prat-vazio">' + svg('copiados', 30) + '<b>O que você copiar aparece aqui</b><span class="fraco">Texto, links e imagens. Clique para copiar de novo; fixe o que quiser guardar.</span></div>';
-      return topo + '<div class="copiados9 rolagem">' + l.map(function (c) {
-        var ic = c.tipo === 'link' ? 'link' : c.tipo === 'imagem' ? 'imagem' : 'texto';
-        return '<div class="cp9' + (c.fixo ? ' fixo' : '') + '" role="button" tabindex="0" data-copiar="' + esc(c.id) + '" aria-label="Copiar de novo">' +
-          '<span class="cp9-tipo">' + svg(ic, 12) + (c.tipo === 'link' ? 'Link' : c.tipo === 'imagem' ? 'Imagem' : 'Texto') + ' · ' + quandoFoi(c.quando) + (c.fixo ? svg('alfinete', 12, true) : '') + '</span>' +
-          (c.tipo === 'imagem' ? '<span class="cp9-img" style="background-image:url(' + c.mini + ')"></span>' : '<p>' + esc(c.texto) + '</p>') +
-          '<span class="cp9-acoes"><button data-copiado-fixar="' + esc(c.id) + '" aria-label="' + (c.fixo ? 'Desafixar' : 'Fixar') + '" data-dica="' + (c.fixo ? 'Desafixar' : 'Fixar') + '">' + svg('alfinete', 13, c.fixo) + '</button><button data-copiado-tirar="' + esc(c.id) + '" aria-label="Tirar" data-dica="Tirar">' + svg('x', 13) + '</button></span></div>';
-      }).join('') + '</div><div class="prat-aviso" id="prat-aviso" hidden>Copiado de novo</div>';
-    }
-    var arqs = arqsAtuais(), nuvem = noDrive();
-    return topo + '<div class="arquivos9"><div class="solta9' + (recebendo ? ' recebendo' : '') + '">' + svg(nuvem ? 'nuvem' : 'soltar', 30) + '<b>' + (copiandoDrive ? 'Copiando para o Google Drive…' : 'Arraste arquivos para cá') + '</b><span class="fraco">' +
-      (nuvem ? 'Ficam salvos no seu Google Drive, na pasta Ilhota (o original continua onde estava). Também vale soltar em cima da ilha fechada.' : 'Também vale soltar em cima da ilha fechada. Eles ficam aqui até você tirar; clique para abrir, arraste para fora para usar.') + '</span>' +
-      (nuvem ? '<button class="cal-btn texto" data-prat-pasta>' + svg('pasta', 14) + 'Abrir a pasta no Drive</button>' : '') + '</div>' +
-      '<div class="arqs9 rolagem">' + (arqs.length ? arqs.map(function (a, i) {
-        var some = !nuvem && arquivosSumiram[a.caminho];
-        if (nuvem && tirandoArq === a.caminho) return '<div class="arq9 tirar9"><span class="arq9-t"><b>Tirar “' + esc(a.nome) + '”?</b><span>Sai da pasta Ilhota do Drive (fica 30 dias na lixeira do Drive)</span></span><button class="botao" data-arq-tirar-sim="' + i + '">Tirar</button><button class="botao" data-arq-tirar-nao>Cancelar</button></div>';
-        return '<div class="arq9' + (some ? ' sumiu' : '') + '" data-arq="' + i + '" role="button" tabindex="0"><span class="arq9-ic" style="' + corArquivo(a) + '">' + svg(iconeArquivo(a), 18, true) + '</span>' +
-          '<span class="arq9-t"><b>' + esc(a.nome) + '</b><span>' + (some ? 'Não encontrei mais este arquivo' : (a.pasta ? 'Pasta' : tamanho(a.tam)) + (a.onde ? ' · ' + esc(a.onde) : nuvem && a.em ? ' · ' + diaCurto(a.em) : '')) + '</span></span>' +
-          '<span class="cp9-acoes"><button data-arq-pasta="' + i + '" aria-label="Mostrar na pasta" data-dica="Mostrar na pasta">' + svg('pasta', 14) + '</button><button data-arq-tirar="' + i + '" aria-label="Tirar da Prateleira" data-dica="Tirar da Prateleira">' + svg('x', 13) + '</button></span></div>';
-      }).join('') : '<span class="fraco" style="font-size:13px;padding:6px">Nada guardado ainda.</span>') + '</div></div>';
-  }
-  // O Windows costuma devolver a mesma lista duas vezes após copiar. Mantém os cartões
-  // existentes, a rolagem e o aviso de cópia; só insere/atualiza o que realmente mudou.
-  function receberCopiados(l) {
-    l = Array.isArray(l) ? l : [];
-    if (JSON.stringify(l) === JSON.stringify(copiadosLista)) return;
-    copiadosLista = l;
-    if (!aberta || config.aba !== 'prateleira' || config.pratSub === 'arquivos') return;
-    var atual = conteudo.querySelector('.copiados9');
-    if (!atual || !l.length) { desenharConteudo(); return; }
-    var t = document.createElement('template'); t.innerHTML = telaPrateleira();
-    var nova = t.content.querySelector('.copiados9');
-    if (!nova) { desenharConteudo(); return; }
-    var topo = conteudo.querySelector('.prat-topo'), topoNovo = t.content.querySelector('.prat-topo');
-    var limpar = topo.querySelector('[data-copiados-limpar]'), limparNovo = topoNovo.querySelector('[data-copiados-limpar]');
-    if (limpar && !limparNovo) limpar.remove();
-    else if (!limpar && limparNovo) topo.appendChild(limparNovo);
-    var anteriores = new Map(Array.from(atual.children).map(function (c) { return [c.dataset.copiar, c]; }));
-    var foco = document.activeElement, scroll = atual.scrollTop;
-    Array.from(nova.children).forEach(function (n, i) {
-      var id = n.dataset.copiar, velho = anteriores.get(id), el = velho || n;
-      if (velho) {
-        anteriores.delete(id);
-        velho.style.animation = 'none'; // também não anima um cartão existente ao mudar de ordem
-        if (velho.className !== n.className) velho.className = n.className;
-        if (velho.innerHTML !== n.innerHTML) velho.innerHTML = n.innerHTML;
-      }
-      if (atual.children[i] !== el) atual.insertBefore(el, atual.children[i] || null);
-    });
-    anteriores.forEach(function (n) { n.remove(); });
-    atual.scrollTop = scroll;
-    if (foco && atual.contains(foco) && document.activeElement !== foco) foco.focus({ preventScroll: true });
-  }
-  var arquivosSumiram = {}, prat = null, copiandoDrive = false, tirandoArq = null;
-  // 0.11: com o Google Drive, a lista é a pasta Meu Drive\Ilhota (vem do C#); sem ele, a lista antiga (só caminhos)
-  function noDrive() { return !!(prat && prat.modo === 'drive'); }
-  function arqsAtuais() { return noDrive() ? (prat.itens || []) : (config.prateleira || []); }
-  function diaCurto(ms) { var d = new Date(ms), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }); }
-  function tamanho(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : (b || 0) + ' B'; }
-  function extDe(a) { var m = /\.([a-z0-9]+)$/i.exec(a.nome || ''); return m ? m[1].toLowerCase() : ''; }
-  function iconeArquivo(a) {
-    if (a.pasta) return 'pasta'; var e = extDe(a);
-    if (e === 'pdf') return 'pdf';
-    if (/^(png|jpe?g|gif|webp|bmp|svg|heic)$/.test(e)) return 'arq-imagem';
-    if (/^(xlsx?|csv|ods)$/.test(e)) return 'planilha';
-    if (/^(docx?|odt|rtf|txt|md)$/.test(e)) return 'doc';
-    if (/^(zip|rar|7z|tar|gz)$/.test(e)) return 'zip';
-    if (/^(mp4|mkv|mov|avi|webm)$/.test(e)) return 'video';
-    if (/^(mp3|wav|flac|ogg|m4a)$/.test(e)) return 'audio';
-    return 'arquivo';
-  }
-  function corArquivo(a) {
-    var i = iconeArquivo(a), c = { pdf: ['#3a1f1f', '#ff8a8a'], 'arq-imagem': ['#1f2a3a', '#8ab4ff'], planilha: ['#1f3a26', '#7ee2a0'], doc: ['#1f2740', '#8fb0ff'], zip: ['#3a321f', '#ffd36b'], video: ['#341f3a', '#d99bff'], audio: ['#3a1f33', '#ff9bd6'], pasta: ['#3a321f', '#ffd36b'] }[i] || ['#26262a', '#cfcfd4'];
-    return 'background:' + c[0] + ';color:' + c[1];
-  }
-  function guardarArquivos(l) {
-    var p = config.prateleira = config.prateleira || [];
-    l.forEach(function (a) { if (!p.some(function (x) { return x.caminho === a.caminho; })) p.unshift({ caminho: a.caminho, nome: a.nome, tam: a.tam, pasta: a.pasta, onde: a.onde, em: Date.now() }); });
-    config.prateleira = p.slice(0, 60); salvar();
-  }
-  // arrastar um arquivo da Prateleira para fora (o Windows faz o arrasto de verdade)
-  var arrastoArq = null;
-  conteudo.addEventListener('pointerdown', function (e) {
-    var it = e.target.closest('[data-arq]'); if (!it || e.button !== 0 || e.target.closest('button')) return;
-    arrastoArq = { i: +it.dataset.arq, x: e.clientX, y: e.clientY };
-  });
-  document.addEventListener('pointermove', function (e) {
-    if (!arrastoArq || Math.hypot(e.clientX - arrastoArq.x, e.clientY - arrastoArq.y) < 8) return;
-    var a = arqsAtuais()[arrastoArq.i]; arrastoArq = null; arrastouArq = true;
-    if (a) enviar({ tipo: 'arrastarArquivo', caminho: a.caminho });
-  });
-  document.addEventListener('pointerup', function () { arrastoArq = null; setTimeout(function () { arrastouArq = false; }, 0); });
-  var arrastouArq = false;
-
   // ---------- 0.9: Lembrete (Ajustes > Lembrete): de tempos em tempos desce da ilha com o seu texto e imagem
   var lembreteUltimo = Date.now(), lembrando = false, lembreteTimer = null;
   var lembreteEl = document.createElement('div');
@@ -2058,20 +1934,19 @@
     if (d.toDateString() === ontem.toDateString()) return 'Última verificação: ontem às ' + hora;
     return 'Última verificação: ' + d.getDate() + '/' + (d.getMonth() + 1) + ' às ' + hora;
   }
-  // Ajustes (0.17): menu de seções à esquerda; Ilha e Painel têm partes no topo. config.secaoAjustes guarda a página final.
+  // Ajustes (0.30): menu por assunto, em grupos; só a Ilha tem partes no topo. config.secaoAjustes guarda a página final.
   var SECOES = [
-    ['ilha', 'ilha-f', 'Ilha'], ['dock', 'dock', 'Dock'], ['painel', 'ilha-a', 'Painel'], ['cores', 'pincel', 'Cores'],
-    ['notificacoes', 'sino', 'Notificações'], ['assistente', 'claude', 'Assistente'], ['lugar', 'janelas', 'Windows'], ['sistema', 'engrenagem', 'Sistema']
+    ['Aparência'], ['ilha', 'ilha-f', 'Ilha'], ['dock', 'dock', 'Dock'], ['painel', 'ilha-a', 'Painel'], ['cores', 'pincel', 'Cores'],
+    ['Windows'], ['teclado', 'busca', 'Pesquisa e teclado'], ['janelas', 'janelas', 'Janelas'], ['arquivos', 'pasta', 'Arquivos e widgets'],
+    ['Geral'], ['notificacoes', 'sino', 'Notificações'], ['tempo', 'agenda', 'Clima e agenda'], ['sistema', 'engrenagem', 'Sistema']
   ];
-  var PARTES = {
-    ilha: [['formato', 'Formato'], ['pecas', 'Peças'], ['tamanho', 'Tamanho'], ['posicao', 'Posição']],
-    painel: [['telainicio', 'Início'], ['abas', 'Abas'], ['agenda', 'Agenda e tempo'], ['prateleira', 'Prateleira'], ['lembrete', 'Lembrete']]
-  };
-  // nomes usados até a 0.16 → onde ficaram
-  var SECAO_NOVA = { fechada: 'formato', aberta: 'abas', aparencia: 'cores', tela: 'posicao', inicio: 'sistema', bandeja: 'sistema', atualizacoes: 'sistema' };
+  var PARTES = { ilha: [['formato', 'Formato'], ['pecas', 'Itens'], ['tamanho', 'Tamanho'], ['posicao', 'Posição'], ['fundo', 'Fundo']] };
+  // nomes usados até a 0.29 → onde ficaram
+  var SECAO_NOVA = { fechada: 'formato', aberta: 'painel', aparencia: 'cores', tela: 'posicao', inicio: 'sistema', bandeja: 'janelas', atualizacoes: 'sistema',
+    telainicio: 'painel', abas: 'painel', prateleira: 'painel', agenda: 'tempo', lembrete: 'notificacoes', lugar: 'arquivos', assistente: 'sistema' };
   function grupoDaSecao(sec) {
     for (var g in PARTES) if (g === sec || PARTES[g].some(function (x) { return x[0] === sec; })) return g;
-    return SECOES.some(function (x) { return x[0] === sec; }) ? sec : 'ilha';
+    return SECOES.some(function (x) { return x.length > 1 && x[0] === sec; }) ? sec : 'ilha';
   }
   // página final de um nome qualquer (antigo, seção ou parte); clicar numa seção volta à última parte vista nela
   function paginaAjustes(nome) {
@@ -2081,102 +1956,93 @@
     var ult = (config.ajustesParte || {})[g];
     return l.some(function (x) { return x[0] === ult; }) ? ult : l[0][0];
   }
-  function emBreve08(itens) {
-    return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">EM BREVE (0.8)</span>' +
-      itens.map(function (t) { return '<span style="font-size:14px;line-height:1.5">' + t + '</span>'; }).join('') + '</div>';
-  }
-  // Cartão com duas opções (segmentos) para uma chave de config verdadeiro/falso
-  function cartaoEscolha(rotulo, chave, opcoes, ajuda) {
-    var v = !!config[chave];
-    return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">' + rotulo + '</span><div class="segs">' +
-      opcoes.map(function (o) { return '<button data-escolha="' + chave + '" data-valor="' + o[0] + '" class="' + (o[0] === v ? 'ativa' : '') + '">' + o[1] + '</button>'; }).join('') +
-      '</div><span class="fraco" style="font-size:13px;line-height:1.5">' + ajuda + '</span></div>';
-  }
   // Linha com chave liga/desliga (nossa, nada do Windows)
   function linhaChave(rotulo, tipo, id, ligada, filha) {
     return '<button class="linha-chave' + (filha ? ' filha' : '') + '" data-chave="' + tipo + '" data-id="' + id + '" role="switch" aria-checked="' + ligada + '">' +
       '<span class="lc-rotulo">' + rotulo + '</span><i class="chave' + (ligada ? ' ligada' : '') + '"></i></button>';
   }
-  function emBreve(itens) {
-    return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">EM BREVE (0.6)</span>' +
-      itens.map(function (t) { return '<span style="font-size:14px;line-height:1.5">' + t + '</span>'; }).join('') + '</div>';
+  function telaCorDestaque() {
+    var marcada = false;
+    var bolas = CORES.concat(minhasCores().map(function (c) { return ['Sua cor ' + c, c, 1]; })).map(function (c) {
+      var m = c[1].toUpperCase() === String(config.cor).toUpperCase(); if (m) marcada = true;
+      var bt = '<button class="cor' + (m ? ' marcada' : '') + '" data-cor="' + c[1] + '" aria-label="' + c[0] + '" data-dica="' + c[0] + '" style="background:' + c[1] + '"></button>';
+      return c[2] ? '<span class="cor-minha">' + bt + '<button class="cor-tira" data-cor-tira="' + c[1] + '" aria-label="Remover esta cor">' + svg('x', 9) + '</button></span>' : bt;
+    }).join('');
+    return cartao('Cor de destaque', '<div class="cores">' + bolas +
+      '<button class="cor-outra' + (marcada ? '' : ' marcada') + '" id="outra-cor" aria-expanded="' + seletorAberto + '">' + (marcada ? svg('mais', 14) : '<span class="amostra"></span>') + 'Outra cor</button></div>' +
+      (seletorAberto ? seletorHtml() : ''));
   }
-  function secaoAntiga(sec) {
-    if (sec === 'aparencia') {
-      var marcada = false;
-      var bolas = CORES.concat(minhasCores().map(function (c) { return ['Sua cor ' + c, c, 1]; })).map(function (c) {
-        var m = c[1].toUpperCase() === String(config.cor).toUpperCase(); if (m) marcada = true;
-        var bt = '<button class="cor' + (m ? ' marcada' : '') + '" data-cor="' + c[1] + '" aria-label="' + c[0] + '" data-dica="' + c[0] + '" style="background:' + c[1] + '"></button>';
-        return c[2] ? '<span class="cor-minha">' + bt + '<button class="cor-tira" data-cor-tira="' + c[1] + '" aria-label="Tirar esta cor">' + svg('x', 9) + '</button></span>' : bt;
-      }).join('');
-      return '<div class="card" style="display:flex;flex-direction:column;gap:14px"><span class="rotulo">COR DE DESTAQUE</span><div class="cores">' + bolas +
-        '<button class="cor-outra' + (marcada ? '' : ' marcada') + '" id="outra-cor" aria-expanded="' + seletorAberto + '">' + (marcada ? svg('mais', 14) : '<span class="amostra"></span>') + 'Outra cor</button></div>' +
-        (seletorAberto ? seletorHtml() : '<span class="fraco" style="font-size:13px;line-height:1.5">Muda os olhinhos, a aba marcada e os botões principais.</span>') + '</div>' +
-        '';
-    }
-    if (sec === 'ilha') {
-      var modo = modoIlha(), lg = lugarAtual();
-      var AJUDA_MODO = { reservar: 'Os apps não passam por baixo da ilha.', porCima: 'Os apps usam a tela inteira e a ilha fica por cima.', esconder: 'A ilha some; encoste o mouse na borda da tela para ela aparecer.' };
-      if (notch()) return cartao('', dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa)), '<span class="fraco aj-ajuda">A ilha pequena fica presa na borda, por cima dos apps, e não tira espaço deles.</span>');
-      return cartao('', (dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa))) +
-        (lg.solta ? '<div class="aj-linha"><span class="fraco">A ilha está solta na tela.</span><button class="botao" data-voltar-casa>Voltar para o lugar</button></div>' : '') +
-        linhaOpcoes('Com os apps', segsHtml('data-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], modo), AJUDA_MODO[modo]) + (modo === 'reservar' && !lg.solta ? faixaHtml() : '') +
-        linhaOpcoes('Arrastar', segsHtml('data-escolha="semArrastar" data-valor', [['false', 'Pode arrastar'], ['true', 'Fixa']], String(!!config.semArrastar)), 'Segure a ilha fechada e leve para outro lugar. Dois cliques nos olhinhos e ela volta.'));
-    }
-    if (sec === 'agenda') {
-      var g = config.cidadeGeo, ags = config.agendas || [];
-      return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">TEMPO</span>' +
-        '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Sua cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div><div id="cidades" class="cidades" role="listbox" aria-label="Cidades" hidden></div>' +
-        '<span class="fraco" style="font-size:13px;line-height:1.5">' + (tempoErro ? esc(tempoErro) : g ? 'Mostrando o tempo de ' + esc(g.nome) + (g.uf ? ', ' + esc(g.uf) : '') + '. Previsão do Open-Meteo (grátis, sem conta).' : 'Previsão do Open-Meteo (grátis, sem conta).') + '</span></div>' +
-        '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">AGENDA (GOOGLE OU OUTLOOK)</span>' +
-        ags.map(function (u, i) { return '<div class="agenda-link"><i style="background:' + CORES_AGENDA[i % CORES_AGENDA.length] + '"></i><span class="reticencias">' + esc(u.replace(/^https?:\/\//, '').slice(0, 70)) + '</span><button class="cal-btn" data-agenda-tirar="' + i + '" aria-label="Tirar esta agenda">' + svg('x', 13) + '</button></div>'; }).join('') +
-        '<div class="linha-campo"><span class="ic-campo">' + svg('link', 16) + '</span><input id="campo-agenda" class="campo" autocomplete="off" spellcheck="false" placeholder="Cole o link da agenda (iCal)"><button class="botao" data-agenda-add>Adicionar</button></div>' +
-        (agendaErro ? '<span style="font-size:13px;color:#ff8a8a">' + esc(agendaErro) + '</span>' : '') +
-        '<details class="ajuda"><summary>Onde acho o link?</summary>' +
-        '<p><b>Google Agenda</b> (no navegador): Configurações → clique na sua agenda à esquerda → “Integrar agenda” → copie o <b>Endereço secreto no formato iCal</b>.</p>' +
-        '<p><b>Outlook</b> (outlook.com ou do trabalho): Configurações → Calendário → Calendários compartilhados → “Publicar um calendário” → escolha a agenda e “Pode ver todos os detalhes” → copie o link <b>ICS</b>.</p>' +
-        '<p class="fraco">O link é secreto: quem tiver ele vê sua agenda. Ele fica guardado só neste PC.</p></details></div>';
-    }
-    if (sec === 'prateleira') {
-      if (!prat) enviar({ tipo: 'pratEstado' });
-      var temDrive = prat && prat.temDrive;
-      return cartaoEscolha('ONDE GUARDAR OS ARQUIVOS', 'pratSoLocal', [[false, 'Google Drive'], [true, 'Só neste PC']],
-          !prat ? 'Procurando o Google Drive…' : !temDrive ? 'Não achei o Google Drive para computador neste PC. Instale e entre na sua conta para os arquivos ficarem salvos lá; enquanto isso, a Prateleira guarda só o caminho do arquivo.' :
-          config.pratSoLocal ? 'A Prateleira guarda só o caminho do arquivo (se ele mudar de lugar, some daqui).' : 'Soltar um arquivo copia para a pasta Ilhota do seu Google Drive: fica salvo na nuvem e aparece nos outros PCs com o Drive. Os textos e imagens fixados do Copiados também ficam lá.') +
-        (temDrive && !config.pratSoLocal && prat.pasta ? '<button class="botao" style="align-self:flex-start" data-prat-pasta>' + svg('pasta', 15) + 'Abrir a pasta no Drive</button>' : '');
-    }
-    if (sec === 'lembrete') {
-      var lb = lembreteCfg();
-      return '<div class="card" style="display:flex;flex-direction:column;gap:12px"><span class="rotulo">LEMBRETE</span>' +
-        '<div class="segs"><button data-lembrete-ligar="1" class="' + (lb.ligado ? 'ativa' : '') + '">Ligado</button><button data-lembrete-ligar="0" class="' + (!lb.ligado ? 'ativa' : '') + '">Desligado</button></div>' +
-        '<div class="linha-passo"><span><b>Repetir a cada</b><span class="fraco">Um lembrete de tempos em tempos.</span></span><span class="passo"><button data-lembrete-min="-5" aria-label="Menos 5 minutos">−</button><b>' + (lb.min || 30) + ' min</b><button data-lembrete-min="5" aria-label="Mais 5 minutos">+</button></span></div>' +
-        '<div class="linha-campo"><span class="ic-campo">' + svg('texto', 16) + '</span><input id="campo-lembrete" class="campo" maxlength="80" autocomplete="off" placeholder="Texto do lembrete (ex.: beber água)" value="' + esc(lb.texto || '') + '"></div>' +
-        '<div class="linha-img"><span class="lb-foto pequena"' + (lb.imagem ? ' style="background-image:url(' + lb.imagem + ')"' : '') + '>' + (lb.imagem ? '' : svg('coracao', 20, true)) + '</span><span class="fraco" style="font-size:13px;flex:1">Imagem: escolha uma ou arraste uma imagem para cá. Sem imagem, aparece um coração.</span>' +
-        '<button class="botao" data-lembrete-imagem>Escolher</button>' + (lb.imagem ? '<button class="cal-btn" data-lembrete-sem-imagem aria-label="Tirar a imagem">' + svg('x', 13) + '</button>' : '') + '</div>' +
-        '<button class="botao principal" style="align-self:flex-start" data-lembrete-ver>' + svg('alarme', 15) + 'Ver como fica</button></div>';
-    }
-    if (sec === 'inicio' && !lz.ajPedi) { lz.ajPedi = true; lzPedir('estadoAjudante'); }
-    if (sec === 'inicio') return '<div class="card" style="display:flex;flex-direction:column;gap:2px">' +
-      linhaChave('<span><b>Tecla Windows abre a busca da Ilhota</b><span class="fraco">Desligada, a tecla Windows abre o Iniciar normal.</span></span>', 'teclaWin', '', config.teclaWin !== false) +
-      linhaChave('<span><b>Traduzir na pesquisa sem pedir</b><span class="fraco">Se nada no PC tiver esse nome e for outra língua. O que você digitou vai para o tradutor do Google.</span></span>', 'tradAuto', '', config.tradAuto === true) +
-      linhaChave('<span><b>Alt+Tab com as miniaturas da Ilhota</b><span class="fraco">Desligado, ou com um jogo em tela cheia, fica o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
-      linhaChave('<span><b>Abrir a Ilhota junto com o Windows</b><span class="fraco">Ao ligar o PC, a Ilhota já aparece.</span></span>', 'comWindows', '', !!info.comWindows) +
-      linhaChave('<span><b>Ajudante de administrador</b><span class="fraco">' + ajTexto() + '</span></span>', 'ajudante', '', lz.aj.tem) + '</div>';
-    var at = estadoAtualizacao.estado || 'nunca', v = esc(estadoAtualizacao.versao || '');
-    var txt = { nunca: 'Ainda não conferiu.', conferindo: 'Conferindo se há versão nova…', 'em-dia': 'Você está na versão mais nova.',
-      baixando: 'Baixando a versão ' + v + '…', pronta: 'Versão ' + v + ' pronta para instalar.', 'sem-acesso': 'Não consegui falar com o GitHub agora. Tento de novo mais tarde.' }[at] || '';
-    var ultima = quandoConferiu(estadoAtualizacao.ultima), ocupado = at === 'conferindo' || at === 'baixando';
-    return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">ATUALIZAÇÕES</span><b style="font-size:18px">Ilhota ' + esc(info.versao) + '</b>' +
-      '<span style="font-size:14px;line-height:1.5">' + txt + '</span>' + (ultima ? '<span class="fraco" style="font-size:12px">' + ultima + '</span>' : '') +
-      '<div style="display:flex;gap:8px;margin-top:4px"><button class="botao" id="procurar"' + (ocupado ? ' disabled style="opacity:.5"' : '') + '>' + svg('girar', 16) + 'Procurar agora</button>' +
-      (at === 'pronta' ? '<button class="botao principal" id="instalar">Instalar agora</button>' : '') + '</div>' +
-      '<span class="fraco" style="font-size:12px;line-height:1.5">Confere sozinha ao abrir e a cada 6 horas. A versão nova instala quando você clicar em Instalar agora ou na próxima vez que ligar o PC.</span></div>';
+  function telaPosicao() {
+    var modo = modoIlha(), lg = lugarAtual(), casa = dockLigada() ? '' : linhaOpcoes('Posição na tela', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa));
+    if (notch()) return cartao('', casa, '<span class="fraco aj-ajuda">A ilha pequena fica presa à borda e não ocupa o espaço dos apps.</span>');
+    return cartao('', casa +
+      (lg.solta ? '<div class="aj-linha"><span class="fraco">A ilha está fora da posição original.</span><button class="botao" data-voltar-casa>Voltar à posição</button></div>' : '') +
+      linhaOpcoes('Espaço na tela', segsHtml('data-modo', [['reservar', 'Reservar'], ['porCima', 'Sobrepor'], ['esconder', 'Ocultar']], modo),
+        { reservar: 'As janelas maximizadas não cobrem a ilha.', porCima: 'A ilha fica por cima das janelas.', esconder: 'A ilha aparece ao encostar o mouse na borda.' }[modo]) + (modo === 'reservar' && !lg.solta ? faixaHtml() : '') +
+      linhaChave('<span><b>Permitir arrastar a ilha</b><span class="fraco">Dois cliques nos olhinhos devolvem à posição.</span></span>', 'arrastarIlha', '', !config.semArrastar)) + botaoPadrao('tela');
   }
+  function telaTempo() {
+    var g = config.cidadeGeo, ags = config.agendas || [];
+    return cartao('Clima', '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Cidade" aria-label="Cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div><div id="cidades" class="cidades" role="listbox" aria-label="Cidades" hidden></div>' +
+        '<span class="fraco aj-ajuda">' + (tempoErro ? esc(tempoErro) : (g ? 'Local: ' + esc(g.nome) + (g.uf ? ', ' + esc(g.uf) : '') + '. ' : '') + 'Previsão do Open-Meteo.') + '</span>') +
+      cartao('Agenda', ags.map(function (u, i) { return '<div class="agenda-link"><i style="background:' + CORES_AGENDA[i % CORES_AGENDA.length] + '"></i><span class="reticencias">' + esc(u.replace(/^https?:\/\//, '').slice(0, 70)) + '</span><button class="cal-btn" data-agenda-tirar="' + i + '" aria-label="Remover esta agenda">' + svg('x', 13) + '</button></div>'; }).join('') +
+        '<div class="linha-campo"><span class="ic-campo">' + svg('link', 16) + '</span><input id="campo-agenda" class="campo" autocomplete="off" spellcheck="false" placeholder="Link iCal do Google Agenda ou do Outlook" aria-label="Link da agenda"><button class="botao" data-agenda-add>Adicionar</button></div>' +
+        (agendaErro ? '<span style="font-size:13px;color:var(--erro)">' + esc(agendaErro) + '</span>' : '') +
+        '<details class="ajuda"><summary>Onde encontrar o link</summary>' +
+        '<p><b>Google Agenda</b> (no navegador): Configurações → selecione a agenda à esquerda → “Integrar agenda” → copie o <b>Endereço secreto no formato iCal</b>.</p>' +
+        '<p><b>Outlook</b>: Configurações → Calendário → Calendários compartilhados → “Publicar um calendário” → escolha a agenda e “Pode ver todos os detalhes” → copie o link <b>ICS</b>.</p></details>' +
+        '<span class="fraco aj-ajuda">O link dá acesso à sua agenda e fica guardado só neste PC.</span>');
+  }
+  function telaLembrete() {
+    var lb = lembreteCfg();
+    return cartao('', linhaChave('<span><b>Lembrete</b><span class="fraco">Aparece na ilha no intervalo escolhido.</span></span>', 'lembrete', '', !!lb.ligado) + (!lb.ligado ? '' :
+      '<div class="linha-passo aj-passo"><span><b>Intervalo</b></span><span class="passo"><button data-lembrete-min="-5" aria-label="Menos 5 minutos">−</button><b>' + (lb.min || 30) + ' min</b><button data-lembrete-min="5" aria-label="Mais 5 minutos">+</button></span></div>' +
+      '<div class="linha-campo"><span class="ic-campo">' + svg('texto', 16) + '</span><input id="campo-lembrete" class="campo" maxlength="80" autocomplete="off" placeholder="Texto do lembrete" aria-label="Texto do lembrete" value="' + esc(lb.texto || '') + '"></div>' +
+      '<div class="linha-img"><span class="lb-foto pequena"' + (lb.imagem ? ' style="background-image:url(' + lb.imagem + ')"' : '') + '>' + (lb.imagem ? '' : svg('coracao', 20, true)) + '</span><span class="fraco" style="font-size:13px;flex:1">Imagem: escolha ou arraste para cá.</span>' +
+      (lb.imagem ? '<button class="cal-btn" data-lembrete-sem-imagem aria-label="Remover a imagem">' + svg('x', 13) + '</button>' : '') + '<button class="botao" data-lembrete-imagem>Escolher</button><button class="botao" data-lembrete-ver>Testar</button></div>'));
+  }
+  function telaTeclado() {
+    return cartao('', linhaChave('<span><b>Abrir a pesquisa com a tecla Windows</b><span class="fraco">Desligado, a tecla abre o menu Iniciar.</span></span>', 'teclaWin', '', config.teclaWin !== false) +
+        linhaChave('<span><b>Tradução automática na pesquisa</b><span class="fraco">Quando nada é encontrado no PC. O texto digitado é enviado ao Google.</span></span>', 'tradAuto', '', config.tradAuto === true)) +
+      cartao('', trocaLinhaAj('volume', 'Volume e brilho', 'Usa as teclas de volume. Com Shift, ajusta o brilho.') +
+        trocaLinhaAj('print', 'Captura de tela', 'Win+Shift+S') + (trocaOn('print') ? trocaLinhaAj('printTecla', 'Usar também a tecla Print Screen', 'Desative outro programa que use a mesma tecla.', true) : '') +
+        trocaLinhaAj('colar', 'Histórico de copiados', 'Win+V')) + botaoPadrao('teclado');
+  }
+  function telaJanelas() {
+    var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao;
+    return cartao('', trocaLinhaAj('encaixe', 'Encaixe de janelas', 'Arraste até a ilha, um lado ou um canto da tela, ou use Win+Z.') +
+        (trocaOn('encaixe') ? '<div class="aj-filha">' + linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) + '</div>' + trocaLinhaAj('completar', 'Sugerir janela para o espaço livre', '', true) : '')) +
+      comEngrenagem(cartao('', linhaChave('<span><b>Alt+Tab da Ilhota</b><span class="fraco">Em jogos de tela cheia, continua o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
+        linhaOpcoes('Barra de tarefas do Windows', segsHtml('data-barra-win', [['esconder', 'Ocultar'], ['manter', 'Manter']], config.barraWin === 'manter' ? 'manter' : 'esconder'), config.barraWin === 'manter' ? '' : 'Manter muda a ilha para o modelo Compacta.') +
+        linhaChave('<span><b>Apps em segundo plano</b><span class="fraco">Os ícones ao lado do relógio do Windows. Em teste.</span></span>', 'bandejaAj', '', config.bandeja === true)), 'ms-settings:taskbar', 'Barra de tarefas') + botaoPadrao('janelas');
+  }
+  function telaArquivos() {
+    var mesa = config.mesa || {};
+    return cartao('', trocaLinhaAj('explorador', 'Explorador da Ilhota', 'Win+E') + (trocaOn('explorador') ? trocaLinhaAj('pastas', 'Abrir pastas no Explorador da Ilhota', 'Inclui pastas abertas por outros programas.', true) +
+        (trocaOn('pastas') ? trocaLinhaAj('janelas', 'Substituir janelas do Explorador do Windows', 'Painel de Controle, celular e rede continuam no do Windows.', true) : '') : '') +
+        '<button class="botao aj-solto" data-explorador>Abrir o Explorador</button>') +
+      cartao('', linhaOpcoes('Widgets na área de trabalho', '<button class="botao" data-mesa-editar>' + svg('lapis', 15) + 'Editar</button>', 'Relógio, clima, calendário, música, nota e atalhos.') +
+        linhaChave('<span><b>Ocultar os ícones da área de trabalho</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('arquivos');
+  }
+  function telaSistema() {
+    if (!lz.ajPedi) { lz.ajPedi = true; lzPedir('estadoAjudante'); }
+    var at = estadoAtualizacao.estado || 'nunca', v = esc(estadoAtualizacao.versao || ''), ocupado = at === 'conferindo' || at === 'baixando', ultima = quandoConferiu(estadoAtualizacao.ultima);
+    var txt = { nunca: 'Ainda não verificado.', conferindo: 'Verificando…', 'em-dia': 'Você está na versão mais recente.',
+      baixando: 'Baixando a versão ' + v + '…', pronta: 'Versão ' + v + ' pronta para instalar.', 'sem-acesso': 'Não foi possível verificar. Uma nova tentativa será feita mais tarde.' }[at] || '';
+    return comEngrenagem(cartao('', linhaChave('<span><b>Iniciar com o Windows</b></span>', 'comWindows', '', !!info.comWindows) +
+        linhaChave('<span><b>Ajudante de administrador</b><span class="fraco">' + ajTexto() + '</span></span>', 'ajudante', '', lz.aj.tem)), 'ms-settings:startupapps', 'Apps que abrem com o Windows') +
+      comEngrenagem(cartao('', '<div class="aj-linha"><span class="aj-nome"><b>Atualizações</b><span class="fraco">Ilhota ' + esc(info.versao) + '. ' + txt + (ultima ? '<br>' + ultima + '.' : '') + '</span></span><span class="aj-bts"><button class="botao" id="procurar"' + (ocupado ? ' disabled style="opacity:.5"' : '') + '>Verificar agora</button>' +
+        (at === 'pronta' ? '<button class="botao principal" id="instalar">Instalar agora</button>' : '') + '</span></div>' +
+        '<span class="fraco aj-ajuda">A verificação é automática a cada 6 horas. A versão nova é instalada ao clicar em Instalar agora ou ao ligar o PC.</span>'), 'ms-settings:windowsupdate', 'Windows Update') +
+      cartao('', '<div class="aj-linha"><span class="aj-nome"><b>Restaurar o padrão</b><span class="fraco">Mantém apps fixados, agenda e notificações.</span></span>' +
+        (padraoConfirmando ? '<button class="botao perigo" data-padrao="tudo">Confirmar</button>' : '<button class="botao" data-padrao="tudo">Restaurar</button>') + '</div>');
+  }
+  function trocaLinhaAj(k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); }
   // ---------- 0.14: Ajustes organizados pelo que a pessoa vê
   function cartao(rot, corpo, extra) {
     return '<div class="card aj-card">' + (rot ? '<span class="rotulo">' + rot + '</span>' : '') + corpo + (extra || '') + '</div>';
   }
-  function botaoPadrao(qual, txt) { return '<button class="padrao-btn" data-padrao="' + qual + '">' + svg('desfazer', 14) + '<span>' + (txt || 'Voltar ao padrão') + '</span></button>'; }
+  function botaoPadrao(qual, txt) { return '<button class="padrao-btn" data-padrao="' + qual + '">' + svg('desfazer', 14) + '<span>' + (txt || 'Restaurar o padrão') + '</span></button>'; }
   function segsHtml(attr, opcoes, valor) {
     return '<div class="segs">' + opcoes.map(function (o) { return '<button ' + attr + '="' + o[0] + '" class="' + (o[0] === valor ? 'ativa' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
   }
@@ -2185,11 +2051,11 @@
     var m = modeloValendo(), d = MEDIDAS[k], pct = Math.round((m[k] - d[0]) / (d[1] - d[0]) * 100);
     return '<div class="aj-medida"><span>' + nome + '</span>' + deslizanteHtml('medida:' + k, pct, false, false, nome) + '<span class="num-peq" data-num="medida:' + k + '">' + medidaTexto(k, m[k]) + '</span></div>';
   }
-  function controlesFundo() {
-    return linhaMedida('fundo', 'Fundo parado') +
-      linhaMedida('blur', 'Blur') +
-      linhaMedida('conteudo', 'Conteúdo parado') +
-      '<span class="fraco aj-ajuda">' + (info.blurDisponivel !== true ? 'Blur indisponível neste monitor. ' : '') + 'Com o mouse em cima ou aberta, a ilha volta a ficar sólida.</span>';
+  function telaFundo() {
+    var m = modeloValendo();
+    return cartao('Modelo ' + nomeModelo(), linhaMedida('fundo', 'Opacidade do fundo') + linhaMedida('blur', 'Desfoque') + linhaMedida('conteudo', 'Opacidade dos itens') +
+      '<span class="fraco aj-ajuda">' + (info.blurDisponivel !== true ? 'Desfoque indisponível neste monitor. ' : '') + 'Vale para a ilha fechada. Com o mouse em cima, ela fica sólida.</span>' +
+      linhaOpcoes('Cor dos itens', segsHtml('data-cor-conteudo', [['auto', 'Automática'], ['branco', 'Branco'], ['preto', 'Preto']], m.corConteudo), m.corConteudo === 'auto' ? 'Acompanha o que está atrás da ilha.' : '')) + botaoPadrao('fundo');
   }
   // Linha com o nome de um lado e as opções do outro
   function linhaOpcoes(nome, controle, ajuda) {
@@ -2234,13 +2100,13 @@
   function telaFormato() {
     var n = config.modelo, fo = formatoEscolhido();
     return cartao('', linhaOpcoes('Formato', segsHtml('data-formato', [['ilha', 'Ilha'], ['integrada', 'Integrada'], ['notch', 'Pequena']].concat(dockLigada() ? [] : [['barra', 'Barra completa']]), fo),
-        { ilha: 'Uma pílula solta na borda.', integrada: 'Encostada no monitor.', notch: 'Só os olhinhos, na borda. O resto aparece com o mouse em cima. Não tira espaço dos apps.', barra: 'Ocupa a largura toda. Não arrasta.' }[fo]) +
-        (fo === 'ilha' ? linhaOpcoes('Folga em volta', segsHtml('data-ilha-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(ilhaVao()))) : '')) +
-      cartao('', linhaOpcoes('Modelo', segsHtml('data-modelo', [['compacta', 'Compacta'], ['completa', 'Completa']], n), 'Cada um guarda suas peças, tamanho e transparência.') +
-        (n === 'compacta' && fo !== 'notch' ? linhaChave('<span><b>Mouse em cima mostra a Completa</b></span>', 'mouseCompleta', '', config.mouseCompleta !== false) + linhaChave('<span><b>Abrir o painel mostra a Completa</b></span>', 'cliqueCompleta', '', config.cliqueCompleta !== false) : '') +
-        (fo === 'notch' ? linhaChave('<span><b>Mouse em cima mostra a ilha inteira</b></span>', 'notchMouse', '', config.notchMouse !== false) + linhaChave('<span><b>Abrir o painel mostra a ilha inteira</b></span>', 'notchClique', '', config.notchClique !== false) : '')) +
-      (dockLigada() ? '' : fo !== 'barra' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-ao-abrir', [['fica', 'Painel separado'], ['vira', 'Vira o painel']], config.aoAbrir === 'vira' ? 'vira' : 'fica'), config.aoAbrir === 'vira' ? 'A ilha cresce e some enquanto o painel está aberto.' : 'A ilha continua à vista.')) :
-        modoIlha() !== 'reservar' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-barra-abrir', [['sai', 'Painel separado'], ['ilha', 'Vira o painel']], config.barraAbrir === 'ilha' ? 'ilha' : 'sai'))) : '') +
+        { ilha: 'Separada da borda da tela.', integrada: 'Unida à borda da tela.', notch: 'Mostra só os olhinhos. Os outros itens aparecem com o mouse em cima.', barra: 'Ocupa toda a largura da tela.' }[fo]) +
+        (fo === 'ilha' ? linhaOpcoes('Espaço em volta', segsHtml('data-ilha-vao', [['0', 'Nenhum'], ['3', 'Pequeno'], ['8', 'Grande']], String(ilhaVao()))) : '')) +
+      cartao('', linhaOpcoes('Modelo', segsHtml('data-modelo', [['compacta', 'Compacta'], ['completa', 'Completa']], n), 'Cada um tem seus próprios itens, tamanho e fundo.') +
+        (n === 'compacta' && fo !== 'notch' ? linhaChave('<span><b>Mostrar a Completa com o mouse em cima</b></span>', 'mouseCompleta', '', config.mouseCompleta !== false) + linhaChave('<span><b>Mostrar a Completa com o painel aberto</b></span>', 'cliqueCompleta', '', config.cliqueCompleta !== false) : '') +
+        (fo === 'notch' ? linhaChave('<span><b>Mostrar a ilha inteira com o mouse em cima</b></span>', 'notchMouse', '', config.notchMouse !== false) + linhaChave('<span><b>Mostrar a ilha inteira com o painel aberto</b></span>', 'notchClique', '', config.notchClique !== false) : '')) +
+      (dockLigada() ? '' : fo !== 'barra' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-ao-abrir', [['fica', 'Painel separado'], ['vira', 'Ilha se expande']], config.aoAbrir === 'vira' ? 'vira' : 'fica'), config.aoAbrir === 'vira' ? 'A ilha se transforma no painel.' : 'A ilha continua visível.')) :
+        modoIlha() !== 'reservar' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-barra-abrir', [['sai', 'Painel separado'], ['ilha', 'Ilha se expande']], config.barraAbrir === 'ilha' ? 'ilha' : 'sai'))) : '') +
       botaoPadrao('formato');
   }
   // Peças (0.17.1): um lugar só para ligar, ordenar e, na Barra completa, escolher o lado de cada uma
@@ -2253,33 +2119,30 @@
         (x.on ? lado(x.id) : '') + linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'peca', String(x.i), x.on) + '</div>';
     }
     var ligadas = todas.filter(function (x) { return x.on; }), fora = todas.filter(function (x) { return !x.on; });
-    var html = barra ? [['e', 'ESQUERDA'], ['m', 'MEIO'], ['d', 'DIREITA']].map(function (z) {
+    var html = barra ? [['e', 'Esquerda'], ['m', 'Meio'], ['d', 'Direita']].map(function (z) {
         var l = ligadas.filter(function (x) { return zonaDe(x.id) === z[0]; }), olhos = zonaDe('olhos') === z[0];
         return cartao(z[1], (olhos ? '<div class="ordem-linha com-lado fixa">' + lado('olhos') + '<span class="linha-chave"><span class="lc-rotulo">' + svg('busca', 17) + '<span>Olhinhos (pesquisa)</span></span></span></div>' : '') +
-          (l.length ? '<div class="ordem" data-ordem="pecas">' + l.map(linha).join('') + '</div>' : olhos ? '' : '<span class="fraco aj-ajuda">Nada deste lado.</span>'));
+          (l.length ? '<div class="ordem" data-ordem="pecas">' + l.map(linha).join('') + '</div>' : olhos ? '' : '<span class="fraco aj-ajuda">Nenhum item deste lado.</span>'));
       }).join('') +
-      cartao('', linhaChave('<span><b>Hora e data juntas</b></span>', 'barraHd', '', barraHdJunto()) + linhaChave('<span><b>Palavra Pesquisar junto dos olhinhos</b></span>', 'barraPesquisar', '', barraPesquisar())) :
-      cartao('NA ILHA (' + nomeModelo().toUpperCase() + ')', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem. Os olhinhos sempre ficam.</span><div class="ordem" data-ordem="pecas">' + ligadas.map(linha).join('') + '</div>');
+      cartao('', linhaChave('<span><b>Hora e data juntas</b></span>', 'barraHd', '', barraHdJunto()) + linhaChave('<span><b>Mostrar “Pesquisar” ao lado dos olhinhos</b></span>', 'barraPesquisar', '', barraPesquisar())) :
+      cartao('Itens do modelo ' + nomeModelo(), '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.</span><div class="ordem" data-ordem="pecas">' + ligadas.map(linha).join('') + '</div>');
     return html +
       (ligadas.some(function (x) { return x.id === 'desktop'; }) ? cartao('', cartaoIconeDesktop()) : '') +
-      (fora.length ? cartao('DESLIGADAS', '<div class="ordem">' + fora.map(linha).join('') + '</div>') : '') +
+      (fora.length ? cartao('Desligados', '<div class="ordem">' + fora.map(linha).join('') + '</div>') : '') +
       botaoPadrao('pecas');
   }
   function telaTamanho() {
-    return cartao('TAMANHO DA ' + nomeModelo().toUpperCase(), linhaMedida('alt', 'Altura da ilha') + linhaMedida('ico', 'Tamanho dos ícones') + linhaMedida('max', 'Apps que cabem') + linhaMedida('raio', 'Arredondamento')) +
+    return cartao('Modelo ' + nomeModelo(), linhaMedida('alt', 'Altura') + linhaMedida('ico', 'Tamanho dos ícones') + linhaMedida('max', 'Máximo de apps') + linhaMedida('raio', 'Arredondamento')) +
       botaoPadrao('tamanho');
   }
   function telaCores() {
-    var m = modeloValendo();
-    return cartao('VISUAL', '<div class="visuais">' + VISUAIS.map(function (v) {
+    return cartao('Visual', '<div class="visuais">' + VISUAIS.map(function (v) {
         return '<button class="visual" data-visual="' + v[0] + '" aria-pressed="' + (visual() === v[0]) + '"><span class="vis-mini ' + (v[0] === 'ilha' ? 'viva' : v[0]) + '"><i></i><i></i><i></i><i></i></span>' + v[1] + '</button>';
-      }).join('') + '</div><span class="fraco aj-ajuda">' + { musica: 'O painel pega as cores da capa. Sem música, fica preto.', vidro: info.blurDisponivel === true ? 'Mostra desfocado o que está atrás.' : 'O Windows não está deixando usar o desfoque neste PC: o painel fica sólido.', clara: 'Fundo branco e letra escura.', preta: 'Como sempre foi.', ilha: 'Muda com a hora e o tempo de ' + esc(cidadeAtual() || 'sua cidade') + '. À noite os olhinhos dormem.' }[visual()] + '</span>' +
-        (visual() === 'ilha' ? '<div class="cn-ver"><span class="fraco">Ver como fica:</span>' + segsHtml('data-cena', [['', 'Agora']].concat(Object.keys(CENAS_VER).map(function (k) { return [k, CENAS_VER[k][0]]; })), cenaTeste) + '<button class="botao" data-cena="dia">Ver o dia passar</button></div>' : '')) +
-      comEngrenagem(secaoAntiga('aparencia'), 'ms-settings:personalization-colors', 'Cores') +
-      cartao('ILHA FECHADA (' + nomeModelo().toUpperCase() + ')', linhaOpcoes('Cor do conteúdo', segsHtml('data-cor-conteudo', [['auto', 'Automática'], ['branco', 'Branco'], ['preto', 'Preto']], m.corConteudo),
-        m.corConteudo === 'auto' ? 'Muda com o que está atrás da ilha.' : '') + controlesFundo()) +
-      cartao('MÚSICA', (visual() !== 'musica' ? '' : linhaOpcoes('Cor da capa na ilha', segsHtml('data-mgrad', [['nao', 'Desligada'], ['lado', 'Ao lado da capa'], ['todo', 'Na ilha toda']], gradMusica()))) +
-        linhaOpcoes('Barrinhas', segsHtml('data-eqcor', [['branco', 'Brancas'], ['capa', 'Cor da capa']], config.eqCor || 'branco'))) +
+      }).join('') + '</div><span class="fraco aj-ajuda">' + { musica: 'Usa as cores da capa do álbum. Sem música, fica preto.', vidro: info.blurDisponivel === true ? 'Desfoca o que está atrás.' : 'O desfoque não está disponível neste PC; o painel fica sólido.', clara: 'Fundo claro com texto escuro.', preta: 'Fundo preto com texto claro.', ilha: 'Acompanha a hora e o clima de ' + esc(cidadeAtual() || 'sua cidade') + '.' }[visual()] + '</span>' +
+        (visual() === 'ilha' ? '<div class="cn-ver"><span class="fraco">Prévia</span>' + segsHtml('data-cena', [['', 'Agora']].concat(Object.keys(CENAS_VER).map(function (k) { return [k, CENAS_VER[k][0]]; })), cenaTeste) + '<button class="botao" data-cena="dia">Simular um dia</button></div>' : '')) +
+      comEngrenagem(telaCorDestaque(), 'ms-settings:personalization-colors', 'Cores') +
+      cartao('Música', (visual() !== 'musica' ? '' : linhaOpcoes('Cor da capa na ilha', segsHtml('data-mgrad', [['nao', 'Nenhuma'], ['lado', 'Ao lado da capa'], ['todo', 'Na ilha toda']], gradMusica()))) +
+        linhaOpcoes('Indicador de música', segsHtml('data-eqcor', [['branco', 'Branco'], ['capa', 'Cor da capa']], config.eqCor || 'branco'))) +
       botaoPadrao('cores');
   }
   function abasOrdenadas() {
@@ -2297,20 +2160,16 @@
       if (SUBS[id] && on) h += SUBS[id].map(function (x) { return linhaChave(svg(x[1], 16, true) + '<span>' + x[2] + '</span>', 'sub', x[0], subLigada(x[0]), true); }).join('');
       return h + '</div></div>';
     }).join('');
-    return cartao('', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem. Início e Ajustes sempre aparecem. O que estiver desligado não carrega e não gasta nada; mensageiro desligado também não avisa pela ilha.</span><div class="ordem" data-ordem="abas">' + linhas + '</div>') + botaoPadrao('aberta');
+    return cartao('Abas do painel', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem. O que está desligado não carrega nem envia avisos.</span><div class="ordem" data-ordem="abas">' + linhas + '</div>') + botaoPadrao('painel');
   }
   function telaNotificacoes() {
     var apps = (config.appsAvisos || []).slice().sort(function (a, b) { return a.localeCompare(b); }), na = config.notifApps || {};
     var lista = apps.length ? apps.map(function (a) {
       return '<div class="aj-app"><span class="reticencias">' + esc(nomeApp({ app: a })) + '</span>' + segsHtml('data-napp="' + esc(a) + '" data-nv', [['normal', 'Normal'], ['sino', 'Só no sino'], ['bloq', 'Bloquear']], na[a] || 'normal') + '</div>';
-    }).join('') : '<span class="fraco" style="font-size:13px">Os apps aparecem aqui quando mandarem a primeira notificação.</span>';
-    return cartao('', linhaChave('<span><b>Aviso desce na ilha</b><span class="fraco">Desligado, os avisos ficam só no sino.</span></span>', 'toast', '', !config.semToast) +
-        linhaOpcoes('Mostrar avisos', segsHtml('data-baloes', [['so', 'Só na Ilhota'], ['windows', 'Na Ilhota e no Windows']], config.baloes === 'windows' ? 'windows' : 'so'))) +
-      cartao('CADA APP', lista) + botaoPadrao('notificacoes');
-  }
-  function telaAjustesAssistente() {
-    return cartao('PERGUNTAS E PERMISSÕES NA ILHA', '<div id="as-integracoes-ajustes">' + astIntegracoesHtml() + '</div>' +
-      '<span class="fraco aj-ajuda">Dá para responder pela ilha o que você pede na aba Assistente e, com a chave ligada, ao Claude Code ou Codex rodando neste PC. Conversas do app do Claude ou do ChatGPT mandam só o aviso.</span>');
+    }).join('') : '<span class="fraco" style="font-size:13px">Os apps aparecem aqui após a primeira notificação.</span>';
+    return cartao('', linhaChave('<span><b>Mostrar notificações na ilha</b><span class="fraco">Desligado, ficam só no sino.</span></span>', 'toast', '', !config.semToast) +
+        linhaOpcoes('Exibir em', segsHtml('data-baloes', [['so', 'Só na Ilhota'], ['windows', 'Ilhota e Windows']], config.baloes === 'windows' ? 'windows' : 'so'))) +
+      telaLembrete() + cartao('Por app', lista) + botaoPadrao('notificacoes');
   }
   // engrenagem para a configuração do Windows no primeiro cartão de um trecho (aparece com o mouse em cima, como nos Controles)
   function comEngrenagem(html, url, nome) {
@@ -2320,43 +2179,72 @@
   }
   function secaoAjustes(sec) {
     if (sec === 'formato') return telaFormato();
-    if (sec === 'dock') return telaDock();
     if (sec === 'pecas') return telaPecas();
     if (sec === 'tamanho') return telaTamanho();
-    if (sec === 'posicao') return comEngrenagem(secaoAntiga('ilha'), 'ms-settings:display', 'Tela') + botaoPadrao('tela');
-    if (sec === 'telainicio') return telaAjustesInicio();
-    if (sec === 'abas') return telaAberta();
-    if (sec === 'agenda') return comEngrenagem(secaoAntiga(sec), 'ms-settings:dateandtime', 'Data e hora');
-    if (sec === 'prateleira' || sec === 'lembrete') return secaoAntiga(sec);
+    if (sec === 'posicao') return comEngrenagem(telaPosicao(), 'ms-settings:display', 'Tela');
+    if (sec === 'fundo') return telaFundo();
+    if (sec === 'dock') return telaDock();
+    if (sec === 'painel') return telaAjustesInicio() + telaAberta();
     if (sec === 'cores') return telaCores();
+    if (sec === 'teclado') return telaTeclado();
+    if (sec === 'janelas') return telaJanelas();
+    if (sec === 'arquivos') return telaArquivos();
     if (sec === 'notificacoes') return comEngrenagem(telaNotificacoes(), 'ms-settings:notifications', 'Notificações');
-    if (sec === 'assistente') return telaAjustesAssistente();
-    if (sec === 'lugar') return telaLugar();
-    return comEngrenagem(secaoAntiga('inicio'), 'ms-settings:startupapps', 'Apps que abrem com o Windows') +
-      comEngrenagem(cartao('', linhaOpcoes('Barra do Windows', segsHtml('data-barra-win', [['esconder', 'Esconder'], ['manter', 'Manter junto']], config.barraWin === 'manter' ? 'manter' : 'esconder'),
-          config.barraWin === 'manter' ? 'Ao escolher Manter, a ilha passa para a Compacta.' : 'A Ilhota faz o papel dela.') +
-        linhaOpcoes('Bandeja (em teste)', segsHtml('data-bandeja', [['nao', 'Desligada'], ['sim', 'Ligada']], config.bandeja === true ? 'sim' : 'nao'), 'Apps em segundo plano, o cantinho do relógio.')), 'ms-settings:taskbar', 'Barra de tarefas') +
-      comEngrenagem(secaoAntiga('atualizacoes'), 'ms-settings:windowsupdate', 'Windows Update') +
-      cartao('', '<span class="fraco aj-ajuda">Volta todos os ajustes ao jeito que a Ilhota vem instalada. Fixados, agenda, Prateleira e notificações guardadas não são apagados.</span>',
-        padraoConfirmando ? '<button class="padrao-btn perigo" data-padrao="tudo">' + svg('desfazer', 14) + '<span>Tem certeza? Clique de novo para voltar tudo</span></button>' : botaoPadrao('tudo', 'Voltar tudo ao padrão'));
+    if (sec === 'tempo') return comEngrenagem(telaTempo(), 'ms-settings:dateandtime', 'Data e hora');
+    return telaSistema();
   }
+  // ---------- 0.30: Procurar nos ajustes. A lista sai das próprias telas; aqui só as palavras que a pessoa pode usar no lugar do nome.
+  var ajBusca = '', ajAchados = [];
+  var AJ_TAMBEM = { 'Formato': 'pílula notch barra completa integrada pequena', 'Encaixe de janelas': 'dividir tela lado a lado metade snap espaço entre janelas sugerir', 'Captura de tela': 'print foto lightshot printscreen',
+    'Histórico de copiados': 'área de transferência colar ctrl', 'Tradução automática na pesquisa': 'traduzir idioma língua', 'Abrir a pesquisa com a tecla Windows': 'buscar iniciar win', 'Volume e brilho': 'som monitor',
+    'Desfoque': 'blur borrado', 'Desfocar o fundo com janela maximizada': 'blur borrado borrar', 'Opacidade do fundo': 'transparência transparente', 'Visual': 'tema claro escuro vidro ilha viva', 'Barra de tarefas do Windows': 'esconder barra',
+    'Apps em segundo plano': 'bandeja relógio', 'Widgets na área de trabalho': 'peças relógio calendário nota mesa', 'Clima': 'tempo previsão cidade', 'Agenda': 'google outlook calendário compromissos', 'Lembrete': 'água alarme intervalo imagem',
+    'Alt+Tab da Ilhota': 'miniaturas trocar janela', 'Espaço na tela': 'reservar esconder ocultar sobrepor maximizar', 'Usar a dock': 'barra embaixo', 'Restaurar o padrão': 'resetar voltar', 'Atualizações': 'versão', 'Iniciar com o Windows': 'ligar abrir', 'Ajudante de administrador': 'limpeza memória ram permissão' };
+  function ajNorm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function ajNomeDe(el) { var n = el.matches('.rotulo') ? el : el.querySelector('.aj-nome > b, .lc-rotulo b') || el.querySelector('.lc-rotulo, b, span'); return n ? n.textContent.trim() : ''; }
+  var AJ_LINHAS = '.linha-chave, .aj-linha, .aj-medida, .linha-passo, .rotulo';
+  function ajProcurar(q) {
+    var ps = ajNorm(q).split(' '), l = [];
+    SECOES.forEach(function (x) {
+      if (x.length < 2) return;
+      (PARTES[x[0]] || [[x[0], '']]).forEach(function (p) {
+        var t = document.createElement('template'), vistos = {}; t.innerHTML = secaoAjustes(p[0]);
+        t.content.querySelectorAll(AJ_LINHAS).forEach(function (el) {
+          var nome = ajNomeDe(el); if (!nome || vistos[nome] || /^Modelo (Compacta|Completa)$/.test(nome)) return; vistos[nome] = 1;
+          var no = ajNorm(nome), tudo = ' ' + no + ' ' + ajNorm(el.matches('.rotulo') ? '' : el.textContent) + ' ' + ajNorm(AJ_TAMBEM[nome] || '') + ' ' + ajNorm(x[2] + ' ' + p[1]);
+          if (ps.every(function (w) { return tudo.indexOf(' ' + w) >= 0; })) l.push({ nome: nome, sec: p[0], ic: x[1], onde: x[2] + (p[1] ? ' › ' + p[1] : ''), p: ps.every(function (w) { return (' ' + no).indexOf(' ' + w) >= 0; }) ? 0 : 1 });
+        });
+      });
+    });
+    return l.sort(function (a, b) { return a.p - b.p; }).slice(0, 14);
+  }
+  function ajResultados() {
+    ajAchados = ajProcurar(ajBusca);
+    return '<div class="secao rolagem">' + (ajAchados.length ? '<div class="card aj-achados">' + ajAchados.map(function (a, i) {
+      return '<button data-aj-ir="' + i + '">' + svg(a.ic, 18) + '<span><b>' + esc(a.nome) + '</b><span class="fraco">' + a.onde + '</span></span></button>';
+    }).join('') + '</div>' : '<p class="aj-nada fraco">Nenhum ajuste encontrado.</p>') + '</div>';
+  }
+  function ajIr(a) {
+    ajBusca = ''; config.secaoAjustes = a.sec; salvar(); desenharConteudo();
+    var el = [].filter.call(conteudo.querySelectorAll('.secao ' + AJ_LINHAS.split(', ').join(', .secao ')), function (x) { return ajNomeDe(x) === a.nome; })[0]; if (!el) return;
+    if (el.matches('.rotulo')) el = el.parentNode;
+    el.scrollIntoView({ block: 'center' }); el.classList.add('aj-acha'); setTimeout(function () { el.classList.remove('aj-acha'); }, 1800);
+    var f = el.matches('button') ? el : el.querySelector('button, input'); if (f) f.focus({ preventScroll: true });
+  }
+  conteudo.addEventListener('input', function (e) {
+    if (e.target.id !== 'aj-q') return; var tinha = !!ajBusca.trim(); ajBusca = e.target.value;
+    // já procurando: troca só a lista, para não mexer no campo no meio da digitação
+    if (tinha && ajBusca.trim()) conteudo.querySelector('.aj-lado').innerHTML = ajResultados(); else desenharConteudo();
+  });
+  conteudo.addEventListener('keydown', function (e) {
+    if (e.target.id !== 'aj-q') return;
+    if (e.key === 'Escape' && ajBusca) { ajBusca = ''; desenharConteudo(); } else if (e.key === 'Enter' && ajAchados.length && ajBusca.trim()) ajIr(ajAchados[0]); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
   // 0.28: cada coisa que a Ilhota faz no lugar do Windows, com a sua chave
   function trocaCfg() { return config.trocas && typeof config.trocas === 'object' ? config.trocas : (config.trocas = {}); }
   var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false, janelas: true, completar: true };
   function trocaOn(k) { var v = trocaCfg()[k]; return v === undefined ? TROCAS_PADRAO[k] : v === true; }
-  function telaLugar() {
-    var l = function (k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); };
-    var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao, mesa = config.mesa || {};
-    return cartao('ARQUIVOS', l('explorador', 'Explorador da Ilhota', 'Abre com Win+E.') + (trocaOn('explorador') ? l('pastas', 'Pastas também abrem nele', 'Vale para as pastas abertas na área de trabalho e por outros programas.', true) + (trocaOn('pastas') ? l('janelas', 'Trocar também as janelas que abrirem no do Windows', 'Por exemplo, “Mostrar na pasta” do navegador. Painel de Controle, celular e rede continuam no do Windows.', true) : '') : '') +
-        '<button class="botao aj-solto" data-explorador>Abrir o explorador</button>') +
-      cartao('TECLADO', l('volume', 'Volume', 'Mostra o nosso ao usar as teclas de volume. Com Shift, muda o brilho do monitor onde está o mouse.') +
-        l('print', 'Print', 'Win+Shift+S.') + (trocaOn('print') ? l('printTecla', 'Usar também a tecla Print Screen', 'Desligue o Lightshot antes, se ele usar essa tecla.', true) : '') +
-        l('colar', 'Copiados', 'Win+V: escolha e ele já cola.')) +
-      cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, um lado ou um canto da tela, ou use Win+Z.') +
-        (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) + l('completar', 'Sugerir outra janela para o espaço que sobrar', '', true) : '')) +
-      cartao('ÁREA DE TRABALHO', linhaOpcoes('Peças', '<button class="botao" data-mesa-editar>' + svg('lapis', 15) + 'Editar</button>', 'Relógio, tempo, calendário, música, nota e atalhos, atrás dos programas.') +
-        linhaChave('<span><b>Esconder os ícones do Windows</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('lugar');
-  }
   function manterRolagem(f) { var sc = document.querySelector('.secao'), y = sc ? sc.scrollTop : 0; f(); var sc2 = document.querySelector('.secao'); if (sc2) sc2.scrollTop = y; }
   // Arrastar pela alça para mudar a ordem (peças da ilha fechada e abas): a linha segue o mouse e as outras abrem espaço
   conteudo.addEventListener('pointerdown', function (e) {
@@ -2402,30 +2290,37 @@
     if (qual === 'pecas') { copiar(['pecas']); ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'dock' || tudo) config.dock = { on: qual === 'dock' };
     if (qual === 'tamanho') copiar(['alt', 'ico', 'max', 'raio']);
-    if (qual === 'cores') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
+    if (qual === 'fundo') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
     if (tudo) { delete config.modelos; delete config.compacta; delete config.translucida; ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
-    if (qual === 'telainicio' || tudo) ['inicioDestaque', 'inicioOff', 'agendaInicio'].forEach(function (k) { delete config[k]; });
-    if (qual === 'aberta' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
+    if (qual === 'painel' || tudo) ['inicioDestaque', 'inicioOff', 'agendaInicio'].forEach(function (k) { delete config[k]; });
+    if (qual === 'painel' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
     if (qual === 'cores' || tudo) { delete config.midiaGrad; delete config.eqCor; delete config.visual; delete config.fundoVisual; config.cor = '#FFFFFF'; aplicarVisual(); }
     if (qual === 'notificacoes' || tudo) { config.notifApps = {}; delete config.semToast; config.baloes = 'so'; enviar({ tipo: 'baloes', so: true }); }
-    if (qual === 'lugar' || tudo) { delete config.trocas; config.mesa = {}; }
-    if (tudo) config.barraWin = 'esconder';
+    function trocasPadrao(l) { l.forEach(function (k) { delete trocaCfg()[k]; }); }
+    if (qual === 'teclado') trocasPadrao(['volume', 'print', 'printTecla', 'colar']);
+    if (qual === 'janelas') trocasPadrao(['encaixe', 'vao', 'completar']);
+    if (qual === 'arquivos') { trocasPadrao(['explorador', 'pastas', 'janelas']); if (config.mesa) delete config.mesa.semIcones; } // os widgets da pessoa ficam
+    if (tudo) { delete config.trocas; config.mesa = {}; }
+    if (qual === 'teclado' || tudo) { delete config.tradAuto; config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); }
+    if (qual === 'janelas' || tudo) { config.barraWin = 'esconder'; delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
+    if (qual === 'janelas') { delete config.bandeja; atualizarVisibilidadeBandeja(); }
     if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; delete config.faixaOn; delete config.faixaBlur; config.casaIlha = 'topo'; config.lugares = {}; }
-    if (tudo) { config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
     salvar(); aplicarModo(); desenharAbas(); desenharApps(); desenharConteudo();
-    aviso(tudo ? 'Tudo voltou ao padrão.' : 'Voltou ao padrão.');
+    aviso(tudo ? 'Todos os ajustes foram restaurados.' : 'Padrão restaurado.');
   }
   function telaPersonalizar() {
     var sec = paginaAjustes(config.secaoAjustes), g = grupoDaSecao(sec), partes = PARTES[g];
     config.secaoAjustes = sec;
     if (partes) { if (!config.ajustesParte) config.ajustesParte = {}; config.ajustesParte[g] = sec; }
-    var menu = SECOES.map(function (x) {
-      var ponto = x[0] === 'sistema' && estadoAtualizacao.estado === 'pronta' ? '<i class="ponto" aria-hidden="true"></i>' : '';
-      return '<button class="sec' + (x[0] === g ? ' ativa' : '') + '" data-secao="' + x[0] + '"' + (x[0] === g ? ' aria-current="page"' : '') + '>' + svg(x[1], 17, x[0] === g) + '<span>' + x[2] + '</span>' + ponto + '</button>';
+    var acha = !!ajBusca.trim(), menu = '<label class="aj-q">' + svg('busca', 15) + '<input id="aj-q" autocomplete="off" spellcheck="false" placeholder="Procurar" aria-label="Procurar nos ajustes" value="' + esc(ajBusca) + '"></label>' + SECOES.map(function (x) {
+      if (x.length < 2) return '<h2>' + x[0] + '</h2>';
+      var at = x[0] === g && !acha, ponto = x[0] === 'sistema' && estadoAtualizacao.estado === 'pronta' ? '<i class="ponto" aria-hidden="true"></i>' : '';
+      return '<button class="sec' + (at ? ' ativa' : '') + '" data-secao="' + x[0] + '"' + (at ? ' aria-current="page"' : '') + '>' + svg(x[1], 17, at) + '<span>' + x[2] + '</span>' + ponto + '</button>';
     }).join('');
     // 0.13: atalho discreto para as Configurações do Windows, no pé do menu
-    menu += '<button class="sec sec-windows" data-abrir-url="ms-settings:" data-dica="Abre as Configurações do Windows">' + svg('engrenagem', 17) + '<span>Config. do Windows</span></button>';
+    menu += '<button class="sec sec-windows" data-abrir-url="ms-settings:">' + svg('engrenagem', 17) + '<span>Config. do Windows</span></button>';
+    if (acha) return '<div class="ajustes"><nav class="secoes" aria-label="Seções dos ajustes">' + menu + '</nav><div class="aj-lado">' + ajResultados() + '</div></div>';
     var topo = partes ? '<nav class="aj-partes" aria-label="Partes">' + partes.map(function (x) {
       return '<button data-secao="' + x[0] + '" class="' + (x[0] === sec ? 'ativa' : '') + '"' + (x[0] === sec ? ' aria-current="page"' : '') + '>' + x[1] + '</button>';
     }).join('') + '</nav>' : '';
@@ -2450,25 +2345,6 @@
     if (e.target.closest('[data-tempo-abrir]') && !e.target.closest('button')) { if (tempo) { tempoAberto = true; tempoAnimar = true; desenharConteudo(); } return; }
     var ia = e.target.closest('[data-ir-ajustes]');
     if (ia) { config.aba = 'personalizar'; config.secaoAjustes = paginaAjustes(ia.dataset.irAjustes); salvar(); desenharAbas(); desenharConteudo(); return; }
-    var pt = e.target.closest('[data-prat]');
-    if (pt) { config.pratSub = pt.dataset.prat; salvar(); desenharConteudo(); if (pt.dataset.prat === 'arquivos') conferirArquivos(); return; }
-    var cf = e.target.closest('[data-copiado-fixar]');
-    if (cf) { enviar({ tipo: 'copiadoFixar', id: cf.dataset.copiadoFixar }); return; }
-    var ct = e.target.closest('[data-copiado-tirar]');
-    if (ct) { enviar({ tipo: 'copiadoTirar', id: ct.dataset.copiadoTirar }); receberCopiados(copiadosLista.filter(function (c) { return c.id !== ct.dataset.copiadoTirar; })); return; }
-    if (e.target.closest('[data-copiados-limpar]')) { enviar({ tipo: 'copiadosLimpar' }); receberCopiados(copiadosLista.filter(function (c) { return c.fixo; })); return; }
-    var cp = e.target.closest('[data-copiar]');
-    if (cp) { enviar({ tipo: 'copiar', id: cp.dataset.copiar }); var av = document.getElementById('prat-aviso'); if (av) { av.hidden = false; clearTimeout(av._t); av._t = setTimeout(function () { av.hidden = true; }, 1300); } return; }
-    var ap = e.target.closest('[data-arq-pasta]');
-    if (e.target.closest('[data-prat-pasta]')) { enviar({ tipo: 'pratAbrirPasta' }); fechar(); return; }
-    var ats = e.target.closest('[data-arq-tirar-sim]');
-    if (ats) { var a3 = arqsAtuais()[+ats.dataset.arqTirarSim]; tirandoArq = null; if (a3) { enviar({ tipo: 'pratTirar', caminho: a3.caminho }); prat.itens = prat.itens.filter(function (x) { return x !== a3; }); } desenharConteudo(); return; }
-    if (e.target.closest('[data-arq-tirar-nao]')) { tirandoArq = null; desenharConteudo(); return; }
-    if (ap) { var a1 = arqsAtuais()[+ap.dataset.arqPasta]; if (a1) enviar({ tipo: 'mostrarNaPasta', caminho: a1.caminho }); return; }
-    var at = e.target.closest('[data-arq-tirar]');
-    if (at) { if (noDrive()) { var a4 = arqsAtuais()[+at.dataset.arqTirar]; tirandoArq = a4 ? a4.caminho : null; } else { config.prateleira.splice(+at.dataset.arqTirar, 1); salvar(); } desenharConteudo(); return; }
-    var aq = e.target.closest('[data-arq]');
-    if (aq) { if (arrastouArq) return; var a2 = arqsAtuais()[+aq.dataset.arq]; if (a2) { enviar({ tipo: 'abrirArquivo', caminho: a2.caminho }); fechar(); } return; }
     var cs = e.target.closest('[data-cidade-i]'); if (cs) { usarCidade(cidAchadas[+cs.dataset.cidadeI]); return; }
     if (e.target.closest('[data-cidade-salvar]')) { var vc = (document.getElementById('campo-cidade') || {}).value; if (vc && vc.trim()) { config.cidade = vc.trim(); config.cidadeGeo = null; tempo = null; tempoErro = ''; salvar(); pedirTempo(true); setTimeout(desenharConteudo, 1500); } return; }
     if (e.target.closest('[data-agenda-add]')) {
@@ -2478,8 +2354,6 @@
     }
     var atr = e.target.closest('[data-agenda-tirar]');
     if (atr) { config.agendas.splice(+atr.dataset.agendaTirar, 1); salvar(); agendaEventos = []; agendaPorDia = {}; agendaErro = ''; pedirAgenda(true); desenharConteudo(); return; }
-    var ll = e.target.closest('[data-lembrete-ligar]');
-    if (ll) { var c1 = lembreteCfg(); c1.ligado = ll.dataset.lembreteLigar === '1'; config.lembrete = c1; lembreteUltimo = Date.now(); salvar(); desenharConteudo(); return; }
     var lm = e.target.closest('[data-lembrete-min]');
     if (lm) { var c2 = lembreteCfg(); c2.min = Math.min(240, Math.max(5, (c2.min || 30) + +lm.dataset.lembreteMin)); config.lembrete = c2; salvar(); desenharConteudo(); return; }
     if (e.target.closest('[data-lembrete-imagem]')) { enviar({ tipo: 'escolherImagem' }); return; }
@@ -2507,8 +2381,6 @@
     if (bd) { var con = bd.dataset.btCon !== '1'; btEsperando[bd.dataset.btDev] = 1; if (con) { btAuto[bd.dataset.btDev] = Date.now(); delete btNaoConectou[bd.dataset.btDev]; setTimeout(function () { if (btAberto) enviar({ tipo: 'btLista' }); }, 16000); } enviar({ tipo: 'btConectar', id: bd.dataset.btDev, conectar: con }); desenharConteudo(); return; }
     var au = e.target.closest('[data-abrir-url]');
     if (au) { enviar({ tipo: 'abrir', url: au.dataset.abrirUrl }); fechar(); return; }
-    var es = e.target.closest('[data-escolha]');
-    if (es) { config[es.dataset.escolha] = es.dataset.valor === 'true'; salvar(); aplicarModo(); desenharConteudo(); if (es.dataset.escolha === 'pratSoLocal') setTimeout(function () { enviar({ tipo: 'pratEstado' }); }, 400); return; }
     var cs = e.target.closest('[data-casa]');
     if (cs) { pousar({ casa: cs.dataset.casa, solta: false }); setTimeout(desenharConteudo, 500); desenharConteudo(); return; }
     if (e.target.closest('[data-voltar-casa]')) { voltarParaCasa(); setTimeout(desenharConteudo, 500); return; }
@@ -2520,7 +2392,8 @@
     var ch = e.target.closest('[data-chave]');
     if (ch) { trocarChave(ch.dataset.chave, ch.dataset.id); return; }
     var se = e.target.closest('[data-secao]');
-    if (se) { config.secaoAjustes = paginaAjustes(se.dataset.secao); if(config.secaoAjustes==='assistente')Object.keys(asts).forEach(function(ia){asts[ia].externaPedida=false;}); seletorAberto = false; salvar(); desenharConteudo(); return; }
+    var ji = e.target.closest('[data-aj-ir]'); if (ji) { ajIr(ajAchados[+ji.dataset.ajIr]); return; }
+    if (se) { ajBusca = ''; config.secaoAjustes = paginaAjustes(se.dataset.secao); seletorAberto = false; salvar(); desenharConteudo(); return; }
     var bwn = e.target.closest('[data-barra-win]');
     if (bwn) { var mant = bwn.dataset.barraWin === 'manter'; if (mant && config.barraWin !== 'manter') config.modelo = 'compacta'; config.barraWin = mant ? 'manter' : 'esconder'; salvar(); aplicarModo(); desenharConteudo(); return; }
     var bab = e.target.closest('button[data-barra-abrir]');
@@ -2554,11 +2427,9 @@
     var mo2 = e.target.closest('[data-modelo]');
     if (mo2) { config.modelo = mo2.dataset.modelo === 'compacta' ? 'compacta' : 'completa'; mostrandoCompleta = false; salvar(); aplicarModo(); desenharConteudo(); return; }
     var nap = e.target.closest('[data-napp]');
-    if (nap) { var na = config.notifApps || (config.notifApps = {}); if (nap.dataset.nv === 'normal') delete na[nap.dataset.napp]; else na[nap.dataset.napp] = nap.dataset.nv; salvar(); desenharSino(); interacoesDesenharSino(); manterRolagem(desenharConteudo); return; }
+    if (nap) { var na = config.notifApps || (config.notifApps = {}); if (nap.dataset.nv === 'normal') delete na[nap.dataset.napp]; else na[nap.dataset.napp] = nap.dataset.nv; salvar(); desenharSino(); manterRolagem(desenharConteudo); return; }
     var pd = e.target.closest('[data-padrao]');
     if (pd) { voltarPadrao(pd.dataset.padrao); return; }
-    var bj = e.target.closest('[data-bandeja]');
-    if (bj) { config.bandeja = bj.dataset.bandeja === 'sim'; salvar(); atualizarVisibilidadeBandeja(); desenharConteudo(); return; }
     var bl = e.target.closest('[data-baloes]');
     if (bl) { config.baloes = bl.dataset.baloes; salvar(); enviar({ tipo: 'baloes', so: config.baloes !== 'windows' }); desenharConteudo(); return; }
     var c = e.target.closest('[data-cor]');
@@ -2659,7 +2530,6 @@
     if (e.target.id === 'campo-cidade') { var b1 = document.querySelector('[data-cidade-salvar]'); if (b1) b1.click(); }
     if (e.target.id === 'campo-agenda') { var b2 = document.querySelector('[data-agenda-add]'); if (b2) b2.click(); }
   });
-  function conferirArquivos() { enviar({ tipo: 'pratEstado' }); if (noDrive()) return; var p = config.prateleira || []; if (p.length) enviar({ tipo: 'arquivosConferir', caminhos: p.map(function (a) { return a.caminho; }) }); }
   conteudo.addEventListener('input', function (e) {
     if (e.target.id !== 'sp-busca') return;
     spTexto = e.target.value; var q = spTexto.trim(); clearTimeout(buscaTimer);
@@ -2914,7 +2784,7 @@
   var LZ_SUBS = [['uso', 'pc', 'Uso'], ['limpeza', 'gota', 'Limpeza'], ['programas', 'lista', 'Programas'], ['windows', 'janelas', 'Windows']];
   var LZ_GRUPOS = [['anuncios', 'ANÚNCIOS E SUGESTÕES'], ['fundo', 'EM SEGUNDO PLANO'], ['inicio', 'ABREM JUNTO COM O WINDOWS']];
   var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null, aj: { tem: false }, sensor: null, ram: '', proxima: null };
-  function ajTexto() { return lz.aj.ocupado ? 'Responda ao aviso do Windows…' : lz.aj.falhou ? 'Não deu certo. Tente de novo.' : 'Limpa pastas do Windows, libera mais memória e faz a tecla Windows funcionar com o Gerenciador de Tarefas na frente. O Windows pede sua autorização uma vez.'; }
+  function ajTexto() { return lz.aj.ocupado ? 'Responda ao aviso do Windows…' : lz.aj.falhou ? 'Não deu certo. Tente de novo.' : 'Permite limpar pastas do Windows, liberar mais memória e usar a tecla Windows sobre programas de administrador. Pede autorização uma vez.'; }
   function lzSub() { return LZ_SUBS.some(function (x) { return x[0] === config.pcSub; }) ? config.pcSub : 'uso'; }
   function lzPedir(q, o) { o = o || {}; o.tipo = 'limpeza'; o.q = q; enviar(o); }
   function lzEntrar() {
@@ -3017,7 +2887,7 @@
     if (o === 'medindo') { lz.medindo = d ? true : lz.disco ? false : null; lzDesenhar('limpeza'); }
     else if (o === 'espaco') { lz.disco = d; lz.medindo = !!d.parcial; lzDesenhar('limpeza'); }
     else if (o === 'itens') { if (lz.fase !== 'limpando') { lz.itens = d; lzDesenhar('limpeza'); } }
-    else if (o === 'ajudante') { lz.aj = d; lzDesenhar('limpeza'); if (aberta && config.aba === 'personalizar' && config.secaoAjustes === 'inicio') desenharConteudo(); }
+    else if (o === 'ajudante') { lz.aj = d; lzDesenhar('limpeza'); if (aberta && config.aba === 'personalizar' && config.secaoAjustes === 'sistema') desenharConteudo(); }
     else if (o === 'proxima') { lz.proxima = d; lzDesenhar('limpeza'); }
     else if (o === 'sensor') { lz.sensor = d; lzDesenhar('limpeza'); }
     else if (o === 'memoria') { lz.ram = d.mb; enviar({ tipo: 'pc' }); lzDesenhar('uso'); }
@@ -3087,7 +2957,6 @@
     else if (config.aba === 'pc' && lzSub() !== 'uso') lzEntrar();
     else if (config.aba === 'pc') { enviar({ tipo: 'pcOrdem', ordem: config.pcOrdem || 0 }); pedidoTimer = setTimeout(pedirDados, 2000); }
     else if (config.aba === 'inicio') { pedirTempo(); pedirAgenda(); if (!arrastando && pecaInicio('rapidos')) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 5000); }
-    else if (config.aba === 'prateleira') { enviar({ tipo: 'copiados' }); conferirArquivos(); }
     else if (false) { // (Spotify pela API: guardado caso o site não toque)
       enviar({ tipo: 'spotify' }); if (spListas === null && sp && sp.conectado) enviar({ tipo: 'spotifyListas' });
       pedidoTimer = setTimeout(pedirDados, 2000);
@@ -3105,7 +2974,7 @@
   }
   function naoLidas() { var vista = config.vistoAte || 0; return visiveis().filter(function (a) { return a.id > vista; }).length; }
   function desenharSino() {
-    var n = naoLidas() + interacoesPendentes().length, b = $('#sino-num'), s = $('#sino');
+    var n = naoLidas(), b = $('#sino-num'), s = $('#sino');
     b.hidden = n === 0; b.textContent = n > 99 ? '99+' : n;
     s.classList.toggle('tem', n > 0);
     s.setAttribute('aria-label', n ? n + (n === 1 ? ' notificação nova' : ' notificações novas') : 'Notificações');
@@ -3216,7 +3085,7 @@
     // Na Barra completa o aviso desce embaixo do pedido da IA. Nos outros formatos o pedido tem prioridade:
     // o aviso fica no sino e pode aparecer depois que a pessoa recolher o pedido. Idade limitada.
     var barra = formato() === 'barra';
-    if ((!barra && !$('#pede-fixa').hidden) || ilha.classList.contains('escondida')) { guardarToast(a); return; }
+    if (ilha.classList.contains('escondida')) { guardarToast(a); return; }
     if (notificando) return; // o sino está aberto: já aparece na lista
     if (aberta || buscando || bandejando || calendariando || ilha.classList.contains('barra-recolhendo')) { guardarToast(a); return; }
     if (toastLista.some(function (x) { return x.a.id === a.id; })) return;
@@ -3263,15 +3132,15 @@
   }
   // altura da pilha e, se houver um pedido da IA embaixo do sino, desce para baixo dele
   function ajustarPilhaToast() {
-    var n = Math.max(1, document.querySelectorAll('#toast .toast-item').length), pf = $('#pede-fixa');
-    var h = n * 76 + (n - 1) * 8 + 'px', d = pf && !pf.hidden ? pf.offsetHeight + 8 + 'px' : '0px';
+    var n = Math.max(1, document.querySelectorAll('#toast .toast-item').length);
+    var h = n * 76 + (n - 1) * 8 + 'px', d = '0px';
     if (ilha.style.getPropertyValue('--caixa-h') !== h) ilha.style.setProperty('--caixa-h', h);
     if (ilha.style.getPropertyValue('--toast-desce') !== d) ilha.style.setProperty('--toast-desce', d);
   }
   function retomarToastGuardado() {
     toastFila = toastFila.filter(function (x) { return Date.now() - x.em < 60000; });
     if (!toastFila.length || avisando) return;
-    if (aberta || buscando || notificando || bandejando || calendariando || !$('#pede-fixa').hidden || ilha.classList.contains('escondida') || ilha.classList.contains('barra-recolhendo')) return;
+    if (aberta || buscando || notificando || bandejando || calendariando || ilha.classList.contains('escondida') || ilha.classList.contains('barra-recolhendo')) return;
     var a = toastFila.shift().a;
     if (typeof ctrl !== 'undefined' && ctrl && ctrl.silencio === 1) { toastFila = []; return; }
     mostrarToast(a);
@@ -3316,7 +3185,7 @@
     var grupos = [], por = {};
     l.forEach(function (a) { var g = por[a.app]; if (!g) grupos.push(g = por[a.app] = { app: a.app, l: [] }); g.l.push(a); });
     $('#notifs-normais').innerHTML = grupos.length ? grupos.map(grupoHtml).join('')
-      : (interacoesPendentes().length ? '' : '<div class="notifs-vazio">' + svg('sino', 28) + 'Nada por aqui.</div>');
+      : '<div class="notifs-vazio">' + svg('sino', 28) + 'Nada por aqui.</div>';
     alturaNotifs();
   }
   // um cartão por app: a mais nova à mostra e o resto atrás de "+ N"
@@ -3344,7 +3213,7 @@
     if (!caixaSolta()) enviar({ tipo: 'forma', partes: [parteDe(area(480, hMax), 28)] });
     $('#notifs').hidden = false; ilha.classList.remove('fechada'); ilha.classList.add('notificando'); notifsDesenhadas = ''; gruposAbertos = {};
     enviar({ tipo: 'painel', aberto: true });
-    interacoesDesenharSino(); desenharNotifs(); astTirarFixa(); if (caixaBarraAberta()) medirEnviar();
+    desenharNotifs(); if (caixaBarraAberta()) medirEnviar();
     toastFila = [];
     // abriu a caixa = viu tudo
     var maior = avisosTodos.reduce(function (m, a) { return Math.max(m, a.id); }, 0);
@@ -3368,7 +3237,7 @@
     if (rapido) { $('#notifs').hidden = true; return; }
     ilha.classList.add('fechando'); ilha.classList.add('fechada');
     enviar({ tipo: 'painel', aberto: false }); seguirFechando();
-    setTimeout(function () { if (!ilha.classList.contains('barra-recolhendo')) ilha.classList.remove('fechando'); if (!notificando) { $('#notifs').hidden = true; astAtualizarFixa(); if (!aberta && !buscando) medirEnviar(); } }, 520);
+    setTimeout(function () { if (!ilha.classList.contains('barra-recolhendo')) ilha.classList.remove('fechando'); if (!notificando) { $('#notifs').hidden = true; if (!aberta && !buscando) medirEnviar(); } }, 520);
   }
   // 0.10: janelas soltas da ilha. O botão na pílula traz de volta (a primeira; com o menu escolhe)
   var flutuantes = [];
@@ -3569,7 +3438,7 @@
   function mostrarPop() {
     popTimer = null;
     if (!midia || !midia.tem || !fechadaParada() || voo) return;
-    if (!$('#menu-ctx').hidden || miniAberta || bandejando || notificando || !$('#pede-fixa').hidden) return; // uma janelinha por vez
+    if (!$('#menu-ctx').hidden || miniAberta || bandejando || notificando) return; // uma janelinha por vez
     var g = $('#pilula-midia').getBoundingClientRect(), p = $('#midia-pop'), i0 = ilha.getBoundingClientRect();
     $('#mp-tit').textContent = midia.titulo; $('#mp-art').textContent = midia.artista || midia.fonte || '';
     $('#mp-dur').textContent = midia.dur ? mmss(midia.dur) : '';
@@ -3620,6 +3489,9 @@
       trocaCfg()[id] = !trocaOn(id);
     } else if (tipo === 'mesaIcones') {
       config.mesa = config.mesa || {}; config.mesa.semIcones = config.mesa.semIcones !== true;
+    } else if (tipo === 'arrastarIlha') { config.semArrastar = !config.semArrastar;
+    } else if (tipo === 'lembrete') { var lbc = lembreteCfg(); lbc.ligado = !lbc.ligado; config.lembrete = lbc; lembreteUltimo = Date.now();
+    } else if (tipo === 'bandejaAj') { config.bandeja = config.bandeja !== true; atualizarVisibilidadeBandeja();
     } else if (tipo === 'tradAuto') { config.tradAuto = config.tradAuto !== true;
     } else if (tipo === 'altTab') {
       config.altTab = config.altTab === false; enviar({ tipo: 'altTab', ligada: config.altTab });
@@ -3675,8 +3547,8 @@
   function faixaForca() { var v = config.faixaBlur; return typeof v === 'number' ? Math.max(1, Math.min(100, v)) : 60; }
   function mandarFaixa() { var v = config.faixaOn === true ? faixaForca() : 0; if (!configCarregada || v === faixaMandada) return; faixaMandada = v; enviar({ tipo: 'faixa', v: v }); }
   function faixaHtml() {
-    if (faixaSem) return '<span class="fraco aj-ajuda">O desfoque do fundo não funciona neste PC.</span>';
-    return linhaChave('<span><b>Borrar o fundo com app maximizado</b><span class="fraco">O papel de parede em volta fica desfocado. Vale para a ilha e a dock.</span></span>', 'faixaOn', '', config.faixaOn === true) +
+    if (faixaSem) return '<span class="fraco aj-ajuda">O desfoque não está disponível neste PC.</span>';
+    return linhaChave('<span><b>Desfocar o fundo com janela maximizada</b><span class="fraco">Vale para a ilha e a dock.</span></span>', 'faixaOn', '', config.faixaOn === true) +
       (config.faixaOn === true ? '<div class="aj-medida" style="margin-bottom:8px"><span>Intensidade</span>' + deslizanteHtml('faixa', faixaForca(), false, false, 'Intensidade do desfoque') + '<span class="num-peq" data-num="faixa">' + faixaForca() + '</span></div>' : '');
   }
   function aplicarModo() {
@@ -3700,7 +3572,7 @@
     autoTimer = setTimeout(function () {
       if (!coberta) return; // nenhum app chegando no topo: a ilha fica à mostra
       if (mouseNoTopo()) { agendarAutoEsconder(500); return; }
-      if (!modoEsconder() || !fechadaParada() || popAberto || !$('#pede-fixa').hidden || !$('#dica').hidden || ilha.classList.contains('escondida')) { if (modoEsconder() && !ilha.classList.contains('escondida')) agendarAutoEsconder(1000); return; }
+      if (!modoEsconder() || !fechadaParada() || popAberto || !$('#dica').hidden || ilha.classList.contains('escondida')) { if (modoEsconder() && !ilha.classList.contains('escondida')) agendarAutoEsconder(1000); return; }
       autoEscondida = true;
       ilha.classList.add('auto-escondida');
       var k = window.devicePixelRatio || 1, r = ilha.getBoundingClientRect(), larg = Math.max(r.width + 160, 480), x = (window.innerWidth - larg) / 2;
@@ -3969,19 +3841,26 @@
     if (acao === 'lixoAbrir') enviar({ tipo: 'comando', nome: 'lixeira' }); else if (acao === 'lixoSim') enviar({ tipo: 'lixeira', esvaziar: true });
     fecharMenu();
   }
-  // arquivos arrastados do Windows por cima da lixeira
+  // arquivos arrastados do Windows: só a lixeira e a imagem do lembrete recebem; no resto o mouse mostra que não dá para soltar
+  var recebendo = false, soltaAntes = null;
+  function noLembrete() { return aberta && config.aba === 'personalizar' && config.secaoAjustes === 'notificacoes'; }
+  function soltaOnde() {
+    ilha.classList.toggle('recebendo', recebendo && noLembrete());
+    var v = $('#dock-lixeira').classList.contains('alvo') || recebendo && noLembrete();
+    if (v !== soltaAntes) { soltaAntes = v; enviar({ tipo: 'aceitaSoltar', v: v }); }
+  }
   function sobreLixeira(x, y) { if (!dockTem('lixeira') || dockEscondida()) return false; var r = $('#dock-lixeira').getBoundingClientRect(), k = window.devicePixelRatio || 1; x /= k; y /= k; return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 14; }
 
-  function cartaoIconeDesktop() { return linhaOpcoes('Ícone de Mostrar área de trabalho', segsHtml('data-icdesk', [['tela', svg('desktop2', 16) + ' Tela'], ['anel', '<i class="anel-mini"></i> Anel']], config.iconeDesktop || 'tela')); }
+  function cartaoIconeDesktop() { return linhaOpcoes('Ícone da área de trabalho', segsHtml('data-icdesk', [['tela', svg('desktop2', 16) + ' Tela'], ['anel', '<i class="anel-mini"></i> Anel']], config.iconeDesktop || 'tela')); }
   function telaDock() {
     var d = dockCfg();
     function linha(x, i) { var p = DOCK_PECAS.filter(function (q) { return q[0] === x.id; })[0]; return '<div class="ordem-linha" data-i="' + i + '"><span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span>' + linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'dockPeca', x.id, x.on) + '</div>'; }
-    return cartao('', linhaChave('<span><b>Usar a dock</b><span class="fraco">Os apps, o sino, o relógio e a lixeira ficam embaixo. A ilha fica só com a música e o painel.</span></span>', 'dock', '', d.on) +
-        linhaChave('<span><b>Deixar a ilha pequena</b><span class="fraco">Só os olhinhos, no topo. A música aparece com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
-      (!d.on ? '' : cartao('', linhaOpcoes('Com os apps', segsHtml('data-dock-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], d.modo),
-          { reservar: 'Os apps não passam por baixo da dock.', porCima: 'Os apps usam a tela inteira e a dock fica por cima.', esconder: 'Some; encoste o mouse embaixo para ela aparecer.' }[d.modo]) +
-          '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Folga em volta', segsHtml('data-dock-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +
-        cartao('NA DOCK', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.' + (config.bandeja !== true ? ' Os apps em segundo plano só aparecem com a bandeja ligada, em Sistema.' : '') + '</span><div class="ordem" data-ordem="dock">' + d.pecas.map(linha).join('') + '</div>') +
+    return cartao('', linhaChave('<span><b>Usar a dock</b><span class="fraco">Apps, notificações, relógio e lixeira ficam na parte de baixo da tela.</span></span>', 'dock', '', d.on) +
+        linhaChave('<span><b>Usar a ilha pequena</b><span class="fraco">Mostra só os olhinhos. A música aparece com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
+      (!d.on ? '' : cartao('', linhaOpcoes('Espaço na tela', segsHtml('data-dock-modo', [['reservar', 'Reservar'], ['porCima', 'Sobrepor'], ['esconder', 'Ocultar']], d.modo),
+          { reservar: 'As janelas maximizadas não cobrem a dock.', porCima: 'A dock fica por cima das janelas.', esconder: 'A dock aparece ao encostar o mouse na borda.' }[d.modo]) +
+          '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Espaço em volta', segsHtml('data-dock-vao', [['0', 'Nenhum'], ['3', 'Pequeno'], ['8', 'Grande']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +
+        cartao('Itens da dock', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.' + (config.bandeja !== true ? ' Para usar os apps em segundo plano, ligue-os em Janelas.' : '') + '</span><div class="ordem" data-ordem="dock">' + d.pecas.map(linha).join('') + '</div>') +
         (dockTem('desktop') ? cartao('', cartaoIconeDesktop()) : '')) +
       (d.on ? botaoPadrao('dock') : '');
   }
@@ -4221,10 +4100,10 @@
     setTimeout(function () { if (buscando) q.focus(); }, 30);
   }
   // 0.25: com o painel aberto e nenhum campo escolhido, começar a digitar já é pesquisar (como no Iniciar).
-  // Música, Conversas e Assistente são apps: ali digitar é com eles.
+  // Música e Conversas são apps: ali digitar é com eles.
   function teclaPesquisa(e) {
     if (!aberta || buscando || e.defaultPrevented || e.repeat || e.isComposing) return false;
-    if (['musica', 'whatsapp', 'claude'].indexOf(config.aba) >= 0) return false;
+    if (['musica', 'whatsapp'].indexOf(config.aba) >= 0) return false;
     if (e.metaKey || ((e.ctrlKey || e.altKey) && !e.getModifierState('AltGraph'))) return false; // atalhos (Ctrl+C…)
     if (e.key === ' ' || (e.key.length !== 1 && e.key !== 'Dead')) return false; // espaço aperta o botão em foco; "Dead" = acento
     var a = document.activeElement;
@@ -4651,311 +4530,8 @@
 
   // ---------- chamadas do programa
 
-  // Assistentes: estados separados por provedor. Cartões vêm do processo nativo,
-  // nunca de texto interpretado como uma permissão; são sincronizados em todas as ilhas.
-  function astVazio() { return { estado: null, msgs: [], ocupado: false, aberta: null, texto: '', uso: null, usoPedido: 0, erroLogin: '', esperando: false, externoTexto: '', externa: null, externaPedida: false, externaOcupada: false, progressoInstalacao: '' }; }
-  var asts = { claude: astVazio(), chatgpt: astVazio() }, astIa = 'claude', ast = asts.claude;
-  var interacoesCartoes = [], interacoesRev = -1, interacoesRascunhos = Object.create(null), interacoesOcultos = Object.create(null);
-  function astNome(ia) { return ia === 'chatgpt' ? 'ChatGPT' : 'Claude'; }
-  function astHtmlMsg(m) {
-    if (m.q === 'eu') return '<div class="as-msg as-eu">' + esc(m.t) + '</div>';
-    if (m.q === 'ele') return '<div class="as-msg as-ele">' + astFormatar(m.t) + '</div>';
-    if (m.q === 'passo') return '<div class="as-passo' + (m.feito ? ' feito' : '') + (m.erro ? ' erro' : '') + '">' + svg(m.feito ? (m.erro ? 'x' : 'ok') : 'girar', 13) + '<span>' + esc(m.t) + '</span></div>';
-    if (m.q === 'erro') return '<div class="as-erro">' + esc(m.t) + '</div>';
-    if (m.q === 'desfazer') return '<div class="as-desfazer">' + svg('ok', 13) + '<span>' + esc(m.t) + '</span>' + (m.feito ? '<span class="fraco">' + esc(m.feito) + '</span>' : '<button class="botao" data-as-desfazer="' + esc(m.id) + '">' + svg('girar', 14) + 'Desfazer</button>') + '</div>';
-    return '';
-  }
-  // Só aparece cartão com botões quando há algo vivo para responder ou permitir; terminou ou expirou, some.
-  function interacoesPendentes() { return (interacoesCartoes || []).filter(function(c) { return c.estado === 'pendente' && c.origem !== 'externa'; }); }
-  function interacaoRascunho(c, q) {
-    var cR = interacoesRascunhos[c.id] || (interacoesRascunhos[c.id] = Object.create(null));
-    return cR[q.id] || (cR[q.id] = { escolhas: [], texto: '' });
-  }
-  // pergunta única de uma escolha: um clique na opção já responde
-  function interacaoDireta(c) { var qs = c.perguntas || []; return qs.length === 1 && !qs[0].multipla; }
-  // Pedido de fora (Claude Code/Codex): mostra o comando e a pasta em vez do texto cru. Se houver qualquer
-  // campo que a gente não conhece, mostra tudo como veio: nada pode ficar escondido de quem vai permitir.
-  function interacaoDetalhe(c) {
-    var d = c.detalhe || ''; if (c.origem !== 'integracao') return { texto: d, codigo: '' };
-    var ls = d.split('\n').filter(function (x) { return !/^Sessão: /.test(x); });
-    var pasta = ls.filter(function (x) { return /^Projeto: /.test(x); })[0], resto = ls.filter(function (x) { return x !== pasta; }).join('\n');
-    pasta = pasta && pasta !== 'Projeto: ' ? 'Pasta: ' + pasta.slice(9) : '';
-    try {
-      var j = JSON.parse(resto);
-      if (typeof j.command === 'string' && Object.keys(j).every(function (k) { return ['command', 'description', 'timeout'].indexOf(k) >= 0; }))
-        return { texto: [typeof j.description === 'string' ? j.description : '', pasta].filter(Boolean).join('\n'), codigo: j.command, comando: true };
-    } catch (x) { }
-    return { texto: pasta, codigo: resto };
-  }
-  function interacaoHtml(c, cabe) {
-    var qs = c.perguntas || [], direta = interacaoDireta(c), b = '', nome = astNome(c.ia), d = interacaoDetalhe(c);
-    if (cabe) {
-      var oque = qs.length ? (qs.length === 1 ? qs[0].texto : 'São ' + qs.length + ' perguntas.') : c.origem === 'integracao' ? (d.comando ? 'Rodar um comando no PC' : 'Quer usar: ' + c.titulo.split(' · ').slice(1).join(' · ')) : c.titulo;
-      b += '<div class="inter-cab toast-corpo"><span class="n-ic app inter-ic ia-' + esc(c.ia) + '">' + svg(c.ia === 'chatgpt' ? 'msg' : 'claude', 23, true) + '</span><span class="n-txt"><b>' + esc(nome) + (qs.length ? ' quer saber' : ' pede permissão') + '</b><span class="inter-oque">' + esc(oque) + '</span></span></div>';
-    } else b += '<b class="as-pede-t">' + svg(c.perigo ? 'cadeado' : qs.length ? 'msg' : 'claude', 16) + esc(c.titulo) + '</b>';
-    if (d.texto) b += '<span class="as-pede-d">' + esc(d.texto) + '</span>';
-    if (d.codigo) b += '<code class="inter-cod">' + esc(d.codigo) + '</code>';
-    b += (c.itens || []).map(function(x) { return '<div class="as-item"><b>' + esc(x.texto) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + (x.nomes ? '<span>' + esc(x.nomes) + '</span>' : '') + '</div>'; }).join('');
-    if (c.estado !== 'pendente') return b; // encerrado: nunca mostra botão de permitir
-    qs.forEach(function(q) {
-      var r = interacaoRascunho(c, q);
-      b += '<div class="inter-q" role="group" aria-label="' + esc(q.texto) + '" data-inter-q="' + esc(q.id) + '">' + (cabe && qs.length === 1 ? '' : '<b class="inter-t">' + esc(q.texto) + '</b>');
-      (q.opcoes || []).forEach(function(op) {
-        b += '<button type="button" class="inter-op" data-inter-op="' + esc(op.label) + '"' + (direta ? '' : ' aria-pressed="' + (r.escolhas.indexOf(op.label) >= 0) + '"') + '><b>' + esc(op.label) + '</b>' + (op.description ? '<small>' + esc(op.description) + '</small>' : '') + '</button>';
-      });
-      if (q.livre) b += '<div class="inter-esc"><textarea rows="1" maxlength="4000" data-inter-texto aria-label="Sua resposta" placeholder="' + ((q.opcoes || []).length ? 'Ou escreva outra resposta' : 'Escreva sua resposta') + '">' + esc(r.texto) + '</textarea>' + (direta ? '<button class="botao principal" data-inter-sim>Enviar</button>' : '') + '</div>';
-      b += '</div>';
-    });
-    if (direta) return b + '<button class="inter-nao" data-inter-nao>Não responder</button>';
-    return b + '<div class="as-botoes"><button class="botao principal" data-inter-sim>' + (qs.length ? 'Responder' : 'Permitir') + '</button><button class="botao" data-inter-nao>' + (qs.length ? 'Não responder' : 'Negar') + '</button></div>';
-  }
-  function interacaoCard(c, cabe) { return '<div class="' + (cabe ? 'notif inter-card' : 'as-pede inter-card') + (c.perigo ? ' perigo' : '') + '" data-inter-id="' + esc(c.id) + '">' + interacaoHtml(c, cabe) + '</div>'; }
-  function interacoesDesenharSino() {
-    var el = $('#notifs-interacoes'); if (!el) return;
-    var lista = interacoesPendentes(), assinatura = lista.map(function(c){return c.id + ':' + c.estado;}).join('|');
-    if (el.dataset.assinatura === assinatura) return;
-    el.dataset.assinatura = assinatura;
-    el.innerHTML = lista.map(function(c){return interacaoCard(c, true);}).join('');
-    el.hidden = !lista.length;
-    if (notificando) { notifsDesenhadas = ''; desenharNotifs(); alturaNotifs(); medirEnviar(); }
-  }
-  function interacoesReceber(d) {
-    if (!d || d.revisao < interacoesRev) return;
-    interacoesRev = d.revisao; interacoesCartoes = d.cartoes || [];
-    Object.keys(interacoesRascunhos).forEach(function(id) { if (!interacoesCartoes.some(function(c){return c.id === id;})) delete interacoesRascunhos[id]; });
-    interacoesDesenharSino(); desenharSino(); astAtualizarFixa(); astDesenharCartoes();
-  }
-  function astDesenharCartoes() {
-    var el = $('#as-interacoes'); if (!el) return;
-    var lista = interacoesPendentes().filter(function(c){return c.ia === astIa && c.origem === 'ilhota';});
-    var assinatura = lista.map(function(c){return c.id + ':' + c.estado;}).join('|');
-    if (el.dataset.assinatura === assinatura) return;
-    el.dataset.assinatura = assinatura;
-    el.innerHTML = lista.map(function(c){return interacaoCard(c, false);}).join('');
-  }
-  function astTirarFixa() {
-    var p = $('#pede-fixa'); if (p.hidden) return; // quem estava embaixo dele sobe junto (posicionarCaixaBarra)
-    p.hidden = true; p.classList.remove('on'); p.dataset.id = ''; medirEnviar();
-  }
-  function astAtualizarFixa() {
-    // Fechar o balão só recolhe a apresentação; a solicitação continua no sino.
-    if (aberta || buscando || notificando || bandejando || calendariando || autoEscondida || ilha.classList.contains('escondida') || ilha.classList.contains('barra-recolhendo')) { astTirarFixa(); return; }
-    // Apenas pedidos vivos da ponte/MCP ou da própria Ilhota ficam flutuando.
-    // Um aviso observado no Windows nunca monopoliza os próximos balões.
-    var c = interacoesPendentes().find(function(x) { return !interacoesOcultos[x.id]; });
-    if (!c) { astTirarFixa(); if (typeof retomarToastGuardado === 'function') retomarToastGuardado(); return; }
-    var p = $('#pede-fixa');
-    if (p.dataset.id !== c.id || p.hidden) {
-      p.dataset.id = c.id;
-      p.innerHTML = '<div data-inter-id="' + esc(c.id) + '" class="inter-fixa-corpo"><button class="toast-x inter-fechar" data-inter-recolher title="Ver depois no sino" aria-label="Ver depois no sino">' + svg('x', 14) + '</button>' + interacaoHtml(c, true) + (c.origem === 'ilhota' ? '<button class="pf-abrir" data-inter-conversa>Abrir conversa ' + svg('dir', 12) + '</button>' : '') + '</div>';
-      p.classList.toggle('perigo', !!c.perigo); p.hidden = false; p.classList.add('on');
-    }
-    // A mesma largura e raio do aviso comum, com rolagem para pedidos longos.
-    var barra = formato() === 'barra';
-    if (avisando && !barra) tirarToast(true);
-    var i = ilha.getBoundingClientRect(), cima = paraCima();
-    var espaco = cima ? i.top - 16 : window.innerHeight - i.bottom - 16;
-    p.style.maxHeight = Math.max(80, Math.min(650, espaco)) + 'px';
-    var w = p.offsetWidth, h = p.offsetHeight, meio = i.left + i.width/2;
-    // Barra completa: embaixo do sino, como os outros avisos
-    var s = barra && $('#sino'); if (s && !s.classList.contains('peca-off') && s.offsetWidth) { var rs = s.getBoundingClientRect(); meio = rs.left + rs.width/2; }
-    var cx = Math.max(w/2 + 8, Math.min(window.innerWidth - w/2 - 8, meio));
-    p.style.left = cx + 'px';
-    p.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, cima ? i.top - h - 8 : i.bottom + 8)) + 'px';
-    enviar({ tipo: 'topo' }); requestAnimationFrame(function(){ if (!p.hidden) medirEnviar(); });
-  }
-  function astFormatar(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
-  function telaAssistente() {
-    var e = ast.estado, nome = astNome(astIa), programa = astIa === 'claude' ? 'Claude Code' : 'Codex';
-    var u = ast.uso, barra = function(rot, w) {
-      if (!w || w.usado == null || !Number.isFinite(Number(w.usado))) return '';
-      var p = Math.round(Math.min(100, Math.max(0, +w.usado))), v = w.volta ? new Date(w.volta) : null;
-      if (w.minutos) rot = w.minutos >= 10080 && w.minutos % 10080 === 0 ? (w.minutos === 10080 ? 'Semana' : w.minutos/10080 + ' semanas') : w.minutos >= 60 && w.minutos % 60 === 0 ? w.minutos/60 + ' horas' : w.minutos + ' min';
-      var volta = v && !isNaN(+v) ? (v.toDateString() === new Date().toDateString() ? 'volta às ' + hhmm(v) : 'volta ' + v.toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '') + ' ' + hhmm(v)) : '';
-      return '<div class="as-uso"><span>' + rot + '</span><i><b style="width:' + p + '%"' + (p >= 90 ? ' class="alto"' : '') + '></b></i><span>' + p + '%</span><small>' + esc(volta) + '</small></div>';
-    };
-    var barras = u ? barra('5 horas', u.cinco) + barra('Semana', u.semana) : '';
-    var topo = '<div class="as-topo"><div class="segs as-ia">' + ['claude','chatgpt'].map(function(ia){return '<button data-as-ia="' + ia + '"' + (ia === astIa ? ' class="ativa"' : '') + '>' + esc(astNome(ia)) + (asts[ia].ocupado ? ' ·' : '') + '</button>';}).join('') + '</div><span style="flex:1"></span>' +
-      (e && e.logado && ast.msgs.length ? '<button class="cal-btn texto" data-as-nova>' + svg('mais',14) + 'Nova conversa</button>' : '') + '</div>' +
-      (e && e.logado ? (barras ? '<div class="as-usos">' + barras + '</div>' : '<small class="fraco">Limites de uso indisponíveis por enquanto</small>') : '');
-    var erro = ast.erroLogin || (e && e.erro) || '';
-    if (erro) topo += '<div class="as-erro">' + esc(erro) + '</div>';
-    if (!e) return topo + '<div class="as-vazio"><b>Conferindo ' + nome + '…</b></div>';
-    if (e.instalando) return topo + '<div class="as-vazio">' + svg('girar',30) + '<b>' + esc(ast.progressoInstalacao || ('Instalando ' + programa + '…')) + '</b><span class="fraco">A instalação oficial está rodando em segundo plano.</span></div>';
-    if (!e.instalado) return topo + '<div class="as-vazio"><b>Falta o ' + programa + ' no PC</b><span class="fraco">Instale o programa oficial para usar sua conta na Ilhota.' + (astIa === 'chatgpt' ? ' Download de aproximadamente 207 MB.' : '') + '</span><button class="botao principal" data-as-instalar>Instalar agora</button></div>';
-    if (e.entrando) return topo + '<div class="as-vazio"><b>Termine de entrar no navegador</b><span class="fraco">Autorize na página oficial. A Ilhota não recebe sua senha.</span>' + (astIa === 'claude' ? '<button class="botao" data-as-reabrir-login>Reabrir página de login</button><form id="as-login-codigo" class="as-caixa"><input type="password" id="as-codigo" autocomplete="off" placeholder="Código, se a página solicitar" aria-label="Código de login exibido pelo Claude"><button class="botao">Enviar código</button></form>' : '') + '<button class="botao" data-as-cancelar-login>Cancelar</button>' + '</div>';
-    if (!e.logado) return topo + '<div class="as-vazio"><b>Entre na sua conta ' + nome + '</b><span class="fraco">Inicie o login aqui e autorize na página oficial, sem abrir o terminal.</span><button class="botao principal" data-as-entrar>' + svg('pessoa',15) + 'Entrar</button><button class="botao" data-as-rever>Conferir login</button>' + (e.erro ? '<button class="botao" data-as-instalar>Reparar instalação</button>' : '') + '</div>';
-    var lista = ast.msgs.length ? ast.msgs.map(astHtmlMsg).join('') :
-      '<div class="as-vazio pequeno"><b>Oi!</b><span class="fraco">Posso achar e organizar arquivos, abrir apps, guardar na Prateleira, ver sua agenda e a música.</span><div class="as-ideias">' + ['Organize minha área de trabalho','O que eu tenho hoje?','Ache meus PDFs mais recentes'].map(function(t){return '<button class="as-ideia" data-as-ideia="' + esc(t) + '">' + esc(t) + '</button>';}).join('') + '</div></div>';
-    return topo + '<div class="as-conversa rolagem" id="as-conversa">' + lista + '<div id="as-interacoes"></div>' + (ast.ocupado && !ast.aberta ? '<div class="as-pensando"><i></i><i></i><i></i></div>' : '') + '</div>' +
-      '<form class="as-caixa" id="as-form"><input id="as-texto" autocomplete="off" placeholder="Peça qualquer coisa: organize, ache, abra…" value="' + esc(ast.texto) + '"' + (ast.ocupado || ast.esperando ? ' disabled' : '') + '>' +
-      (ast.ocupado || ast.esperando ? '<button type="button" class="as-enviar parar" data-as-parar aria-label="Parar">' + svg('pausar',16,true) + '</button>' : '<button class="as-enviar" aria-label="Enviar">' + svg('cima',16) + '</button>') + '</form>';
-  }
-  function astIntegracoesHtml() {
-    return ['claude','chatgpt'].map(function(ia) {
-      var a = asts[ia], e = a.externa, ligada = !!(e && e.ligada), disponivel = e && (e.instalada || ligada);
-      var status = a.externaOcupada ? 'Configurando…' : !e ? 'Conferindo…' : !disponivel ? 'Instale em Assistente' : '';
-      return '<div class="as-config-linha"><button class="linha-chave" role="switch" aria-checked="' + ligada + '" data-as-externo="' + (ligada ? '0' : '1') + '" data-as-provedor="' + ia + '"' + (!disponivel || a.externaOcupada ? ' disabled' : '') + '><span class="lc-rotulo"><span>' + astNome(ia) + '</span>' + (status ? '<small class="fraco">' + status + '</small>' : '') + '</span><i class="chave' + (ligada ? ' ligada' : '') + '"></i></button>' + (a.externoTexto ? '<small class="fraco as-config-msg">' + esc(a.externoTexto) + '</small>' : '') + '</div>';
-    }).join('');
-  }
-  function astAtualizarAjustes() {
-    var el = $('#as-integracoes-ajustes'); if (el) el.innerHTML = astIntegracoesHtml();
-  }
-  function astLigarAjustes() {
-    if (!$('#as-integracoes-ajustes')) return;
-    ['claude','chatgpt'].forEach(function(ia) {
-      var a = asts[ia]; if (a.externaPedida) return;
-      a.externaPedida = true; astComando('assistenteExternoEstado', null, ia);
-    });
-  }
-  function astComando(tipo, dados, ia) { enviar(Object.assign({tipo: tipo, ia: ia || astIa}, dados || {})); }
-  function astPedirUso(ia) {
-    var a = asts[ia]; if (!a.estado || !a.estado.logado || Date.now() - a.usoPedido < 60000) return;
-    a.usoPedido = Date.now(); astComando('assistenteUso', null, ia);
-  }
-  function ligarAssistente() {
-    if (ast.estado && ast.estado.logado) astPedirUso(astIa);
-    if (!ast.estado) astComando('assistenteEstado');
-    astDesenharCartoes();
-    var c = $('#as-conversa'); if (c) c.scrollTop = c.scrollHeight;
-    var f = $('#as-form'), i = $('#as-texto');
-    if (i) i.addEventListener('input', function(){ ast.texto = i.value; });
-    if (f) f.addEventListener('submit', function(e){ e.preventDefault(); astEnviar(i.value); });
-    var fc = $('#as-login-codigo'); if(fc)fc.addEventListener('submit', function(e){e.preventDefault();var codigo=$('#as-codigo');if(codigo.value.trim())astComando('assistenteCodigoLogin',{codigo:codigo.value});codigo.value='';});
-  }
-  function astEnviar(t) {
-    t = (t || '').trim(); if (!t || ast.ocupado || ast.esperando) return;
-    ast.esperando = true; ast.texto = ''; astComando('assistenteEnviar', {texto: t}); astRedesenhar();
-  }
-  function astRedesenhar() {
-    if (aberta && config.aba === 'claude') {
-      // Quando uma pergunta está sendo preenchida, não destrua o controle em foco.
-      if (document.activeElement && document.activeElement.closest('[data-inter-id]') && ast.ocupado) return;
-      var i = $('#as-texto'), foco = i && document.activeElement === i;
-      conteudo.innerHTML = '<div class="as-tela">' + telaAssistente() + '</div>'; ligarAssistente();
-      if (foco && $('#as-texto')) $('#as-texto').focus();
-    }
-  }
-  function astRosto() { ilha.classList.toggle('ia-pensa', asts.claude.ocupado || asts.chatgpt.ocupado); }
-  function astSelecionar(ia) { if (!asts[ia]) return; astIa = ia; ast = asts[ia]; astRedesenhar(); }
-  function interacaoDados(alvo) {
-    var el = alvo.closest('[data-inter-id]'); if (!el) return null;
-    var c = interacoesCartoes.find(function(x){return x.id === el.dataset.interId;});
-    return c ? {c:c, el:el} : null;
-  }
-  document.addEventListener('input', function(e) {
-    var t = e.target, d = interacaoDados(t), qEl = t.closest('[data-inter-q]'); if (!d || !qEl) return;
-    var q = (d.c.perguntas || []).find(function(x){return x.id === qEl.dataset.interQ;}); if (!q) return;
-    var r = interacaoRascunho(d.c, q);
-    if (t.matches('[data-inter-texto]')) {r.texto=t.value; if(t.value.trim() && !q.multipla) {r.escolhas=[];qEl.querySelectorAll('[aria-pressed]').forEach(function(x){x.setAttribute('aria-pressed','false');});}}
-  });
-  // Enter envia a resposta escrita (Shift+Enter pula linha)
-  document.addEventListener('keydown', function(e) {
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !e.target.matches || !e.target.matches('[data-inter-texto]')) return;
-    var d = interacaoDados(e.target); if (!d || !interacaoDireta(d.c)) return;
-    e.preventDefault(); if (e.target.value.trim()) interacaoResponder(d, true);
-  });
-  function interacaoEscolher(d, b) {
-    var qEl = b.closest('[data-inter-q]'), q = (d.c.perguntas || []).find(function(x){return x.id === qEl.dataset.interQ;}); if (!q) return;
-    var r = interacaoRascunho(d.c, q), v = b.dataset.interOp, tinha = r.escolhas.indexOf(v) >= 0;
-    if (interacaoDireta(d.c)) { r.escolhas = [v]; r.texto = ''; interacaoResponder(d, true); return; }
-    if (q.multipla) r.escolhas = tinha ? r.escolhas.filter(function(x){return x !== v;}) : r.escolhas.concat(v);
-    else { r.escolhas = tinha ? [] : [v]; r.texto = ''; var txt = qEl.querySelector('[data-inter-texto]'); if (txt) txt.value = ''; }
-    qEl.querySelectorAll('[data-inter-op]').forEach(function(x){x.setAttribute('aria-pressed', String(r.escolhas.indexOf(x.dataset.interOp) >= 0));});
-  }
-  function interacaoResponder(d, sim) {
-    var c = d.c, respostas = Object.create(null);
-    if (sim && (c.perguntas || []).some(function(q){
-      var r=interacaoRascunho(c,q), a=r.escolhas.slice(); if(r.texto.trim()) a.push(r.texto.trim());
-      respostas[q.id]=a; return !a.length || (!q.multipla && a.length !== 1);
-    })) { aviso('Responda a todas as perguntas.'); return; }
-    // Não retire nem marque como concedido até a resposta do processo nativo. Só evita o clique em dobro.
-    d.el.classList.add('respondendo'); setTimeout(function(){ d.el.classList.remove('respondendo'); }, 1500);
-    enviar({tipo:'interacaoResposta',id:c.id,sim:sim,respostas:respostas});
-  }
-  document.addEventListener('click', function(e) {
-    var t = e.target;
-    var ib = t.closest('[data-inter-op],[data-inter-sim],[data-inter-nao],[data-inter-recolher],[data-inter-conversa]');
-    if (ib) {
-      e.stopPropagation(); e.preventDefault();
-      var d = interacaoDados(ib); if(!d)return; var c=d.c;
-      if (ib.hasAttribute('data-inter-recolher')) { interacoesOcultos[c.id] = true; astAtualizarFixa(); return; }
-      if (ib.hasAttribute('data-inter-conversa')) { astSelecionar(c.ia); astTirarFixa(); abrir('claude'); return; }
-      if (ib.hasAttribute('data-inter-op')) { interacaoEscolher(d, ib); return; }
-      interacaoResponder(d, ib.hasAttribute('data-inter-sim')); return;
-    }
-    var ext=t.closest('[data-as-externo]');if(ext){
-      var provedor=ext.dataset.asProvedor, a=asts[provedor];
-      if(!a || ext.disabled || a.externaOcupada)return;
-      a.externaOcupada=true; a.externoTexto=''; astAtualizarAjustes();
-      astComando('assistenteExterno',{ligar:ext.dataset.asExterno==='1'},provedor);return;
-    }
-    var sel = t.closest('[data-as-ia]'); if(sel){astSelecionar(sel.dataset.asIa);return;}
-    if(t.closest('[data-as-instalar]')) { ast.erroLogin='';ast.progressoInstalacao='';ast.estado={instalando:true}; astRedesenhar(); astComando('assistenteInstalar');return; }
-    if(t.closest('[data-as-entrar]')) { ast.erroLogin='';ast.estado={instalado:true,entrando:true}; astRedesenhar(); astComando('assistenteEntrar');return; }
-    if(t.closest('[data-as-reabrir-login]')) { astComando('assistenteReabrirLogin');return; }
-    if(t.closest('[data-as-cancelar-login]')) { astComando('assistenteCancelarLogin');return; }
-    if(t.closest('[data-as-rever]')) { ast.erroLogin='';astComando('assistenteEstado');return; }
-    if(t.closest('[data-as-nova]')) { astComando('assistenteNovo');return; }
-    if(t.closest('[data-as-parar]')) { astComando('assistenteParar');return; }
-    var dz=t.closest('[data-as-desfazer]');if(dz){dz.disabled=true;astComando('assistenteDesfazer',{id:dz.dataset.asDesfazer});return;}
-    var ide=t.closest('[data-as-ideia]');if(ide){astEnviar(ide.dataset.asIdeia);return;}
-  }, true);
-  function astReceber(ia, d, repor) {
-    var a = asts[ia];if(!a || !d)return;
-    var ult=a.msgs[a.msgs.length-1];
-    switch(d.tipo){
-      case 'estado': a.estado=d; a.ocupado=!!d.ocupado; a.externa={ligada:!!d.externa, instalada:!!d.instalado}; if(!d.instalando)a.progressoInstalacao=''; if(d.instalado && !d.erro)a.erroLogin=''; if(!repor && d.logado){a.erroLogin='';astPedirUso(ia);}break;
-      case 'uso': a.uso=d.uso;break;
-      case 'instalando':a.estado={instalando:true};a.progressoInstalacao=d.texto || '';break;
-      case 'entrando':a.estado={instalado:true,entrando:true};break;
-      case 'erroLogin':a.erroLogin=d.texto;break;
-      case 'externaEstado':a.externa={ligada:!!d.ligada,instalada:!!d.instalada};a.externaPedida=true;break;
-      case 'externa':if(a.estado)a.estado.externa=d.ligada; a.externa={ligada:!!d.ligada,instalada:!!(a.externa && a.externa.instalada)};a.externoTexto=d.texto;a.externaOcupada=false;break;
-      case 'nova':a.msgs=[];a.ocupado=false;a.esperando=false;a.aberta=null;break;
-      case 'eu':a.msgs.push({q:'eu',t:d.texto});a.ocupado=true;a.esperando=false;a.aberta=null;break;
-      case 'pensando':a.ocupado=true;break;
-      case 'delta':
-        if(a.aberta && ult===a.aberta)a.aberta.t+=d.texto;else{a.aberta={q:'ele',t:d.texto};a.msgs.push(a.aberta);}break;
-      case 'mensagemFim': if(!a.aberta && d.texto)a.msgs.push({q:'ele',t:d.texto}); a.aberta=null;break;
-      case 'texto':a.msgs.push({q:'ele',t:d.texto});a.aberta=null;break;
-      case 'passo':a.aberta=null;a.msgs.push({q:'passo',id:d.id,t:d.texto});break;
-      case 'passoFeito':a.msgs.forEach(function(m){if(m.q==='passo'&&m.id===d.id){m.feito=true;m.erro=d.erro;}});break;
-      case 'desfazer':a.msgs.push({q:'desfazer',id:d.id,t:d.texto});break;
-      case 'desfeito':a.msgs.forEach(function(m){if(m.q==='desfazer'&&m.id===d.id)m.feito=d.texto;});break;
-      case 'erro':a.msgs.push({q:'erro',t:d.texto});a.ocupado=false;a.esperando=false;a.aberta=null;break;
-      case 'fim':a.ocupado=false;a.esperando=false;a.aberta=null;a.usoPedido=0;if(!repor)astPedirUso(ia);break;
-    }
-    if(repor)return;
-    if(d.tipo==='externaEstado' || d.tipo==='externa' || d.tipo==='estado')astAtualizarAjustes();
-    if(d.tipo==='externaEstado' || d.tipo==='externa')return;
-    astRosto();
-    if(ia===astIa && aberta && config.aba==='claude'){
-      if(d.tipo==='delta'&&a.aberta&&a.aberta.t!==d.texto){
-        var bs=document.querySelectorAll('#as-conversa .as-ele'), b=bs[bs.length-1];if(b){b.innerHTML=astFormatar(a.aberta.t);return;}
-      }
-      astRedesenhar();
-    }
-  }
-  function astRepor(eventos) {
-    Object.keys(asts).forEach(function(ia){asts[ia]=astVazio();(eventos[ia]||[]).forEach(function(d){astReceber(ia,d,true);});});
-    ast=asts[astIa];astRosto();astRedesenhar();astAtualizarAjustes();astLigarAjustes();
-  }
-  // agenda e clima para o assistente (o C# pergunta à página)
-  function astResumo() {
-    var hoje = agendaPorDia[chaveDia(new Date())] || [];
-    return {
-      compromissos_hoje: hoje.map(function (e) { return { titulo: e.titulo, quando: e.dia ? 'dia todo' : hhmm(e.ini) + '–' + hhmm(e.fim), local: e.local || '' }; }),
-      clima: tempo ? { cidade: tempo.cidade, agora: tempo.temp + '°, ' + infoTempo(tempo.c, tempo.dia)[1], min: tempo.min, max: tempo.max, chuva: tempo.chuva ? tempo.chuva.p + '% às ' + tempo.chuva.h + 'h' : 'sem chuva prevista nas próximas horas',
-        proximos_dias: (tempo.dias || []).slice(0, 5).map(function (x) { return x.d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' }) + ': ' + x.min + '–' + x.max + '°, chuva ' + x.p + '%'; }) } : null
-    };
-  }
   window.ilhota = {
-    assistente: astReceber,
-    assistenteRepor: astRepor,
-    interacoes: interacoesReceber,
     saltos: receberSaltos,
-    resumoParaAssistente: astResumo,
     flutuantes: function (l) { flutuantes = l || []; desenharFlut(); if (aberta && (config.aba === 'musica' || config.aba === 'whatsapp')) { desenharConteudo(); areaSite(); } },
     letraAberta: function (sim) { var b = $('#mp-letra'); if (b) b.classList.toggle('ligada', !!sim); },
     irPara: function (aba, site) {
@@ -4965,6 +4541,10 @@
     iniciar: function (cfg, i) {
       if (cfg && typeof cfg === 'object') for (var k in cfg) config[k] = cfg[k];
       configCarregada = true;
+      // 0.30: a Prateleira e o Assistente saíram
+      ['prateleira', 'pratSub', 'pratMigrou'].forEach(function (k) { delete config[k]; });
+      ['abasOff', 'abasOrdem'].forEach(function (k) { if (Array.isArray(config[k])) config[k] = config[k].filter(function (x) { return x !== 'prateleira' && x !== 'claude'; }); });
+      if (!ABAS.some(function (x) { return x[0] === config.aba; })) config.aba = 'inicio';
       info = i || info;
       aplicarVisual();
       if (!relogioLigado) { relogioLigado = true; relogio(); }
@@ -5018,11 +4598,11 @@
     bandeja: receberBandeja,
     esconder: function (sim) {
       dockFecharVol(); dockEl.classList.toggle('cheia', !!sim); if (!sim) setTimeout(medirDock, 50);
-      if (sim) { fechar(); tirarToast(true); astTirarFixa(); ilha.classList.remove('voltando'); ilha.classList.add('escondida'); }
+      if (sim) { fechar(); tirarToast(true); ilha.classList.remove('voltando'); ilha.classList.add('escondida'); }
       else {
         ilha.classList.add('voltando'); ilha.classList.remove('escondida');
         setTimeout(function () {
-          ilha.classList.remove('voltando'); astAtualizarFixa(); medirEnviar();
+          ilha.classList.remove('voltando'); medirEnviar();
           retomarToastGuardado();
         }, 480);
       }
@@ -5036,44 +4616,20 @@
     trocar: function (l, i) { trocaMouse = null; trocar(l, i); }, trocaSel: trocaSel, trocaLinha: trocaLinha,
     traducao: function (r) { if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
     // ---------- 0.9
-    copiados: receberCopiados,
     lixeira: function (n) { lixo = +n || 0; dockLixeiraIcone(); if (menuAlvo && menuAlvo.lixo && !$('#menu-ctx').hidden && !lixo) fecharMenu(); },
-    arrastando: function (x, y) { $('#dock-lixeira').classList.toggle('alvo', x !== null && sobreLixeira(x, y)); },
+    arrastando: function (x, y) { $('#dock-lixeira').classList.toggle('alvo', x !== null && sobreLixeira(x, y)); soltaOnde(); },
     agenda: function (l) {
       agendaBuscando = false; agendaErro = ''; var ev = [];
       (l || []).forEach(function (a, i) { if (a.erro) { agendaErro = a.erro; return; } try { ev = ev.concat(lerIcs(a.texto, CORES_AGENDA[i % CORES_AGENDA.length])); } catch (x) { agendaErro = 'Não consegui ler essa agenda.'; } });
       agendaEventos = ev; indexarAgenda(); if (calendariando) desenharCalendarioCaixa();
-      if (aberta && (config.aba === 'inicio' || (config.aba === 'personalizar' && config.secaoAjustes === 'agenda'))) desenharConteudo();
+      if (aberta && (config.aba === 'inicio' || (config.aba === 'personalizar' && config.secaoAjustes === 'tempo'))) desenharConteudo();
     },
-    recebendo: function (sim) {
-      recebendo = !!sim; ilha.classList.toggle('recebendo', recebendo);
-      if (aberta && config.aba === 'prateleira') { var z = document.querySelector('.solta9'); if (z) z.classList.toggle('recebendo', recebendo); }
-    },
+    recebendo: function (sim) { recebendo = !!sim; soltaOnde(); },
     arquivosSoltos: function (l, x, y) {
       $('#dock-lixeira').classList.remove('alvo');
       if (!l || !l.length) return;
       if (x !== undefined && sobreLixeira(x, y)) { enviar({ tipo: 'lixeiraJogar' }); return; }
-      // em Ajustes > Lembrete, uma imagem solta vira a imagem do lembrete
-      if (aberta && config.aba === 'personalizar' && config.secaoAjustes === 'lembrete' && /\.(png|jpe?g|gif|bmp|webp)$/i.test(l[0].nome)) { enviar({ tipo: 'imagemDoArquivo', caminho: l[0].caminho }); return; }
-      if (noDrive()) { copiandoDrive = true; enviar({ tipo: 'pratGuardar', caminhos: l.map(function (a) { return a.caminho; }) }); }
-      else { guardarArquivos(l); l.forEach(function (a) { delete arquivosSumiram[a.caminho]; }); }
-      config.pratSub = 'arquivos';
-      if (aberta) { config.aba = 'prateleira'; desenharAbas(); desenharConteudo(); } else abrir('prateleira');
-    },
-    prateleira: function (st) {
-      prat = st; copiandoDrive = false;
-      // primeira vez com o Drive: o que já estava na Prateleira (só o caminho) é copiado para lá
-      if (noDrive() && !config.pratMigrou) {
-        config.pratMigrou = true;
-        var velhos = (config.prateleira || []).map(function (a) { return a.caminho; });
-        if (velhos.length) { copiandoDrive = true; enviar({ tipo: 'pratGuardar', caminhos: velhos }); config.prateleira = []; }
-        salvar();
-      }
-      if (aberta && ((config.aba === 'prateleira' && config.pratSub === 'arquivos') || (config.aba === 'personalizar' && config.secaoAjustes === 'prateleira'))) desenharConteudo();
-    },
-    arquivosExistem: function (ok) {
-      arquivosSumiram = {}; (config.prateleira || []).forEach(function (a) { if ((ok || []).indexOf(a.caminho) < 0) arquivosSumiram[a.caminho] = true; });
-      if (aberta && config.aba === 'prateleira' && config.pratSub === 'arquivos') desenharConteudo();
+      if (noLembrete() && /\.(png|jpe?g|gif|bmp|webp)$/i.test(l[0].nome)) enviar({ tipo: 'imagemDoArquivo', caminho: l[0].caminho });
     },
     imagemEscolhida: function (u) { var c = lembreteCfg(); c.imagem = u; config.lembrete = c; salvar(); if (aberta && config.aba === 'personalizar') desenharConteudo(); },
     midia: receberMidia,

@@ -5,19 +5,6 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const src=read('interface/app.js'),site=read('app/Ilhota/Sites.cs');
 function bloco(a,b){const i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j);}
-test('Prateleira ignora avisos iguais e mantém cartões antigos ao inserir, mover e remover',()=>{
-  function no(c){return {dataset:{copiar:c.id},className:c.fixo?'fixo':'',innerHTML:c.texto,style:{},remove(){atual.children.splice(atual.children.indexOf(this),1);}};}
-  const a={id:'a',texto:'A'},b={id:'b',texto:'B'},c={id:'c',texto:'C'};
-  const na=no(a),nb=no(b),atual={children:[na,nb],scrollTop:80,contains:x=>atual.children.includes(x),insertBefore(n,ref){const i=this.children.indexOf(n);if(i>=0)this.children.splice(i,1);const j=this.children.indexOf(ref);this.children.splice(j<0?this.children.length:j,0,n);}};
-  const topo={querySelector:()=>null};let templates=0,redesenhos=0;
-  const ctx=vm.createContext({copiadosLista:[a,b],aberta:true,config:{aba:'prateleira'},conteudo:{querySelector:s=>s==='.copiados9'?atual:topo},document:{activeElement:na,createElement:()=>{templates++;return {content:{querySelector:s=>s==='.copiados9'?{children:ctx.copiadosLista.map(no)}:topo}};}},telaPrateleira:()=>'',desenharConteudo:()=>redesenhos++});
-  vm.runInContext(bloco('  function receberCopiados(', '  var arquivosSumiram'),ctx);
-  ctx.receberCopiados([{...a},{...b}]);assert.equal(templates,0);
-  ctx.receberCopiados([c,a,b]);assert.equal(templates,1);assert.equal(atual.children[1],na);assert.equal(atual.children[2],nb);assert.equal(na.style.animation,'none');
-  ctx.receberCopiados([b,{...a,fixo:true}]);assert.deepEqual(atual.children,[nb,na]);assert.equal(na.className,'fixo');assert.equal(atual.scrollTop,80);
-  ctx.receberCopiados([b,{...a,fixo:true}]);assert.equal(templates,2);assert.equal(redesenhos,0);
-  ctx.receberCopiados([]);ctx.receberCopiados([]);assert.equal(redesenhos,1);
-});
 const faixa=site.match(/const string TempoDaFaixa = """\s*([\s\S]*?)\s*""";/)[1];
 const leitura='(function(){'+faixa+site.match(/c\.ExecuteScriptAsync\("\(function\(\)\{" \+ TempoDaFaixa \+ """\s*([\s\S]*?)\s*"""\)/)[1];
 const controle='(function(a){'+faixa+site.match(/string js = "\(function\(a\)\{" \+ TempoDaFaixa \+ """\s*([\s\S]*?)\s*"""\.Replace\("ARGS", args\)/)[1];

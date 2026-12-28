@@ -30,10 +30,10 @@ function ambienteAjustes(config){
     aplicarModo:()=>{}, aplicarPecas:()=>{}, ilha:{style:{setProperty:()=>{}}}, larguraPilula:()=>1280, atualizarPrevia:()=>{}, esc:x=>String(x)
   });
   vm.runInContext(trecho('  var PECAS =','  // ---------- 0.14.5:'),ctx);
-  ctx.modeloValendo=()=>ctx.modelos()[ctx.config.modelo];
+  ctx.modeloValendo=()=>ctx.modelos()[ctx.config.modelo];ctx.nomeModelo=()=>'Completa';ctx.svg=()=>'';vm.runInContext(trecho('  function cartao(','  function medidaTexto('),ctx);
   for(const [a,b] of [
     ['  function trocarChave(', '  // Modo da ilha'],
-    ['  function linhaChave(', '  function emBreve('],
+    ['  function linhaChave(', '  function telaCorDestaque('],
     ['  function medidaTexto(', '  // Prévia:'],
     ['  function deslizanteHtml(', '  var arrastando ='],
     ['  function valorMedida(', '  function ligarDeslizantes(']
@@ -68,18 +68,18 @@ test('deslizantes reais de blur, fundo e conteúdo independentes inclusive em 10
   ctx.config.modelo='compacta';assert.equal(ctx.modeloValendo().blur,0);assert.equal(ctx.modeloValendo().fundo,100);
   ctx.mandarDeslizante('medida:blur',25,true);assert.equal(ctx.modeloValendo().blur,25);assert.equal(m.blur,45);
 });
-test('mesmo slider, logo abaixo do Fundo parado, sem seletor ou chave',()=>{
+test('mesmo slider, logo abaixo da opacidade do fundo, sem seletor ou chave',()=>{
   const ctx=ambienteAjustes({modelo:'completa',tomMigrou:true}),m=ctx.modeloValendo();
   m.fundo=45;m.blur=72;
-  const html=ctx.controlesFundo('barra');
+  const html=ctx.telaFundo('barra');
   assert.match(html,/data-deslizante="medida:fundo" data-v="45"/);
   assert.match(html,/data-deslizante="medida:blur" data-v="72"/);
-  assert.match(html,/aria-label="Blur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72"/);
+  assert.match(html,/aria-label="Desfoque" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72"/);
   assert(html.indexOf('medida:fundo')<html.indexOf('medida:blur'));
   assert(html.indexOf('medida:blur')<html.indexOf('medida:conteudo'));
   assert.doesNotMatch(js,/data-fundo-efeito|blurFundo|FUNDO E CONTEÚDO/);
-  for(const fo of ['ilha','integrada','barra']) assert.match(ctx.controlesFundo(fo),/data-deslizante="medida:blur" data-v="72"/);
-  ctx.info.blurDisponivel=false;assert.match(ctx.controlesFundo('barra'),/Blur indisponível/);
+  for(const fo of ['ilha','integrada','barra']) assert.match(ctx.telaFundo(fo),/data-deslizante="medida:blur" data-v="72"/);
+  ctx.info.blurDisponivel=false;assert.match(ctx.telaFundo('barra'),/Desfoque indisponível/);
   assert.equal(m.blur,72);
 });
 test('prévia e HWND usam intensidade real, sem perder preferência com fundo sólido',()=>{

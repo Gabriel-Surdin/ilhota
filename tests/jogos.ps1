@@ -6,7 +6,10 @@ function Foto($n) { $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-
 function Parte($n) { node "$PSScriptRoot\jogos.cjs" $n; $c = $LASTEXITCODE; Start-Sleep 1; Foto $n; if ($c -ne 0) { throw "FALHOU: $n" } }
 $dados = "$env:LOCALAPPDATA\Covil"
 try {
+  # sobras do Assistente (até a 0.29): saem sozinhas ao abrir, e o que é da pessoa fica
+  $velho = "$env:LOCALAPPDATA\Ilhota\assistente-codex\runtime"; New-Item -ItemType Directory $velho, "$env:USERPROFILE\.codex" -Force | Out-Null; 'x' | Set-Content "$velho\codex.exe"; [IO.File]::WriteAllText("$env:USERPROFILE\.codex\config.toml", "model = 'x'`n[mcp_servers.ilhota_interacoes]`ncommand = 'C:\IlhotaInteracoes.exe'`n")
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota; Parte 'sem'
+  if ((Test-Path $velho) -or (Get-Content "$env:USERPROFILE\.codex\config.toml" -Raw) -ne "model = 'x'`n") { throw 'FALHOU: sobras do Assistente' } else { Write-Host '[teste] ok: as sobras do Assistente saíram' }
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $null
   Invoke-WebRequest 'https://github.com/Gabriel-Surdin/covil-versoes/releases/latest/download/Covil-Instalador.exe' -OutFile "$t\covil.exe"; $i = Start-Process "$t\covil.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru; if (-not $i.WaitForExit(120000)) { throw 'o instalador do Covil não terminou' }; Start-Sleep 3 # com -Wait, esperaria também o Covil que ele abre
   $exe = "$env:LOCALAPPDATA\Programs\Covil\Covil.exe"; if (-not (Get-Process Covil -ErrorAction SilentlyContinue)) { Start-Process $exe '--fundo' }; Start-Sleep 20
@@ -16,7 +19,6 @@ try {
   (Get-Item "$pasta\Jogo de Teste").LastWriteTime = (Get-Date).AddMinutes(-5)
   (Start-Process $exe '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; if (Get-Process Covil -ErrorAction SilentlyContinue) { throw 'o Covil não fechou' }
   Start-Sleep 6; Parte 'abre'; Parte 'joga'; Parte 'fecha'
-  $npm = "$env:APPDATA\npm"; New-Item -ItemType Directory $npm -Force | Out-Null; $node = (Get-Command node).Source; [IO.File]::WriteAllText("$npm\claude.cmd", "@`"$node`" `"$PSScriptRoot\claude-falso.cjs`" %*`r`n"); Parte 'assistente'
 } finally {
   Foto 'fim'; Write-Host '--- log da Ilhota'; Get-ChildItem "$env:APPDATA\Ilhota", "$env:LOCALAPPDATA\Ilhota" -Filter *.txt -ErrorAction SilentlyContinue | Where-Object Name -match 'log' | ForEach-Object { Get-Content $_.FullName -Tail 40 }; Write-Host '--- log do Covil'; Get-ChildItem $dados -Filter *log* -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 25 }
   (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Get-Process Covil, JogoDeTeste -ErrorAction SilentlyContinue | Stop-Process -Force

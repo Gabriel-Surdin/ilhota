@@ -38,6 +38,10 @@ RestartApplications=no
 [Languages]
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
+[InstallDelete]
+; sobras do Assistente (até a 0.29)
+Type: files; Name: "{app}\IlhotaInteracoes.*"
+
 [Files]
 Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -57,8 +61,6 @@ Filename: "{app}\Ilhota.exe"; Flags: nowait
 [UninstallRun]
 ; Antes de apagar qualquer coisa: fecha a Ilhota e devolve a barra do Windows
 Filename: "{app}\Ilhota.exe"; Parameters: "--fechar"; Flags: waituntilterminated runhidden; RunOnceId: "FecharIlhota"
-; Fecha o ajudante dos assistentes, que pode estar aberto pelo Claude Code/Codex
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im IlhotaInteracoes.exe"; Flags: waituntilterminated runhidden; RunOnceId: "FecharAjudante"
 ; Tira a tarefa de início rápido (criada pela própria Ilhota)
 Filename: "schtasks.exe"; Parameters: "/delete /f /tn ""Ilhota (início rápido)"""; Flags: waituntilterminated runhidden; RunOnceId: "TirarInicioRapido"
 
@@ -78,8 +80,8 @@ begin
   Exe := ExpandConstant('{app}\Ilhota.exe');
   if FileExists(Exe) then
     Exec(Exe, '--fechar', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
-  // 0.16.29: o ajudante dos assistentes fica aberto junto com o Claude Code/Codex e prenderia os arquivos:
-  // a instalação silenciosa desistiria no meio, com a Ilhota já fechada.
+  // Até a 0.29, um ajudante do Assistente podia ficar aberto e prender os arquivos: a instalação silenciosa
+  // desistiria no meio, com a Ilhota já fechada.
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im IlhotaInteracoes.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Sleep(500);
 end;

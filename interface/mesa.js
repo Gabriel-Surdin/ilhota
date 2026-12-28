@@ -85,7 +85,7 @@
 
   // ---------------------------------------------------------------- editar (botão em Ajustes, Windows). Fora daqui as peças ficam paradas.
   var editando = false, barraEm = null, escolhida = null, barra = document.createElement('div'), mini = document.createElement('div');
-  var TIPOS = [['relogio', 'relogio', 'Relógio'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'Atalhos']];
+  var TIPOS = [['relogio', 'relogio', 'Relógio'], ['tempo', 'nuvem-sol', 'Clima'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'Atalhos']];
   barra.id = 'barra'; mini.id = 'mini'; barra.hidden = mini.hidden = true; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Editar a área de trabalho'); mini.setAttribute('role', 'toolbar'); mini.setAttribute('aria-label', 'Peça escolhida'); document.body.appendChild(barra); document.body.appendChild(mini);
   function segs(k, l, v) { return '<div class="segs">' + l.map(function (x) { return '<button data-m="' + k + '" data-v="' + x[0] + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
   function editar(sim) {

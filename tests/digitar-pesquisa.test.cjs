@@ -14,7 +14,7 @@ test('letra, número e acento abrem a pesquisa com o campo já em foco',()=>{
   assert.equal(digitar('/',{ctrlKey:true,altKey:true,altgr:true}),'abre,campo');
 });
 test('campo em foco, apps, ilha fechada e pesquisa já aberta não mudam',()=>{
-  for(const o of [{foco:'INPUT'},{foco:'TEXTAREA'},{aba:'musica'},{aba:'whatsapp'},{aba:'claude'},{aberta:false},{buscando:true}])assert.equal(digitar('a',o),'');
+  for(const o of [{foco:'INPUT'},{foco:'TEXTAREA'},{aba:'musica'},{aba:'whatsapp'},{aberta:false},{buscando:true}])assert.equal(digitar('a',o),'');
 });
 test('atalhos, espaço e teclas de comando não abrem',()=>{
   assert.equal(digitar('c',{ctrlKey:true}),'');assert.equal(digitar('a',{altKey:true}),'');assert.equal(digitar('d',{metaKey:true}),'');

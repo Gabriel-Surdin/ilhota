@@ -7,11 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
-    <Compile Include="../../app/Ilhota/Sistema/Interacoes.cs" Link="Interacoes.cs" />
-    <Compile Include="../../app/Ilhota/Sistema/PonteExterna.cs" Link="PonteExterna.cs" />
-    <Compile Include="../../app/Ilhota/Sistema/CodexInstalacao.cs" Link="CodexInstalacao.cs" />
-    <Compile Include="../../app/Ilhota/Sistema/ClaudeInstalacao.cs" Link="ClaudeInstalacao.cs" />
-    <Compile Include="../../app/Ilhota/Sistema/RuntimeAssistente.cs" Link="RuntimeAssistente.cs" />
+    <Compile Include="../../app/Ilhota/Sistema/Faxina.cs" Link="Faxina.cs" />
     <Compile Include="../../app/Ilhota/Sistema/ContaDoSite.cs" Link="ContaDoSite.cs" />
     <Compile Include="../../app/Ilhota/Sistema/LetraBusca.cs" Link="LetraBusca.cs" />
     <Compile Include="../../app/Ilhota/Sistema/Limpeza.cs" Link="Limpeza.cs" />

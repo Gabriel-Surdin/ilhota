@@ -79,7 +79,7 @@ static class Arquivos
         var d = new List<object>();
         foreach (var x in DriveInfo.GetDrives())
             try { if (!x.IsReady) continue; string rot = x.VolumeLabel; d.Add(new { nome = (rot != "" ? rot : x.DriveType switch { DriveType.Removable => "Pendrive", DriveType.Network => "Rede", DriveType.CDRom => "Disco", _ => "Disco local" }) + " (" + x.Name[..2] + ")", ic = x.DriveType == DriveType.Network ? "rede" : "disco", caminho = x.RootDirectory.FullName, total = x.TotalSize, livre = x.AvailableFreeSpace }); } catch { }
-        return new { pastas = l, discos = d, drive = Prateleira.Drive(), casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), lixeira = Limpeza.ItensLixeira() };
+        return new { pastas = l, discos = d, drive = DriveLocal.Achar(), casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), lixeira = Limpeza.ItensLixeira() };
     }
 
     // ---------------------------------------------------------------- operações do Windows

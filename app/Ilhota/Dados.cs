@@ -113,7 +113,7 @@ static class Dados
     {
         try
         {
-            var d = Sistema.Prateleira.Drive(); if (d == null) return null;
+            var d = Sistema.DriveLocal.Achar(); if (d == null) return null;
             string pasta = Path.Combine(d, "Ilhota", "_config");
             if (criar) Directory.CreateDirectory(pasta);
             return Path.Combine(pasta, Environment.MachineName + ".json");
