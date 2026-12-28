@@ -13,7 +13,7 @@ Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Persona
 
 [IO.File]::WriteAllText("$env:TEMP\c.cs", 'class C { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr X(); }')
 Start-Process $App; Start-Sleep 15; (Start-Process $App '--fechar' -PassThru).WaitForExit(20000) | Out-Null
-foreach ($v in 0, 1, 2, 3, 4) {
+foreach ($v in 1, 2, 3, 4, 5, 6) {
   $env:ILHOTA_PROVA = "$v"; $l = $b.Left; $w1 = $b.Width
   [IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"formato":"ilha","mesa":{"fundo":"sim","pecas":[{"t":"relogio","tela":"' + "${l}:$w1" + '","g":"m","x":420,"y":60},{"t":"calendario","tela":"' + "${l}:$w1" + '","g":"m","x":690,"y":330},{"t":"nota","tela":"' + "${l}:$w1" + '","g":"m","x":300,"y":380,"txt":""}]}}'); Start-Process $App; Start-Sleep 12
   (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3

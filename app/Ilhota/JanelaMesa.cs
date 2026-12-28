@@ -97,7 +97,7 @@ sealed class JanelaMesa : Form
     static IntPtr Pai(IntPtr h) => GetParent(h);
     void Prender()
     {
-        if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = Pai(v); if (p == IntPtr.Zero) return;
+        if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = PROVA == 5 ? v : Pai(v); if (p == IntPtr.Zero) return;
         if (p == papel && Pai(Handle) == p) { Lugar(p); return; }
         if (falhas > 5) return;
         long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~SOLTA | FILHA));
@@ -111,7 +111,8 @@ sealed class JanelaMesa : Form
     [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr h); [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr h); [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o); [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
     void Camada()
     {
-        if (PROVA < 2) return; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x80000));
+        if (PROVA < 2) return; if (PROVA == 5) return; if (PROVA == 6) { Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x20)); return; }
+        Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x80000)); Dados.Log("prova: ex " + Nativo.GetWindowLongPtr(Handle, -20).ToInt64().ToString("x"));
         if (PROVA == 3) SetLayeredWindowAttributes(Handle, 0, 255, 2);
         if (PROVA == 2)
         {
