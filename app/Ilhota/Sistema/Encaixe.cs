@@ -228,7 +228,7 @@ static class Encaixe
             {
                 var z = faltam[0]; var r = Cabe(Alvo(z, areaDela, v), IntPtr.Zero, areaDela, v); if (r.Width < 160 || r.Height < 120) { faltam.RemoveAt(0); continue; }
                 if (presas.Keys.ToList().Any(p => p != dona && NoLugarDela(p, areaDela) && Rectangle.Intersect(Captura.Visivel(p), r) is var c && (long)c.Width * c.Height > (long)r.Width * r.Height / 2)) { faltam.RemoveAt(0); continue; } // já tem alguém ali
-                var l = gerente.JanelasParaEncaixe().Where(x => (IntPtr)x.Id != dona && !NoLugarDela((IntPtr)x.Id, areaDela)).Take(24).ToList();
+                var l = gerente.JanelasParaEncaixe().Where(x => (IntPtr)x.Id != dona && (!NoLugarDela((IntPtr)x.Id, areaDela) || Tapada((IntPtr)x.Id))).Take(24).ToList();
                 if (l.Count == 0) break; var o = ondeSugere.Bounds.Location;
                 ondeSugere.JsDeFora("window.trocas && trocas.completar(" + JsonSerializer.Serialize(new { ret = new { x = r.X - o.X, y = r.Y - o.Y, w = r.Width, h = r.Height }, itens = l.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, min = x.Minimizada, foto = x.Minimizada ? Retratos.De((IntPtr)x.Id) : "", icone = Gerente.IconeDaJanela(x) }) }) + ")");
                 return;
@@ -272,6 +272,8 @@ static class Encaixe
         var l = new LUGAR { tam = Marshal.SizeOf<LUGAR>() }; if (!Nativo.IsZoomed(h) || !GetWindowPlacement(h, ref l) || l.normal.T >= 0) return; // contado a partir da área livre
         int d = v - l.normal.T; l.normal.T += d; l.normal.B += d; SetWindowPlacement(h, ref l);
     }
+    // ficou atrás da que acabou de ser encaixada: pode ir para o espaço vazio
+    static bool Tapada(IntPtr h) { var r = Captura.Visivel(h); var c = Rectangle.Intersect(r, Captura.Visivel(dona)); return (long)c.Width * c.Height > (long)r.Width * r.Height / 2; }
     // a janela ainda está onde a Ilhota pôs, neste monitor?
     static bool NoLugarDela(IntPtr h, Rectangle a) => presas.TryGetValue(h, out var r) && a.IntersectsWith(r) && Nativo.IsWindow(h) && !Nativo.IsIconic(h) && !Nativo.IsZoomed(h) && Junto(Captura.Visivel(h), r, 24);
     // tira do lugar pedido o que uma vizinha maior que a parte dela já ocupa
