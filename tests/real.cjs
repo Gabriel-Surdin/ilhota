@@ -30,7 +30,7 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   if (parte === 'ajudantefim') { await ver(() => window.chrome.webview.postMessage(JSON.stringify({ tipo: 'limpeza', q: 'ajudante', on: false }))); await dorme(6000); }
   if (parte === 'programas') {
     await pc('programas'); await espera(() => /Alfa Teste/.test(document.querySelector('#lz-progs').textContent), 90, 'o programa de teste está na lista'); console.log('programas: ' + await ver(() => document.querySelectorAll('.lz-prog').length));
-    await lz('prog:u:AlfaTeste'); await dorme(300); await lz('progSim'); await espera(() => /Ficou isto para trás/.test(document.querySelector('#lz-progs').textContent), 40, 'desinstalou e achou o que ficou');
+    await lz('prog:u:AlfaTeste'); await dorme(300); await lz('progSim'); await dorme(6000); await pc('programas'); /* a janela do desinstalador pode ter fechado o painel */ await espera(() => /Ficou isto para trás/.test(document.querySelector('#lz-progs').textContent), 40, 'desinstalou e achou o que ficou');
     const r = await ver(() => [...document.querySelectorAll('.lz-restos .lz-item')].map((x) => x.textContent)); console.log(JSON.stringify(r)); ok(r.length === 1 && /Alfa Teste/.test(r[0]), 'só o que é dele');
     await lz('apagarRestos'); await dorme(3000);
   }
