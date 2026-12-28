@@ -20,6 +20,19 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     await clica('[data-perfil=essencial]'); await dorme(2500); await clica('[data-abertura=avancar]'); await dorme(400); await clica('[data-visual=oceano]'); await dorme(400); await clica('[data-abertura=avancar]'); await dorme(400);
     ok(await ver(() => !!document.querySelector('#campo-cidade')), 'chegou nas preferências'); await clica('[data-abertura=avancar]'); await dorme(1500); ok(await ver(() => !document.querySelector('.abertura') && !!document.querySelector('.inicio9')), 'terminou no Início');
   }
+  if (parte === 'notas') {
+    const notasArq = require('path').join(process.env.APPDATA, 'Ilhota', 'notas.json'), le = () => { try { return JSON.parse(require('fs').readFileSync(notasArq, 'utf8')).notas; } catch { return []; } };
+    await ver(() => window.ilhota.abrirNota('')); await dorme(1500); ok(await clica('.nt-nova'), 'nova nota'); await p.keyboard.type('Mercado'); await p.keyboard.press('Enter'); await clica('[data-f=ck]'); await p.keyboard.type('Leite'); await dorme(1200);
+    ok(le().length === 1 && le()[0].t === 'Mercado' && /class=.ck/.test(le()[0].h) && /Leite/.test(le()[0].h), 'guardou no arquivo: ' + JSON.stringify(le()));
+    await clica('.nt-ed [data-nt=adesiva]'); await dorme(6000); const f = nav.contexts().flatMap((c) => c.pages()).find((x) => /mesa\.html\?frente/.test(x.url())); ok(f, 'abriu a camada das notas');
+    ok(await f.evaluate(() => /Leite/.test(document.querySelector('.nt-ades').textContent)), 'a adesiva tem o texto');
+    await f.evaluate(() => { const t = document.querySelector('.nt-ades .nt-tx'); t.focus(); getSelection().selectAllChildren(t); getSelection().collapseToEnd(); document.execCommand('insertText', false, ' e ovos'); }); await dorme(1200);
+    ok(/e ovos/.test(le()[0].h) && await ver(() => /e ovos/.test(Notas.lista()[0].h)), 'escrever na adesiva muda a nota na ilha');
+  }
+  if (parte === 'notasfim') {
+    const f = nav.contexts().flatMap((c) => c.pages()).find((x) => /mesa\.html\?frente/.test(x.url())); await f.evaluate(() => document.querySelector('[data-nt=fecharAdesiva]').click()); await dorme(3000);
+    ok(!nav.contexts().flatMap((c) => c.pages()).some((x) => /mesa\.html/.test(x.url())), 'sem notas fora, a camada fecha'); ok(await ver(() => Notas.lista().length === 1 && !Notas.lista()[0].ad), 'e a nota continua');
+  }
   if (parte === 'limpeza') {
     await dorme(3000); await pc('limpeza'); await espera(() => !!document.querySelector('[data-lz="item:temp"]'), 120, 'achou os temporários');
     await espera(() => !!document.querySelector('.lz-num'), 420, 'mediu o disco'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));

@@ -6,7 +6,8 @@
   function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
   function mandar(o) { if (web) web.postMessage(JSON.stringify(o)); }
   function svg(n, t, f) { var i = window.ICONES[n]; return i ? '<svg width="' + t + '" height="' + t + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + (f ? i.f : i.b) + '</svg>' : ''; }
-  function minhas() { return M.pecas.filter(function (p) { return p.tela === info.chave || p.tela === 'todas' || (info.principal && (info.telas || []).indexOf(p.tela) < 0); }); }
+  var soNotas = /[?&]frente/.test(location.search); // a camada de cima só tem notas
+  function minhas() { return soNotas ? [] : M.pecas.filter(function (p) { return p.tela === info.chave || p.tela === 'todas' || (info.principal && (info.telas || []).indexOf(p.tela) < 0); }); }
   // peça nas duas telas: um lugar guardado para cada uma
   function lugar(p) { return p.tela === 'todas' && p.em && p.em[info.chave] || (typeof p.x === 'number' ? p : null); }
   function muda(p, x, y) { if (p.tela === 'todas') { p.em = p.em || {}; p.em[info.chave] = { x: x, y: y }; } else { p.x = x; p.y = y; } }
@@ -24,7 +25,6 @@
       return '<div class="t-c">' + svg(icone(tempo.c, tempo.dia), 52, true) + '<span class="t-g">' + tempo.t + '°</span><div><div class="corta"><b>' + esc(cfg.cidadeGeo.nome) + '</b></div><div class="fraco">' + tempo.max + '° / ' + tempo.min + '°</div></div></div><div class="t-h">' + tempo.h.map(function (h) { return '<div><span class="fraco">' + h.h + 'h</span>' + svg(icone(h.c, h.dia), 20, true) + '<b>' + h.t + '°</b></div>'; }).join('') + '</div>';
     },
     musica: function () { var t = midia && midia.tem; return '<div class="m-c"' + (t && midia.capa ? ' style="background-image:url(&quot;' + esc(midia.capa) + '&quot;)"' : '') + '>' + (t && midia.capa ? '' : svg('musica', 34)) + '</div><div class="m-d"><div class="corta"><b>' + (t ? esc(midia.titulo) : 'Nada tocando') + '</b></div><div class="corta fraco">' + (t ? esc(midia.artista) : '') + '</div>' + (t ? '<div class="m-b"><button data-c="anterior" aria-label="Anterior">' + svg('anterior', 18, true) + '</button><button data-c="tocar" aria-label="Tocar ou pausar">' + svg(midia.tocando ? 'pausar' : 'tocar', 20, true) + '</button><button data-c="proxima" aria-label="Próxima">' + svg('proxima', 18, true) + '</button></div>' : '') + '</div>'; },
-    nota: function (p) { return '<textarea spellcheck="false" placeholder="Escreva aqui" aria-label="Nota">' + esc(p.txt) + '</textarea>'; },
     atalhos: function () { return atalhos && atalhos.length ? atalhos.map(function (a, i) { return '<button data-a="' + i + '" title="' + esc(a.nome) + '"><i' + (a.icone ? ' style="background-image:url(' + a.icone + ')"' : '') + '>' + (a.pasta ? svg('pasta', 44, true) : '') + '</i><span>' + esc(a.nome) + '</span></button>'; }).join('') : '<p>' + (atalhos ? 'Nada na área de trabalho' : '') + '</p>'; }
   };
   function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -33,7 +33,7 @@
   // o relógio nasce sem fundo; as outras seguem a escolha geral, e cada uma pode ter a dela
   function comFundo(p) { return typeof p.f === 'boolean' ? p.f : p.t !== 'relogio' && M.fundo !== 'nao'; }
 
-  function pintar(tipo) { els.forEach(function (e, p) { if (tipo && p.t !== tipo) return; if (p.t === 'nota' && e.contains(document.activeElement)) return; var h = D[p.t](p); if (e.h !== h) { e.h = h; e.innerHTML = h; } }); por(); }
+  function pintar(tipo) { els.forEach(function (e, p) { if (tipo && p.t !== tipo) return; var h = D[p.t](p); if (e.h !== h) { e.h = h; e.innerHTML = h; } }); por(); }
   function desenhar() {
     var l = minhas().filter(function (p) { return D[p.t]; }); els.forEach(function (e, p) { if (l.indexOf(p) < 0) { e.remove(); els.delete(p); } });
     l.forEach(function (p) { var e = els.get(p); if (!e) { e = document.createElement('section'); e.className = 'p ' + p.t; casa.appendChild(e); els.set(p, e); tamanhos.observe(e); } e.style.zoom = Z[p.g] || 1; var f = comFundo(p); e.classList.toggle('cartao', f); e.classList.toggle('limpa', !f); });
@@ -49,7 +49,7 @@
     });
     forma(); if (novo) guardar();
   }
-  function forma() { var k = devicePixelRatio || 1, l = []; els.forEach(function (e) { l.push({ x: Math.floor(e.X * k) - 6, y: Math.floor(e.Y * k) - 6, w: Math.ceil(e.W * k) + 12, h: Math.ceil(e.H * k) + 12 }); }); if (editando) l = [{ x: 0, y: 0, w: innerWidth * k, h: innerHeight * k }]; mandar({ tipo: 'forma', partes: l }); }
+  function forma() { var k = devicePixelRatio || 1, l = []; els.forEach(function (e) { l.push({ x: Math.floor(e.X * k) - 6, y: Math.floor(e.Y * k) - 6, w: Math.ceil(e.W * k) + 12, h: Math.ceil(e.H * k) + 12 }); }); Notas.partes().forEach(function (r) { l.push({ x: Math.floor(r.left * k) - 6, y: Math.floor(r.top * k) - 6, w: Math.ceil(r.width * k) + 12, h: Math.ceil(r.height * k) + 12 }); }); if (editando) l = [{ x: 0, y: 0, w: innerWidth * k, h: innerHeight * k }]; mandar({ tipo: 'forma', partes: l }); }
 
   var leva = null, tamanhos = new ResizeObserver(function () { if (!leva) por(); }); // o conteúdo cresceu: não deixa sair da tela
   function de(e) { var s = e.target.closest('.p'), r = null; els.forEach(function (x, p) { if (x === s) r = p; }); return r; }
@@ -78,14 +78,15 @@
   casa.addEventListener('pointerup', solta); casa.addEventListener('pointercancel', solta);
   casa.addEventListener('click', function (e) { if (editando) return; var c = e.target.closest('[data-c]'); if (c) mandar({ tipo: 'midia', c: c.dataset.c }); });
   casa.addEventListener('dblclick', function (e) { if (editando) return; var a = e.target.closest('[data-a]'); if (a) mandar({ tipo: 'abrir', caminho: atalhos[+a.dataset.a].caminho }); });
-  casa.addEventListener('pointerdown', function (e) { if (!editando && e.target.tagName === 'TEXTAREA') mandar({ tipo: 'foco' }); });
-  var tn = null; casa.addEventListener('input', function (e) { var p = de(e); if (!p) return; p.txt = e.target.value; clearTimeout(tn); tn = setTimeout(guardar, 700); });
-  casa.addEventListener('focusout', function (e) { if (e.target.tagName !== 'TEXTAREA') return; clearTimeout(tn); var p = de(e); if (p) els.get(p).h = D.nota(p); guardar(); mandar({ tipo: 'semFoco' }); });
+  var tn = null;
+  // ---------- notas (notas.js): adesivas da área de trabalho aqui; as sempre visíveis e as janelas separadas na camada de cima
+  var notas = document.createElement('div'); notas.id = 'notas'; document.body.appendChild(notas);
+  Notas.ligar({ enviar: mandar, mudou: function () { forma(); }, foco: function () { mandar({ tipo: 'foco' }); }, semFoco: function () { mandar({ tipo: 'semFoco' }); }, info: function () { return { chave: info.chave, telas: info.telas, principal: info.principal, w: innerWidth, h: innerHeight }; } });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   // ---------------------------------------------------------------- editar (botão em Ajustes, Windows). Fora daqui as peças ficam paradas.
   var editando = false, barraEm = null, escolhida = null, barra = document.createElement('div'), mini = document.createElement('div');
-  var TIPOS = [['relogio', 'relogio', 'Relógio'], ['tempo', 'nuvem-sol', 'Clima'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'Atalhos']];
+  var TIPOS = [['relogio', 'relogio', 'Relógio'], ['tempo', 'nuvem-sol', 'Clima'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['atalhos', 'pasta', 'Atalhos']];
   barra.id = 'barra'; mini.id = 'mini'; barra.hidden = mini.hidden = true; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Editar a área de trabalho'); mini.setAttribute('role', 'toolbar'); mini.setAttribute('aria-label', 'Peça escolhida'); document.body.appendChild(barra); document.body.appendChild(mini);
   function segs(k, l, v) { return '<div class="segs">' + l.map(function (x) { return '<button data-m="' + k + '" data-v="' + x[0] + '" class="' + (x[0] === v ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>'; }
   function editar(sim) {
@@ -129,7 +130,7 @@
     mexeu();
   });
   document.addEventListener('keydown', function (e) {
-    if (!editando) return; if (e.key === 'Escape') { mandar({ tipo: 'fimEdicao', salvar: false }); return; } if (e.key === 'Enter' && !e.target.closest('button')) { mandar({ tipo: 'fimEdicao', salvar: true }); return; }
+    if (!editando || e.target.isContentEditable || e.target.tagName === 'INPUT') return; if (e.key === 'Escape') { mandar({ tipo: 'fimEdicao', salvar: false }); return; } if (e.key === 'Enter' && !e.target.closest('button')) { mandar({ tipo: 'fimEdicao', salvar: true }); return; }
     var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], x = escolhida && els.get(escolhida); if (!x) return;
     if (d) { var n = e.shiftKey ? 10 : 1; muda(escolhida, x.X + d[0] * n, x.Y + d[1] * n); por(); desenharMini(); clearTimeout(tn); tn = setTimeout(guardar, 400); e.preventDefault(); } else if (e.key === 'Delete') liga(escolhida.t);
   });
@@ -158,14 +159,16 @@
   }
   (function minuto() { var d = new Date(); setTimeout(function () { pintar('relogio'); pintar('calendario'); if (minhas().some(function (p) { return p.t === 'tempo'; })) buscarTempo(); minuto(); }, 60000 - d.getSeconds() * 1000 - d.getMilliseconds() + 40); })();
   new ResizeObserver(function () { if (!leva) por(); }).observe(casa); document.fonts.ready.then(por);
+  Notas.fora(notas, soNotas ? 'frente' : 'mesa');
   window.mesa = {
     config: function (c, i) {
       info = i; var cid = JSON.stringify(cfg.cidadeGeo); cfg = c; if (JSON.stringify(c.cidadeGeo) !== cid) { tempo = null; tempoEm = 0; }
       var T = c.mesa && c.mesa.tema || 'ilhota', V = T === 'ilhota' ? (c.visual === 'ilha' ? 'preta' : c.visual || 'musica') : T === 'clara' ? 'clara' : 'preta', claro = TEMAS.claro(V), cor = T === 'ilhota' ? TEMAS.destaque(V, c.cor) : claro ? '#0d0d0d' : '#ffffff', r = parseInt(cor.slice(1), 16), luz = ((r >> 16) * 299 + (r >> 8 & 255) * 587 + (r & 255) * 114) / 1000; var h = document.documentElement; h.classList.toggle('clara', claro); TEMAS.classes(h, V); h.classList.toggle('vidro', T === 'ilhota' && c.visual === 'vidro'); daMusica = T === 'ilhota' && (c.visual || 'musica') === 'musica'; corDaCapa(); h.style.setProperty('--cor', cor); h.style.setProperty('--cor-txt', luz > 150 ? '#000' : '#fff');
       if (leva) return; var n = c.mesa && Array.isArray(c.mesa.pecas) ? c.mesa : { pecas: [] };
-      // reaproveita as peças que já estão na tela (a nota que está sendo escrita não perde letra)
-      n = Object.assign({}, n, { pecas: n.pecas.map(function (p) { var v = M.pecas.find(function (q) { return q.t === p.t && q.tela === p.tela; }); if (!v) return Object.assign({}, p); var escrevendo = p.t === 'nota' && els.get(v) && els.get(v).contains(document.activeElement), txt = v.txt; Object.assign(v, p); if (typeof p.x !== 'number') { delete v.x; delete v.y; } if (typeof p.f !== 'boolean') delete v.f; if (escrevendo) v.txt = txt; return v; }) }); M = n; if (escolhida && M.pecas.indexOf(escolhida) < 0) escolhida = null; desenhar(); if (editando) desenharBarra();
+      // reaproveita as peças que já estão na tela
+      n = Object.assign({}, n, { pecas: n.pecas.map(function (p) { var v = M.pecas.find(function (q) { return q.t === p.t && q.tela === p.tela; }); if (!v) return Object.assign({}, p); Object.assign(v, p); if (typeof p.x !== 'number') { delete v.x; delete v.y; } if (typeof p.f !== 'boolean') delete v.f; return v; }) }); M = n; if (escolhida && M.pecas.indexOf(escolhida) < 0) escolhida = null; desenhar(); Notas.pintar(); if (editando) desenharBarra();
     },
+    notas: function (l) { Notas.receber(l); },
     midia: function (m) { midia = m; pintar('musica'); corDaCapa(); }, atalhos: function (l) { atalhos = l || []; pintar('atalhos'); }, editar: editar, saiu: function () { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
   };
 })();

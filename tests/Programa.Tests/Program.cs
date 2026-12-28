@@ -6,7 +6,7 @@ namespace Ilhota
     static class Dados
     {
         public static string PastaLocal;
-        public static string Pasta => Path.GetTempPath();
+        public static string PastaTeste; public static string Pasta => PastaTeste ?? Path.GetTempPath();
         public static string Programa => AppContext.BaseDirectory;
         public static void Log(string s) => Console.Error.WriteLine(s);
     }
@@ -87,11 +87,32 @@ static class Program
         finally { u.DeleteSubKeyTree(raiz,false); }
     }
 
+    // 0.32: notas: uma por vez, sem perder as outras; arquivo estragado usa a cópia; a lixeira esvazia sozinha em 30 dias
+    static void TestarNotas()
+    {
+        string p=Path.Combine(Path.GetTempPath(),"ilhota-notas-"+Guid.NewGuid()); Directory.CreateDirectory(p); Ilhota.Dados.PastaTeste=p; string arq=Path.Combine(p,"notas.json");
+        string M(string j)=>Notas.Mudar(JsonDocument.Parse(j).RootElement); int N(){ Notas.Esquecer(); return JsonDocument.Parse(Notas.Json()).RootElement.GetArrayLength(); }
+        try
+        {
+            Assert(N()==0&&Notas.Fora()==(false,false),"Notas: começo não é vazio");
+            M("{\"op\":\"salvar\",\"nota\":{\"id\":\"a\",\"t\":\"Ação\",\"h\":\"<p>1</p>\"}}"); M("{\"op\":\"salvar\",\"nota\":{\"id\":\"b\",\"t\":\"B\",\"ad\":{\"p\":\"mesa\"}}}"); Assert(N()==2&&Notas.Fora()==(true,false),"Notas: não guardou as duas");
+            M("{\"op\":\"salvar\",\"nota\":{\"id\":\"a\",\"t\":\"Outra\",\"solta\":{\"x\":1}}}"); Assert(N()==2&&Notas.Json().Contains("Outra")&&Notas.Json().Contains("\"B\"")&&Notas.Fora()==(true,true),"Notas: mudar uma mexeu na outra");
+            var antes=File.ReadAllText(arq); Assert(M("{\"op\":\"vivo\",\"nota\":{\"id\":\"a\",\"t\":\"Voando\"}}").Contains("Voando")&&File.ReadAllText(arq)==antes&&!Notas.Json().Contains("Voando"),"Notas: arrastar gravou");
+            M("{\"op\":\"apagar\",\"ids\":[\"a\"]}"); Assert(N()==2,"Notas: apagou uma que não estava na lixeira");
+            long agora=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), velho=agora-31L*86400000;
+            M("{\"op\":\"salvar\",\"nota\":{\"id\":\"a\",\"lx\":"+agora+",\"solta\":{\"x\":1}}}"); Assert(N()==2&&Notas.Fora()==(true,false),"Notas: excluída continua fora da ilha");
+            M("{\"op\":\"salvar\",\"nota\":{\"id\":\"c\",\"lx\":"+velho+"}}"); Assert(N()==2,"Notas: a de 31 dias na lixeira ficou");
+            M("{\"op\":\"apagar\",\"ids\":[\"a\"]}"); Assert(N()==1,"Notas: não esvaziou a lixeira");
+            File.WriteAllText(arq,"{\"notas\":[{\"id\":"); Assert(N()>=1&&File.Exists(arq+".estragado"),"Notas: arquivo estragado perdeu tudo");
+        }
+        finally { Ilhota.Dados.PastaTeste=null; Notas.Esquecer(); Directory.Delete(p,true); }
+    }
+
     static async Task Main(string[] args)
     {
         Ilhota.Dados.PastaLocal=args[0];
         Directory.CreateDirectory(args[0]);
-        TestarContas(); TestarMonitores(); TestarFaxina(args[0]); TestarBaloes(args[0]);
+        TestarContas(); TestarMonitores(); TestarFaxina(args[0]); TestarBaloes(args[0]); TestarNotas();
         await LetraTestes.Rodar(); LimpezaTestes.Rodar();
         Console.WriteLine("Testes do programa: OK");
     }

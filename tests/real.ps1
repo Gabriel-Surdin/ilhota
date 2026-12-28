@@ -22,6 +22,7 @@ try {
   Parte 'primeirafim'; $c = Get-Content "$env:APPDATA\Ilhota\config.json" -Raw | ConvertFrom-Json; Exige ($c.abertura -eq 'feita' -and $c.visual -eq 'oceano' -and $c.barraWin -eq 'manter' -and $c.altTab -eq $false) 'as escolhas foram salvas'
   (Start-Process $Ilhota '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; Exige ((Barra) -ne $false) 'ao fechar, a barra do Windows está lá'
   [IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"aba":"inicio"}'); Start-Process $Ilhota
+  Parte 'notas'; Parte 'notasfim'
   Parte 'limpeza'; Exige (-not (Test-Path $velho)) 'o temporário velho saiu'; Exige (Test-Path $novo) 'o temporário novo ficou'
   $vw = "$env:WINDIR\Temp\ilhota-velho.tmp"; [IO.File]::WriteAllBytes($vw, (New-Object byte[] 30MB)); (Get-Item $vw).CreationTime = (Get-Date).AddDays(-5); (Get-Item $vw).LastWriteTime = (Get-Date).AddDays(-5)
   Parte 'ajudante'; Exige (-not (Test-Path $vw)) 'o temporário do Windows saiu'; Parte 'memoria'; Parte 'ajudantefim'; Exige (-not (Test-Path "$env:ProgramFiles\Ilhota")) 'desligar tira o ajudante'

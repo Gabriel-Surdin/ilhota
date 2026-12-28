@@ -23,7 +23,7 @@ sealed partial class Gerente
             tPastas = pastas; bool registro = pastas && !tJanelas;
             if (registro != comRegistro || !pastasLidas) { comRegistro = registro; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(registro)); }
             AcertarTrocas();
-            Sistema.Cuidados.Config(d.RootElement); AcertarMesa(d.RootElement);
+            Sistema.Cuidados.Config(d.RootElement); AcertarMesa(d.RootElement); foreach (var x in frentes) x.Config(json);
         }
         catch (Exception e) { Dados.Log("trocas: " + e.Message); }
     }
@@ -232,10 +232,33 @@ sealed partial class Gerente
         // sem a escolha gravada (ex.: voltou tudo ao padrão) os ícones também voltam; só mexe se fomos nós que escondemos
         bool sem = cfg.TryGetProperty("mesa", out var m2) && m2.ValueKind == JsonValueKind.Object && m2.TryGetProperty("semIcones", out var si) && si.ValueKind == JsonValueKind.True;
         Sistema.Mesa.Icones(!sem);
+        on |= Sistema.Notas.Fora().mesa; // nota adesiva presa na área de trabalho
         if (!on && !editandoMesa) { foreach (var x in mesas) x.Close(); mesas.Clear(); return; }
         if (mesas.Count == 0) foreach (var t in Screen.AllScreens) { var j = new JanelaMesa(this, t); mesas.Add(j); j.Show(); }
         else foreach (var x in mesas) x.Config(cfg.GetRawText());
     }
+    // ---------- 0.32: notas. Quem mudou já mostra a mudança; as outras telas recebem a lista.
+    readonly List<JanelaMesa> frentes = new();
+    public void NotasMudaram(object origem, JsonElement m)
+    {
+        if (saindo) return;
+        if (m.GetProperty("op").GetString() == "pedir") { if (origem is Janela j0) j0.JsDeFora("window.Notas && Notas.receber(" + Sistema.Notas.Json() + ")"); return; }
+        string l = Sistema.Notas.Mudar(m); if (l == null) return;
+        foreach (var j in janelas) if (j != origem) j.JsDeFora("window.Notas && Notas.receber(" + l + ")");
+        foreach (var x in mesas.Concat(frentes)) if (x != origem) x.Notas(l);
+        if (m.GetProperty("op").GetString() != "vivo") contexto?.Post(_ => AcertarNotas(), null); // depois desta mensagem: pode fechar a janela que a mandou
+    }
+    void AcertarNotas()
+    {
+        if (saindo) return; var (mesa, frente) = Sistema.Notas.Fora();
+        if (mesa != mesas.Count > 0) try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { }
+        if (!frente) { foreach (var x in frentes) x.Close(); frentes.Clear(); }
+        else if (frentes.Count == 0) foreach (var t in Screen.AllScreens) { var x = new JanelaMesa(this, t, true); frentes.Add(x); x.Show(); }
+        NotasTelaCheia();
+    }
+    void NotasTelaCheia() { foreach (var x in frentes) x.TelaCheia(cheiosAntes.Contains(x.Monitor)); }
+    public void AbrirNotas(string id, string monitor) => (janelas.FirstOrDefault(j => j.Monitor == monitor) ?? janelas.FirstOrDefault())?.JsDeFora("window.ilhota && ilhota.abrirNota(" + JsonSerializer.Serialize(id) + ")");
+
     // ---------- editar: a Ilhota recolhe, os programas saem da frente e as peças ficam soltas para arrumar
     bool editandoMesa; string mesaAntes;
     public void EditarMesa()
@@ -261,11 +284,11 @@ sealed partial class Gerente
     void FecharTrocas()
     {
         Sistema.Encaixe.Parar(); Sistema.NoLugar.Parar(); Sistema.Retratos.Parar();
-        foreach (var x in mesas.ToArray()) try { x.Close(); } catch { } mesas.Clear();
+        foreach (var x in mesas.Concat(frentes).ToArray()) try { x.Close(); } catch { } mesas.Clear(); frentes.Clear();
         foreach (var x in exploradores.ToArray()) try { x.Close(); } catch { }
     }
     // o Explorador do Windows reiniciou e levou as peças junto: volta quando ele estiver de pé
     async void MesaVolta() { await Task.Delay(4000); if (!saindo) RefazerMesa(); }
     bool mesaCaindo; public void MesaCaiu() { if (mesaCaindo || saindo) return; mesaCaindo = true; contexto?.Post(_ => { mesaCaindo = false; MesaVolta(); }, null); }
-    void RefazerMesa() { foreach (var x in mesas) x.Close(); mesas.Clear(); try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { } }
+    void RefazerMesa() { foreach (var x in mesas.Concat(frentes)) x.Close(); mesas.Clear(); frentes.Clear(); AcertarNotas(); try { using var d = JsonDocument.Parse(Dados.LerConfig()); AcertarMesa(d.RootElement); } catch { } }
 }

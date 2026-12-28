@@ -238,6 +238,7 @@ sealed partial class Gerente : ApplicationContext
             j.TelaCheia(c);
             if (c) foreach (var st in sites.Values) if (st.Dona == j) st.Esconder();
         }
+        NotasTelaCheia();
     }
 
     void RecriarJanelas()

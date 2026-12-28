@@ -196,7 +196,7 @@ sealed class Janela : Form
         web.NavigationCompleted += (s, a) =>
         {
             pronta = true;
-            var info = new Dictionary<string, object> { ["versao"] = Dados.Versao, ["principal"] = tela.Primary, ["comWindows"] = ComWindows(), ["blurDisponivel"] = BlurDisponivel, ["telas"] = Screen.AllScreens.OrderBy(t => t.Primary ? 0 : 1).ThenBy(t => t.Bounds.Left).Select(t => t.Bounds.Left + ":" + t.Bounds.Width) };
+            var info = new Dictionary<string, object> { ["versao"] = Dados.Versao, ["principal"] = tela.Primary, ["chave"] = tela.Bounds.Left + ":" + tela.Bounds.Width, ["comWindows"] = ComWindows(), ["blurDisponivel"] = BlurDisponivel, ["telas"] = Screen.AllScreens.OrderBy(t => t.Primary ? 0 : 1).ThenBy(t => t.Bounds.Left).Select(t => t.Bounds.Left + ":" + t.Bounds.Width) };
             Js($"window.ilhota && ilhota.iniciar({Dados.LerConfig()}, {JsonSerializer.Serialize(info)})");
             barraWinMandada = ""; // página nova: manda de novo a barra do Windows na próxima conferida
             Js($"window.ilhota && ilhota.atualizacao({JsonSerializer.Serialize(Atualizacao.Estado())})");
@@ -305,6 +305,8 @@ sealed class Janela : Form
                 if (painelAberto) { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } }
                 break;
             case "salvar": gerente.ConfigMudou(this, m.GetProperty("config").GetRawText()); break;
+            case "notas": gerente.NotasMudaram(this, m.Clone()); break;
+            case "abrirNotas": gerente.AbrirNotas(m.GetProperty("id").GetString(), tela.DeviceName); break;
             case "configVivo": gerente.ConfigViva(this, m.GetProperty("config").GetRawText()); break;
             case "energia": Energia(m.GetProperty("acao").GetString()); break;
             case "procurarAtualizacao": Atualizacao.Procurar(true); break;

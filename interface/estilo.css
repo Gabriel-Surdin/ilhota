@@ -1333,3 +1333,7 @@ html:not(.teclado) :focus-visible { outline: none; }
 .cl-limpar { flex: none; border: 0; border-radius: 10px; padding: 6px 10px; background: none; color: var(--fraco); font: 600 13px Inter, sans-serif; cursor: pointer; } .cl-limpar:hover { background: var(--card2); color: var(--texto); }
 
 .sec > span { white-space: nowrap; }
+
+/* 0.32: no menu dos Ajustes só a lista rola; o Procurar fica à vista */
+.secoes { overflow: hidden; } .sec-rol { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 1px; } .aj-q { margin-bottom: 4px; }
+.linha-chave:disabled { opacity: .5; cursor: default; }

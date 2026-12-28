@@ -12,9 +12,12 @@ sealed class JanelaMesa : Form
     readonly Gerente gerente; readonly Screen tela; CoreWebView2CompositionController ctl; CoreWebView2 web; IDCompositionDevice dcomp; IDCompositionTarget alvo; IDCompositionVisual visual;
     bool pronta, rastreando; IntPtr cursor; string ultimaMidia = ""; readonly System.Windows.Forms.Timer relogio = new() { Interval = 350 }; FileSystemWatcher vigia; int voltas;
 
-    public JanelaMesa(Gerente g, Screen t)
+    // 0.32: frente = a camada das notas sempre visíveis e das notas em janela separada: a mesma página, por cima dos programas
+    readonly bool frente; bool escondida;
+    public string Monitor => tela.DeviceName;
+    public JanelaMesa(Gerente g, Screen t, bool frente = false)
     {
-        gerente = g; tela = t; Text = "Ilhota: área de trabalho"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; BackColor = Color.Black;
+        this.frente = frente; gerente = g; tela = t; Text = "Ilhota: área de trabalho"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; BackColor = Color.Black;
         Region = new Region(new Rectangle(0, 0, 1, 1)); Bounds = new Rectangle(t.Bounds.Left, t.Bounds.Top, t.Bounds.Width, t.Bounds.Height - 1); relogio.Tick += (_, _) => Tique();
     }
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80 | 0x00200000 | 0x08000000; return c; } } // fora do Alt+Tab, desenho pela composição, não rouba a frente
@@ -34,13 +37,17 @@ sealed class JanelaMesa : Form
             web.SetVirtualHostNameToFolderMapping("ilhota.app", Path.Combine(Dados.Programa, "interface"), CoreWebView2HostResourceAccessKind.DenyCors);
             web.NavigationStarting += (_, a) => { if (!a.Uri.StartsWith("https://ilhota.app/")) a.Cancel = true; }; web.NewWindowRequested += (_, a) => a.Handled = true;
             web.WebMessageReceived += (_, a) => { if (a.Source.StartsWith("https://ilhota.app/")) try { Mensagem(JsonDocument.Parse(a.TryGetWebMessageAsString()).RootElement); } catch (Exception x) { Dados.Log("mesa: " + x.Message); } };
-            web.NavigationCompleted += (_, _) => { pronta = true; Config(Dados.LerConfig()); if (editando) Js("mesa.editar(true)"); relogio.Start(); };
-            web.Navigate("https://ilhota.app/mesa.html");
+            web.NavigationCompleted += (_, _) => { pronta = true; Config(Dados.LerConfig()); Notas(Sistema.Notas.Json()); if (editando) Js("mesa.editar(true)"); relogio.Start(); };
+            web.Navigate("https://ilhota.app/mesa.html" + (frente ? "?frente" : ""));
         }
         catch (Exception x) { Dados.Log("mesa: " + x); }
     }
     void Js(string s) { try { if (pronta) web.ExecuteScriptAsync(s); } catch { } }
     public void Config(string json) { Js("mesa.config(" + json + "," + JsonSerializer.Serialize(new { area = Area(), chave = tela.Bounds.Left + ":" + tela.Bounds.Width, principal = tela.Primary, telas = Screen.AllScreens.Select(t => t.Bounds.Left + ":" + t.Bounds.Width) }) + ")"); }
+    public void Notas(string json) => Js("window.mesa && mesa.notas(" + json + ")");
+    // some com jogo ou filme em tela cheia no monitor dela
+    public void TelaCheia(bool cheia) { if (!frente || escondida == cheia) return; escondida = cheia; Visible = !cheia; if (!cheia) PorCima(); }
+    void PorCima() => Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);
     object Area() { var a = Screen.AllScreens.FirstOrDefault(t => t.DeviceName == tela.DeviceName)?.WorkingArea ?? tela.WorkingArea; return new { x = a.X - tela.Bounds.Left, y = a.Y - tela.Bounds.Top, w = a.Width, h = a.Height }; }
 
     void Mensagem(JsonElement m)
@@ -59,6 +66,8 @@ sealed class JanelaMesa : Form
             case "foco": if (editando) break; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & ~0x08000000L)); Nativo.SetForegroundWindow(papel != IntPtr.Zero ? papel : Handle); SetFocus(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } break;
             case "semFoco": if (editando) break; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x08000000L)); break;
             case "atalhos": Atalhos(); break;
+            case "notas": gerente.NotasMudaram(this, m.Clone()); break;
+            case "abrirNotas": gerente.AbrirNotas(m.GetProperty("id").GetString(), tela.DeviceName); break;
             case "abrir":
                 {
                     string p = m.GetProperty("caminho").GetString(); // só o que está na área de trabalho
@@ -82,7 +91,7 @@ sealed class JanelaMesa : Form
     void Tique()
     {
         if (gerente.UltimaMidia is { } md) { string s = JsonSerializer.Serialize(md); if (s != ultimaMidia) { ultimaMidia = s; Js("mesa.midia(" + s + ")"); } }
-        if (++voltas % 6 == 0) Prender();
+        if (++voltas % 6 == 0) { if (!frente) Prender(); else if (!escondida && !Nativo.IsWindowVisible(Handle)) PorCima(); }
     }
 
     // As peças moram dentro da área de trabalho do Windows, por cima dos ícones: tudo o que vem depois (programas, menus do
@@ -97,6 +106,7 @@ sealed class JanelaMesa : Form
     static IntPtr Pai(IntPtr h) => GetParent(h);
     void Prender()
     {
+        if (frente) { if (papel == IntPtr.Zero && !fechando && IsHandleCreated) PorCima(); return; }
         if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = Pai(v); if (p == IntPtr.Zero) return;
         if (p == papel && Pai(Handle) == p) { Lugar(p); return; }
         if (falhas > 5) return;
