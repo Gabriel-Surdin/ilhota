@@ -8,6 +8,9 @@ function Ret($h) { $r = New-Object 'int[]' 4; [T.M]::GetWindowRect($h, $r) | Out
 function Troca($n) { node "$PSScriptRoot/trocas.cjs" $n $args[0]; $c = $LASTEXITCODE; Foto $n; if ($c -ne 0) { throw "FALHOU: $n" } }
 function Combina { foreach ($v in $args) { Tecla $v }; [array]::Reverse($args); foreach ($v in $args) { Tecla $v 1 } }
 $tela = [Windows.Forms.Screen]::PrimaryScreen; $um = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Um'; $dois = Get-Process jan | Where-Object MainWindowTitle -eq 'Janela Dois'
+# lugares fixos: uma não pode nascer embaixo da outra
+Add-Type -Namespace T -Name L -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int a, bool r);'
+[T.L]::MoveWindow($um.MainWindowHandle, 40, 90, 500, 320, $true) | Out-Null; [T.L]::MoveWindow($dois.MainWindowHandle, 480, 330, 500, 320, $true) | Out-Null; Start-Sleep 1
 
 [T.M]::SystemParametersInfo(0x25, 1, [IntPtr]::Zero, 2) | Out-Null # arrastar mostrando a janela, como em todo PC comum
 Clica $dois
