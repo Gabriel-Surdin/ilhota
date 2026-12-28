@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <Compile Include="../../app/Ilhota/Sistema/Baloes.cs" Link="Baloes.cs" />
     <Compile Include="../../app/Ilhota/Sistema/Faxina.cs" Link="Faxina.cs" />
     <Compile Include="../../app/Ilhota/Sistema/ContaDoSite.cs" Link="ContaDoSite.cs" />
     <Compile Include="../../app/Ilhota/Sistema/LetraBusca.cs" Link="LetraBusca.cs" />

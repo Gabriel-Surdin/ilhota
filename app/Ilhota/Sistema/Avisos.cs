@@ -147,6 +147,8 @@ static class Avisos
     public static void Comecar(Action<List<Dictionary<string, object>>> novos, Action mudou)
     {
         aoChegar = novos; aoMudar = mudou;
+        // a escolha vale desde o primeiro instante, sem esperar a página abrir
+        try { using var cf = System.Text.Json.JsonDocument.Parse(Dados.LerConfig()); SoNaIlhota = !(cf.RootElement.TryGetProperty("baloes", out var b) && b.GetString() == "windows"); } catch { }
         parar = false;
         linha = new Thread(() =>
         {
@@ -435,14 +437,12 @@ static class Avisos
     public static void AbrirApp(string aumid) => Indice.AbrirApp(aumid);
 
     // ---------- balões do Windows
-    const string CFG = @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings";
-    static string ArqOriginais => Path.Combine(Dados.Pasta, "baloes-originais.txt");
     static readonly HashSet<string> vistosBalao = new(StringComparer.OrdinalIgnoreCase);
 
     static IEnumerable<string> AppsConhecidos()
     {
         var l = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try { using var k = Registry.CurrentUser.OpenSubKey(CFG); if (k != null) foreach (var n in k.GetSubKeyNames()) l.Add(n); } catch { }
+        try { using var k = Registry.CurrentUser.OpenSubKey(Baloes.CFG); if (k != null) foreach (var n in k.GetSubKeyNames()) l.Add(n); } catch { }
         lock (trava) foreach (var a in historico) l.Add((string)a["aumid"]);
         return l;
     }
@@ -451,57 +451,16 @@ static class Avisos
     {
         lock (travaBaloes)
         {
-        if (!SoNaIlhota || !leituraOk) return;
-        try
-        {
-            var orig = LerOriginais();
-            bool mudou = false;
-            foreach (var app in AppsConhecidos())
-            {
-                lock (trava) vistosBalao.Add(app);
-                if (app == "" || app.Contains("Ilhota", StringComparison.OrdinalIgnoreCase)) continue;
-                using var k = Registry.CurrentUser.CreateSubKey(CFG + "\\" + app);
-                object v = k.GetValue("ShowBanner");
-                if (!orig.ContainsKey(app)) { orig[app] = v == null ? "" : Convert.ToString(v); mudou = true; }
-                if (v == null || Convert.ToInt32(v) != 0) k.SetValue("ShowBanner", 0, RegistryValueKind.DWord);
-            }
-            if (mudou) File.WriteAllLines(ArqOriginais, orig.Select(kv => kv.Key + "=" + kv.Value));
+            if (!SoNaIlhota || !leituraOk) return;
+            var apps = AppsConhecidos().ToList();
+            lock (trava) foreach (var a in apps) vistosBalao.Add(a);
+            Baloes.Esconder(apps);
         }
-        catch (Exception e) { Dados.Log("balões: " + e.Message); }
-        }
-    }
-
-    static Dictionary<string, string> LerOriginais()
-    {
-        var orig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            if (File.Exists(ArqOriginais))
-                foreach (var linha in File.ReadAllLines(ArqOriginais)) { int i = linha.LastIndexOf('='); if (i > 0) orig[linha[..i]] = linha[(i + 1)..]; }
-        }
-        catch { }
-        return orig;
     }
 
     // Volta os balões do Windows exatamente como estavam
     public static void DevolverBaloes()
     {
-        lock (travaBaloes)
-        {
-        try
-        {
-            if (!File.Exists(ArqOriginais)) return;
-            foreach (var kv in LerOriginais())
-            {
-                using var k = Registry.CurrentUser.OpenSubKey(CFG + "\\" + kv.Key, true);
-                if (k == null) continue;
-                if (kv.Value == "") k.DeleteValue("ShowBanner", false);
-                else if (int.TryParse(kv.Value, out int n)) k.SetValue("ShowBanner", n, RegistryValueKind.DWord);
-            }
-            File.Delete(ArqOriginais);
-            lock (trava) vistosBalao.Clear();
-        }
-        catch (Exception e) { Dados.Log("balões (devolver): " + e.Message); }
-        }
+        lock (travaBaloes) { Baloes.Devolver(); lock (trava) vistosBalao.Clear(); }
     }
 }

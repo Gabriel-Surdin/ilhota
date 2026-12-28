@@ -415,7 +415,7 @@ sealed class Janela : Form
             case "abrirApp":
                 { string qualApp = m.GetProperty("id").GetString(); if (qualApp == Sistema.Janelas.ARQUIVOS || gerente.ExploradorLigado && qualApp.Equals("Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase) || qualApp.EndsWith(@"\Ilhota.exe", StringComparison.OrdinalIgnoreCase)) gerente.AbrirPasta(null); else Sistema.Indice.AbrirApp(qualApp); break; }
             case "abrirArquivo": Sistema.Indice.Abrir(m.GetProperty("caminho").GetString()); break;
-            // ---------- 0.9: copiados, agenda, lembrete
+            // ---------- 0.9: copiados e lembrete
             case "copiadoFixar": Sistema.Copiados.Fixar(m.GetProperty("id").ToString()); break;
             case "copiadoTirar": Sistema.Copiados.Tirar(m.GetProperty("id").ToString()); break;
             case "copiadosLimpar": Sistema.Copiados.Limpar(); break;
@@ -435,12 +435,6 @@ sealed class Janela : Form
                     break;
                 }
             case "saltoAbrir": Sistema.Saltos.Abrir(m.GetProperty("id").GetString()); break;
-            case "agenda":
-                {
-                    var urls = m.GetProperty("urls").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
-                    EmSegundoPlano(async () => Js_("ilhota.agenda", await BaixarAgendas(urls)));
-                    break;
-                }
             case "escolherImagem": EscolherImagem(); break;
             case "aceitaSoltar": aceitaSoltar = m.GetProperty("v").GetBoolean(); break;
             case "imagemDoArquivo": { string c = m.GetProperty("caminho").GetString(); EmSegundoPlano(() => { ImagemDoArquivo(c); return Task.CompletedTask; }); break; }
@@ -951,26 +945,6 @@ sealed class Janela : Form
         if (reservasRefeitas < 32) Dados.Log($"reserva: área livre definida direto em {t.DeviceName} ({r.T}..{r.B}): {ok}");
     }
     public void RefazerReserva() { TirarAppBar(); if (reserva > 0) { RegistrarAppBar(); Reservar(); } barraDock?.Reservar(tela.Bounds, reservaDock); }
-    // ---------------------------------------------------------------- 0.9: agenda (link iCal do Google ou do Outlook)
-    static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(20) };
-    static async Task<List<Dictionary<string, object>>> BaixarAgendas(List<string> urls)
-    {
-        var r = new List<Dictionary<string, object>>();
-        foreach (var u0 in urls)
-        {
-            string u = u0.Trim(); if (u.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase)) u = "https://" + u[9..];
-            try
-            {
-                var t = await http.GetStringAsync(u);
-                if (!t.Contains("BEGIN:VCALENDAR")) { r.Add(new() { ["url"] = u0, ["erro"] = "O link não é de uma agenda (iCal)." }); continue; }
-                r.Add(new() { ["url"] = u0, ["texto"] = t });
-                Dados.Log($"agenda: {t.Length / 1024} KB");
-            }
-            catch (Exception e) { Dados.Log("agenda: " + e.Message); r.Add(new() { ["url"] = u0, ["erro"] = "Não consegui baixar a agenda." }); }
-        }
-        return r;
-    }
-
     // ---------------------------------------------------------------- arquivos arrastados para cima da ilha
     // Só a lixeira da dock e a imagem do lembrete recebem: a página diz quando (aceitaSoltar) e o ponteiro mostra.
     bool aceitaSoltar;

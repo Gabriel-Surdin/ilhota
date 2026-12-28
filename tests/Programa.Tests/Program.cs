@@ -65,11 +65,33 @@ static class Program
         File.Delete(meu); Faxina.Apagar(p); Assert(!Directory.Exists(p),"Faxina deixou a pasta vazia");
     }
 
+    // 0.30.1: os balões do Windows voltam como estavam, mesmo se a Ilhota fechar de repente ou esconder duas vezes
+    static void TestarBaloes(string pasta)
+    {
+        var u=Microsoft.Win32.Registry.CurrentUser; const string raiz=@"Software\IlhotaTeste"; u.DeleteSubKeyTree(raiz,false);
+        Baloes.CFG=raiz+@"\Settings"; Baloes.RAIZ=raiz+@"\Ilhota"; string arq=Path.Combine(pasta,"baloes-originais.txt");
+        object V(string a){ using var k=u.OpenSubKey(Baloes.CFG+"\\"+a); return k?.GetValue("ShowBanner"); }
+        void P(string a,int v){ using var k=u.CreateSubKey(Baloes.CFG+"\\"+a); k.SetValue("ShowBanner",v,Microsoft.Win32.RegistryValueKind.DWord); }
+        string[] apps={"A.com!App","B com espaço","C","Ilhota.X"};
+        try
+        {
+            u.CreateSubKey(Baloes.CFG+@"\A.com!App").Dispose(); P("B com espaço",1); P("C",0);
+            Baloes.Conferir(false,arq); Assert((int)V("C")==0,"PC novo: mexeu na escolha da pessoa");
+            Baloes.Esconder(apps); Baloes.Esconder(apps); Assert((int)V("A.com!App")==0&&(int)V("B com espaço")==0&&V("Ilhota.X")==null,"Não escondeu os balões");
+            Baloes.Devolver(); Assert(V("A.com!App")==null&&(int)V("B com espaço")==1&&(int)V("C")==0,"Balões não voltaram como estavam");
+            Baloes.Devolver(); Assert(V("A.com!App")==null&&(int)V("B com espaço")==1,"Devolver de novo mudou algo");
+            u.DeleteSubKeyTree(Baloes.RAIZ,false); P("A.com!App",0); P("B com espaço",0); File.WriteAllText(arq,"A.com!App=0");
+            Baloes.Conferir(true,arq); Assert(V("A.com!App")==null&&V("B com espaço")==null&&V("C")==null&&!File.Exists(arq),"Não corrigiu o que a versão antiga deixou");
+            P("C",0); Baloes.Conferir(true,arq); Assert((int)V("C")==0,"Corrigiu mais de uma vez");
+        }
+        finally { u.DeleteSubKeyTree(raiz,false); }
+    }
+
     static async Task Main(string[] args)
     {
         Ilhota.Dados.PastaLocal=args[0];
         Directory.CreateDirectory(args[0]);
-        TestarContas(); TestarMonitores(); TestarFaxina(args[0]);
+        TestarContas(); TestarMonitores(); TestarFaxina(args[0]); TestarBaloes(args[0]);
         await LetraTestes.Rodar(); LimpezaTestes.Rodar();
         Console.WriteLine("Testes do programa: OK");
     }

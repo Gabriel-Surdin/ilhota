@@ -1377,17 +1377,17 @@
       '<div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b class="reticencias" style="font-size:17px">' + esc(m.titulo) + '</b><span class="reticencias fraco" style="font-size:13px">' + esc(m.artista) + '</span></div>' +
       barraTempo(m, 'midia') + '<div style="display:flex;justify-content:center">' + tocadorHtml(m, 'midia') + '</div></div>';
   }
-  // ---------- 0.9: Início = agenda (calendário + compromissos do dia), tempo, música e Fixados
+  // ---------- 0.9: Início = calendário, tempo, música e Fixados
   function telaInicio() {
     if (escolhendoFixado) return telaEscolherFixado();
     if (tempoAberto && tempo) return tempoDetalhe();
-    pedirTempo(); pedirAgenda();
+    pedirTempo();
     if (visual() === 'ilha') return inicioIlha();
     // 0.19: uma peça grande à esquerda e as outras à direita. 0.23: a pessoa escolhe a grande e o que aparece
     var d = destaqueInicio(), tem = pecaInicio, m = midia && midia.tem;
-    var cal = '<div class="card cal-card9">' + calendario9(!config.agendaInicio) + (calSel && !config.agendaInicio ? '<span class="cal-info">' + infoSel() + '</span>' : '') + '</div>';
+    var cal = '<div class="card cal-card9">' + calendario9() + (calSel ? '<span class="cal-info">' + infoSel() + '</span>' : '') + '</div>';
     var meio = (tem('calendario') && d !== 'calendario' ? cal : '') +
-      (config.agendaInicio ? '<div class="card dia-card9">' + diaHtml() + '</div>' : tem('rapidos') ? '<div class="card rapidos9" id="rapidos9">' + rapidos9() + '</div>' : '');
+      (tem('rapidos') ? '<div class="card rapidos9" id="rapidos9">' + rapidos9() + '</div>' : '');
     var lado = (tem('tempo') && d !== 'tempo' ? tempoHtml() : '') + (tem('musica') && d !== 'musica' && m ? musicaMini9() : '') +
       (meio ? '<div class="meio9">' + meio + '</div>' : '') +
       (tem('apps') ? '<div class="card apps-inicio" id="inicio-apps">' + appsInicioHtml() + '</div>' : '');
@@ -1398,7 +1398,6 @@
   var PECAS_INICIO = [['musica', 'musica', 'Música'], ['tempo', 'nuvem-sol', 'Clima'], ['calendario', 'agenda', 'Calendário'], ['rapidos', 'som', 'Volume, brilho e botões rápidos'], ['apps', 'app', 'Apps fixados e abertos']];
   function destaqueInicio() { return config.inicioDestaque === 'tempo' || config.inicioDestaque === 'calendario' ? config.inicioDestaque : 'musica'; }
   function pecaInicio(id) {
-    if (id === 'rapidos' && config.agendaInicio && visual() !== 'ilha') return false; // os compromissos ocupam o lugar dele
     return (visual() !== 'ilha' && id === destaqueInicio()) || (config.inicioOff || []).indexOf(id) < 0;
   }
   // a música pequena só aparece quando tem algo tocando
@@ -1423,7 +1422,7 @@
       cartao('Também no Início', PECAS_INICIO.filter(function (p) { return viva ? ['musica', 'rapidos', 'apps'].indexOf(p[0]) >= 0 : p[0] !== d; }).map(function (p) {
         var nota = p[0] === 'musica' && !viva ? '<span class="fraco">Aparece quando há algo tocando.</span>' : '';
         return linhaChave(svg(p[1], 18) + '<span><b>' + (viva && p[0] === 'rapidos' ? 'Volume' : p[2]) + '</b>' + nota + '</span>', 'inicio', p[0], pecaInicio(p[0]));
-      }).join('') + (viva ? '' : linhaChave(svg('agenda', 18) + '<span><b>Compromissos do dia</b><span class="fraco">Substitui volume e brilho.</span></span>', 'agendaInicio', '', !!config.agendaInicio)));
+      }).join(''));
   }
   // volume, brilho e três botões: o mesmo que a aba Controles usa, só que à mão
   function rapidos9() {
@@ -1443,7 +1442,7 @@
     var h = rapidos9(); if (h === rapidosDesenho && c.querySelector('.rp9')) return;
     rapidosDesenho = h; c.innerHTML = h; ligarDeslizantes();
   }
-  function calendario9(semPontos) {
+  function calendario9() {
     var hoje = new Date(), base = new Date(hoje.getFullYear(), hoje.getMonth() + calDesloc, 1);
     var ano = base.getFullYear(), mes = base.getMonth(), primeiro = base.getDay(), selK = calSel || chaveDia(hoje);
     var cel = DIAS_C.map(function (d) { return '<span class="sem">' + d + '</span>'; }).join('');
@@ -1451,9 +1450,7 @@
       var dt = new Date(ano, mes, k - primeiro + 1), fora = dt.getMonth() !== mes, ch = chaveDia(dt);
       if (k >= 35 && fora && dt > base) break; // sem a última linha vazia
       var eh = dt.toDateString() === hoje.toDateString(), fim = dt.getDay() === 0 || dt.getDay() === 6, sel = selK === ch && !eh;
-      var cores = []; (semPontos ? [] : agendaPorDia[ch] || []).forEach(function (e) { if (cores.indexOf(e.cor) < 0 && cores.length < 3) cores.push(e.cor); });
-      cel += '<button class="dia' + (fora ? ' fora' : '') + (eh ? ' hoje' : '') + (sel ? ' sel' : '') + (fim && !fora && !eh ? ' fim' : '') + '" data-dia="' + ch + '"' + (eh ? ' aria-current="date"' : '') + ' aria-pressed="' + (selK === ch) + '" aria-label="' + dt.getDate() + ' de ' + MESES[dt.getMonth()] + (cores.length ? ', com compromisso' : '') + '">' + dt.getDate() +
-        (cores.length ? '<span class="pontos">' + cores.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' : '') + '</button>';
+      cel += '<button class="dia' + (fora ? ' fora' : '') + (eh ? ' hoje' : '') + (sel ? ' sel' : '') + (fim && !fora && !eh ? ' fim' : '') + '" data-dia="' + ch + '"' + (eh ? ' aria-current="date"' : '') + ' aria-pressed="' + (selK === ch) + '" aria-label="' + dt.getDate() + ' de ' + MESES[dt.getMonth()] + '">' + dt.getDate() + '</button>';
     }
     return '<div class="cal9"><div class="cal-topo"><span class="cal-mes">' + MESES[mes] + (ano !== hoje.getFullYear() ? ' ' + ano : '') + '</span>' +
       (calDesloc ? '<button class="cal-btn texto" data-cal="0">Hoje</button>' : '') +
@@ -1475,7 +1472,7 @@
     ilha.style.height = '390px';
     $('[data-peca="data"]').setAttribute('aria-expanded', 'true');
     desenharCalendarioCaixa(); posicionarCaixaBarra(); medirEnviar();
-    enviar({ tipo: 'painel', aberto: true }); pedirAgenda();
+    enviar({ tipo: 'painel', aberto: true });
   }
   function fecharCalendario(rapido) {
     if (!calendariando) return;
@@ -1492,25 +1489,6 @@
     if (cal) { var dl = parseInt(cal.dataset.cal, 10); calDesloc = dl === 0 ? 0 : calDesloc + dl; }
     if (dia || cal) desenharCalendarioCaixa();
   });
-  function diaHtml() {
-    var hoje = new Date(), k = calSel || chaveDia(hoje), p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var h0 = new Date(); h0.setHours(0, 0, 0, 0);
-    var dif = Math.round((d - h0) / 86400000);
-    var titulo = dif === 0 ? 'Hoje' : dif === 1 ? 'Amanhã' : dif === -1 ? 'Ontem' : DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
-    var evs = agendaPorDia[k] || [], agora = Date.now();
-    var corpo;
-    if (!(config.agendas || []).length) corpo = '<div class="dia-vazio">Conecte sua agenda (Google ou Outlook) para ver seus compromissos aqui.<button class="botao" data-ir-ajustes="agenda">' + svg('agenda', 15) + 'Conectar agenda</button></div>';
-    else if (agendaErro && !agendaEventos.length) corpo = '<div class="dia-vazio">' + esc(agendaErro) + '<button class="botao" data-ir-ajustes="agenda">Ver o link</button></div>';
-    else if (agendaBuscando && !agendaEventos.length) corpo = '<div class="dia-vazio">Lendo a agenda…</div>';
-    else if (!evs.length) corpo = '<div class="dia-vazio">Nada marcado neste dia.</div>';
-    else corpo = evs.map(function (e, i) {
-      var agoraSim = !e.dia && e.ini <= agora && e.fim > agora;
-      var quando = e.dia ? 'Dia todo' : hhmm(e.ini) + ' – ' + hhmm(e.fim);
-      return '<div class="ev9' + (agoraSim ? ' agora' : '') + (e.fim < agora ? ' passou' : '') + '" style="animation-delay:' + (i * .04) + 's"><i class="barra" style="background:' + e.cor + '"></i><div><b>' + esc(e.titulo) + '</b><span>' + quando + (e.local ? ' · ' + esc(e.local) : '') + (agoraSim ? ' · agora' : '') + '</span></div></div>';
-    }).join('');
-    return '<div class="dia9"><b class="dia9-t">' + titulo + '</b><span class="dia9-s">' + (evs.length ? evs.length + ' compromisso' + (evs.length > 1 ? 's' : '') : (config.agendas || []).length ? 'Livre' : '') + '</span><div class="dia9-l rolagem">' + corpo + '</div></div>';
-  }
-  function hhmm(d) { return dois(d.getHours()) + ':' + dois(d.getMinutes()); }
   function musica9() {
     var m = midia;
     if (!m || !m.tem) return '<div class="card musica9 vazio9"><span class="capa">' + svg('musica', 44) + '</span><b>Nada tocando agora</b><button class="botao" data-ir="musica">' + svg('musica', 15) + 'Ir para a Música</button></div>';
@@ -1520,7 +1498,7 @@
       barraTempo(m, 'midia') + tocadorHtml(m, 'midia') + '</div>';
   }
 
-  // ---------- 0.9: tempo (Open-Meteo: grátis, sem conta). Cidade em Ajustes > Agenda e tempo (sem cidade escolhida, a ilha pede uma)
+  // ---------- 0.9: tempo (Open-Meteo: grátis, sem conta). Cidade em Ajustes > Clima (sem cidade escolhida, a ilha pede uma)
   var tempo = null, tempoEm = 0, tempoErro = '', tempoBuscando = false;
   function infoTempo(c, dia) {
     if (c === 0) return [dia ? 'sol' : 'lua', 'Céu limpo'];
@@ -1645,111 +1623,6 @@
     for (var k = 1; k < n; k++) { var mx = ((p[k - 1][0] + p[k][0]) / 2).toFixed(1); d += ' C' + mx + ' ' + p[k - 1][1].toFixed(1) + ',' + mx + ' ' + p[k][1].toFixed(1) + ',' + p[k][0].toFixed(1) + ' ' + p[k][1].toFixed(1); }
     return '<svg class="lh9" viewBox="0 0 ' + W + ' 124" role="img" aria-label="Temperatura nas próximas horas"><path class="lh9-a" d="' + d + ' L' + p[n - 1][0] + ' 98 L20 98 Z"/><path class="lh9-l" d="' + d + '"/>' +
       hs.map(function (x, k) { return '<text class="lh9-t" x="' + p[k][0].toFixed(1) + '" y="' + (p[k][1] - 10).toFixed(1) + '">' + x.t + '°</text><text class="lh9-h" x="' + p[k][0].toFixed(1) + '" y="116">' + x.h + 'h</text>'; }).join('') + '</svg>';
-  }
-
-  // ---------- 0.9: agenda pelo link iCal (Google Agenda e Outlook têm). O programa baixa; aqui lê e repete os recorrentes.
-  var CORES_AGENDA = ['#4f8cff', '#ff7ab6', '#7ee2a0', '#ffb347', '#b18cff'];
-  var agendaEventos = [], agendaPorDia = {}, agendaEm = 0, agendaErro = '', agendaBuscando = false;
-  function pedirAgenda(forcar) {
-    var urls = config.agendas || [];
-    if (!urls.length) { agendaEventos = []; agendaPorDia = {}; return; }
-    if (agendaBuscando || (!forcar && Date.now() - agendaEm < 15 * 60000)) return;
-    agendaBuscando = true; agendaEm = Date.now();
-    enviar({ tipo: 'agenda', urls: urls });
-    if (!dentroDoApp) agendaBuscando = false;
-  }
-  function indexarAgenda() {
-    agendaPorDia = {};
-    agendaEventos.forEach(function (e) {
-      var d = new Date(e.ini); d.setHours(0, 0, 0, 0);
-      for (var n = 0; n < 62 && d < e.fim; n++) { var k = chaveDia(d); (agendaPorDia[k] = agendaPorDia[k] || []).push(e); d.setDate(d.getDate() + 1); }
-    });
-    Object.keys(agendaPorDia).forEach(function (k) { agendaPorDia[k].sort(function (a, b) { return (b.dia - a.dia) || (a.ini - b.ini); }); });
-  }
-  function emFuso(y, mo, d, h, mi, s, tz) {
-    // hora "de parede" num fuso (TZID) → instante. Fuso que o navegador não conhece: trata como hora local
-    try {
-      var palpite = Date.UTC(y, mo, d, h, mi, s);
-      var f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      var p = {}; f.formatToParts(new Date(palpite)).forEach(function (x) { p[x.type] = +x.value; });
-      var comoUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-      return new Date(palpite - (comoUtc - palpite));
-    } catch (e) { return new Date(y, mo, d, h, mi, s); }
-  }
-  function dataIcs(v, p) {
-    var m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec((v || '').trim()); if (!m) return null;
-    if (!m[4]) { var d = new Date(+m[1], +m[2] - 1, +m[3]); d.diaTodo = true; return d; }
-    if (m[7]) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
-    if (p && p.TZID) return emFuso(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], p.TZID.replace(/^"|"$/g, ''));
-    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-  }
-  function durIcs(v) {
-    var m = /^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(v || ''); if (!m) return 0;
-    return (((+m[1] || 0) * 7 + (+m[2] || 0)) * 86400 + (+m[3] || 0) * 3600 + (+m[4] || 0) * 60 + (+m[5] || 0)) * 1000;
-  }
-  function textoIcs(v) { return (v || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim(); }
-  function expandir(ini, rrule, ate, cb) {
-    var r = {}; rrule.split(';').forEach(function (x) { var i = x.indexOf('='); if (i > 0) r[x.slice(0, i).toUpperCase()] = x.slice(i + 1); });
-    var intv = Math.max(1, +(r.INTERVAL || 1)), count = r.COUNT ? +r.COUNT : Infinity, fim = ate;
-    if (r.UNTIL) { var u = dataIcs(r.UNTIL, {}); if (u) { if (u.diaTodo) u.setHours(23, 59, 59); if (u < fim) fim = u; } }
-    var DS = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }, n = 0, guarda = 0;
-    function poe(d) { if (d < ini) return true; if (d > fim || n >= count) return false; n++; cb(new Date(d)); return true; }
-    function hora(d) { d.setHours(ini.getHours(), ini.getMinutes(), ini.getSeconds(), 0); return d; }
-    if (r.FREQ === 'DAILY') { var d = new Date(ini); while (guarda++ < 3000 && poe(d)) { d = new Date(d); d.setDate(d.getDate() + intv); } }
-    else if (r.FREQ === 'WEEKLY') {
-      var dias = r.BYDAY ? r.BYDAY.split(',').map(function (x) { return DS[x.slice(-2)]; }).filter(function (x) { return x !== undefined; }) : [ini.getDay()];
-      dias.sort(); var sem = new Date(ini); sem.setDate(ini.getDate() - ini.getDay());
-      while (guarda++ < 1500) { for (var i = 0; i < dias.length; i++) { var w = new Date(sem); w.setDate(sem.getDate() + dias[i]); if (!poe(hora(w))) return; } sem.setDate(sem.getDate() + 7 * intv); }
-    } else if (r.FREQ === 'MONTHLY') {
-      for (var k = 0; guarda++ < 600; k += intv) {
-        var base = new Date(ini.getFullYear(), ini.getMonth() + k, 1), cand = [];
-        if (r.BYDAY) r.BYDAY.split(',').forEach(function (x) {
-          var mm = /^([+-]?\d)?([A-Z]{2})$/.exec(x); if (!mm) return;
-          var lista = []; for (var dd = new Date(base); dd.getMonth() === base.getMonth(); dd.setDate(dd.getDate() + 1)) if (dd.getDay() === DS[mm[2]]) lista.push(hora(new Date(dd)));
-          var nth = mm[1] ? +mm[1] : 0;
-          if (nth > 0) { if (lista[nth - 1]) cand.push(lista[nth - 1]); } else if (nth < 0) { if (lista[lista.length + nth]) cand.push(lista[lista.length + nth]); } else cand = cand.concat(lista);
-        });
-        else { var md = new Date(base); md.setDate(r.BYMONTHDAY ? +r.BYMONTHDAY.split(',')[0] : ini.getDate()); if (md.getMonth() === base.getMonth()) cand.push(hora(md)); }
-        cand.sort(function (a, b) { return a - b; });
-        for (var c = 0; c < cand.length; c++) if (!poe(cand[c])) return;
-        if (base > fim) return;
-      }
-    } else if (r.FREQ === 'YEARLY') {
-      for (var a = 0; guarda++ < 120; a += intv) { var y = new Date(ini); y.setFullYear(ini.getFullYear() + a); if (y.getDate() !== ini.getDate()) continue; if (!poe(y)) return; }
-    } else poe(new Date(ini));
-  }
-  function lerIcs(txt, cor) {
-    var linhas = txt.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/), evs = [], cur = null, trocados = {};
-    linhas.forEach(function (l) {
-      if (l === 'BEGIN:VEVENT') { cur = { ex: [] }; return; }
-      if (l === 'END:VEVENT') { if (cur) evs.push(cur); cur = null; return; }
-      if (!cur) return;
-      var i = l.indexOf(':'); if (i < 0) return;
-      var partes = l.slice(0, i).split(';'), k = partes[0].toUpperCase(), val = l.slice(i + 1), p = {};
-      partes.slice(1).forEach(function (x) { var j = x.indexOf('='); if (j > 0) p[x.slice(0, j).toUpperCase()] = x.slice(j + 1); });
-      if (k === 'SUMMARY') cur.titulo = textoIcs(val);
-      else if (k === 'LOCATION') cur.local = textoIcs(val);
-      else if (k === 'DTSTART') { cur.ini = dataIcs(val, p); cur.dia = !!(cur.ini && cur.ini.diaTodo); }
-      else if (k === 'DTEND') cur.fim = dataIcs(val, p);
-      else if (k === 'DURATION') cur.dur = durIcs(val);
-      else if (k === 'RRULE') cur.rrule = val;
-      else if (k === 'EXDATE') val.split(',').forEach(function (v) { var d = dataIcs(v, p); if (d) cur.ex.push(+d); });
-      else if (k === 'RECURRENCE-ID') cur.rec = dataIcs(val, p);
-      else if (k === 'UID') cur.uid = val;
-      else if (k === 'STATUS') cur.status = val.toUpperCase();
-    });
-    evs.forEach(function (e) { if (e.rec && e.uid) (trocados[e.uid] = trocados[e.uid] || []).push(+e.rec); });
-    var de = new Date(); de.setMonth(de.getMonth() - 3); var ate = new Date(); ate.setMonth(ate.getMonth() + 13);
-    var saida = [];
-    evs.forEach(function (e) {
-      if (!e.ini || e.status === 'CANCELLED') return;
-      var dur = e.fim ? e.fim - e.ini : (e.dur || (e.dia ? 86400000 : 3600000)); if (dur <= 0) dur = e.dia ? 86400000 : 1800000;
-      function poe(ini) { var fim = new Date(+ini + dur); if (fim < de || ini > ate) return; saida.push({ ini: ini, fim: fim, dia: e.dia, titulo: e.titulo || '(sem título)', local: e.local || '', cor: cor }); }
-      if (!e.rrule || e.rec) { poe(e.ini); return; }
-      var fora = e.ex.concat(trocados[e.uid] || []);
-      expandir(e.ini, e.rrule, ate, function (d) { if (fora.indexOf(+d) < 0) poe(d); });
-    });
-    return saida;
   }
 
   // ---------- 0.9: Lembrete (Ajustes > Lembrete): de tempos em tempos desce da ilha com o seu texto e imagem
@@ -1938,7 +1811,7 @@
   var SECOES = [
     ['Aparência'], ['ilha', 'ilha-f', 'Ilha'], ['dock', 'dock', 'Dock'], ['painel', 'ilha-a', 'Painel'], ['cores', 'pincel', 'Cores'],
     ['Windows'], ['teclado', 'busca', 'Pesquisa e teclado'], ['janelas', 'janelas', 'Janelas'], ['arquivos', 'pasta', 'Arquivos e widgets'],
-    ['Geral'], ['notificacoes', 'sino', 'Notificações'], ['tempo', 'agenda', 'Clima e agenda'], ['sistema', 'engrenagem', 'Sistema']
+    ['Geral'], ['notificacoes', 'sino', 'Notificações'], ['tempo', 'nuvem-sol', 'Clima'], ['sistema', 'engrenagem', 'Sistema']
   ];
   var PARTES = { ilha: [['formato', 'Formato'], ['pecas', 'Itens'], ['tamanho', 'Tamanho'], ['posicao', 'Posição'], ['fundo', 'Fundo']] };
   // nomes usados até a 0.29 → onde ficaram
@@ -1982,16 +1855,9 @@
       linhaChave('<span><b>Permitir arrastar a ilha</b><span class="fraco">Dois cliques nos olhinhos devolvem à posição.</span></span>', 'arrastarIlha', '', !config.semArrastar)) + botaoPadrao('tela');
   }
   function telaTempo() {
-    var g = config.cidadeGeo, ags = config.agendas || [];
-    return cartao('Clima', '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Cidade" aria-label="Cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div><div id="cidades" class="cidades" role="listbox" aria-label="Cidades" hidden></div>' +
-        '<span class="fraco aj-ajuda">' + (tempoErro ? esc(tempoErro) : (g ? 'Local: ' + esc(g.nome) + (g.uf ? ', ' + esc(g.uf) : '') + '. ' : '') + 'Previsão do Open-Meteo.') + '</span>') +
-      cartao('Agenda', ags.map(function (u, i) { return '<div class="agenda-link"><i style="background:' + CORES_AGENDA[i % CORES_AGENDA.length] + '"></i><span class="reticencias">' + esc(u.replace(/^https?:\/\//, '').slice(0, 70)) + '</span><button class="cal-btn" data-agenda-tirar="' + i + '" aria-label="Remover esta agenda">' + svg('x', 13) + '</button></div>'; }).join('') +
-        '<div class="linha-campo"><span class="ic-campo">' + svg('link', 16) + '</span><input id="campo-agenda" class="campo" autocomplete="off" spellcheck="false" placeholder="Link iCal do Google Agenda ou do Outlook" aria-label="Link da agenda"><button class="botao" data-agenda-add>Adicionar</button></div>' +
-        (agendaErro ? '<span style="font-size:13px;color:var(--erro)">' + esc(agendaErro) + '</span>' : '') +
-        '<details class="ajuda"><summary>Onde encontrar o link</summary>' +
-        '<p><b>Google Agenda</b> (no navegador): Configurações → selecione a agenda à esquerda → “Integrar agenda” → copie o <b>Endereço secreto no formato iCal</b>.</p>' +
-        '<p><b>Outlook</b>: Configurações → Calendário → Calendários compartilhados → “Publicar um calendário” → escolha a agenda e “Pode ver todos os detalhes” → copie o link <b>ICS</b>.</p></details>' +
-        '<span class="fraco aj-ajuda">O link dá acesso à sua agenda e fica guardado só neste PC.</span>');
+    var g = config.cidadeGeo;
+    return cartao('', '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Cidade" aria-label="Cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div><div id="cidades" class="cidades" role="listbox" aria-label="Cidades" hidden></div>' +
+        '<span class="fraco aj-ajuda">' + (tempoErro ? esc(tempoErro) : (g ? 'Local: ' + esc(g.nome) + (g.uf ? ', ' + esc(g.uf) : '') + '. ' : '') + 'Previsão do Open-Meteo.') + '</span>');
   }
   function telaLembrete() {
     var lb = lembreteCfg();
@@ -2034,7 +1900,7 @@
       comEngrenagem(cartao('', '<div class="aj-linha"><span class="aj-nome"><b>Atualizações</b><span class="fraco">Ilhota ' + esc(info.versao) + '. ' + txt + (ultima ? '<br>' + ultima + '.' : '') + '</span></span><span class="aj-bts"><button class="botao" id="procurar"' + (ocupado ? ' disabled style="opacity:.5"' : '') + '>Verificar agora</button>' +
         (at === 'pronta' ? '<button class="botao principal" id="instalar">Instalar agora</button>' : '') + '</span></div>' +
         '<span class="fraco aj-ajuda">A verificação é automática a cada 6 horas. A versão nova é instalada ao clicar em Instalar agora ou ao ligar o PC.</span>'), 'ms-settings:windowsupdate', 'Windows Update') +
-      cartao('', '<div class="aj-linha"><span class="aj-nome"><b>Restaurar o padrão</b><span class="fraco">Mantém apps fixados, agenda e notificações.</span></span>' +
+      cartao('', '<div class="aj-linha"><span class="aj-nome"><b>Restaurar o padrão</b><span class="fraco">Mantém apps fixados e notificações.</span></span>' +
         (padraoConfirmando ? '<button class="botao perigo" data-padrao="tudo">Confirmar</button>' : '<button class="botao" data-padrao="tudo">Restaurar</button>') + '</div>');
   }
   function trocaLinhaAj(k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); }
@@ -2168,7 +2034,7 @@
       return '<div class="aj-app"><span class="reticencias">' + esc(nomeApp({ app: a })) + '</span>' + segsHtml('data-napp="' + esc(a) + '" data-nv', [['normal', 'Normal'], ['sino', 'Só no sino'], ['bloq', 'Bloquear']], na[a] || 'normal') + '</div>';
     }).join('') : '<span class="fraco" style="font-size:13px">Os apps aparecem aqui após a primeira notificação.</span>';
     return cartao('', linhaChave('<span><b>Mostrar notificações na ilha</b><span class="fraco">Desligado, ficam só no sino.</span></span>', 'toast', '', !config.semToast) +
-        linhaOpcoes('Exibir em', segsHtml('data-baloes', [['so', 'Só na Ilhota'], ['windows', 'Ilhota e Windows']], config.baloes === 'windows' ? 'windows' : 'so'))) +
+        linhaOpcoes('Exibir em', segsHtml('data-baloes', [['so', 'Só na Ilhota'], ['windows', 'Ilhota e Windows']], config.baloes === 'windows' ? 'windows' : 'so'), config.baloes === 'windows' ? 'As conversas abertas na Ilhota avisam só na ilha.' : '')) +
       telaLembrete() + cartao('Por app', lista) + botaoPadrao('notificacoes');
   }
   // engrenagem para a configuração do Windows no primeiro cartão de um trecho (aparece com o mouse em cima, como nos Controles)
@@ -2198,7 +2064,7 @@
   var AJ_TAMBEM = { 'Formato': 'pílula notch barra completa integrada pequena', 'Encaixe de janelas': 'dividir tela lado a lado metade snap espaço entre janelas sugerir', 'Captura de tela': 'print foto lightshot printscreen',
     'Histórico de copiados': 'área de transferência colar ctrl', 'Tradução automática na pesquisa': 'traduzir idioma língua', 'Abrir a pesquisa com a tecla Windows': 'buscar iniciar win', 'Volume e brilho': 'som monitor',
     'Desfoque': 'blur borrado', 'Desfocar o fundo com janela maximizada': 'blur borrado borrar', 'Opacidade do fundo': 'transparência transparente', 'Visual': 'tema claro escuro vidro ilha viva', 'Barra de tarefas do Windows': 'esconder barra',
-    'Apps em segundo plano': 'bandeja relógio', 'Widgets na área de trabalho': 'peças relógio calendário nota mesa', 'Clima': 'tempo previsão cidade', 'Agenda': 'google outlook calendário compromissos', 'Lembrete': 'água alarme intervalo imagem',
+    'Apps em segundo plano': 'bandeja relógio', 'Widgets na área de trabalho': 'peças relógio calendário nota mesa', 'Cidade': 'tempo previsão clima', 'Lembrete': 'água alarme intervalo imagem',
     'Alt+Tab da Ilhota': 'miniaturas trocar janela', 'Espaço na tela': 'reservar esconder ocultar sobrepor maximizar', 'Usar a dock': 'barra embaixo', 'Restaurar o padrão': 'resetar voltar', 'Atualizações': 'versão', 'Iniciar com o Windows': 'ligar abrir', 'Ajudante de administrador': 'limpeza memória ram permissão' };
   function ajNorm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function ajNomeDe(el) { var n = el.matches('.rotulo') ? el : el.querySelector('.aj-nome > b, .lc-rotulo b') || el.querySelector('.lc-rotulo, b, span'); return n ? n.textContent.trim() : ''; }
@@ -2293,7 +2159,7 @@
     if (qual === 'fundo') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
     if (tudo) { delete config.modelos; delete config.compacta; delete config.translucida; ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
-    if (qual === 'painel' || tudo) ['inicioDestaque', 'inicioOff', 'agendaInicio'].forEach(function (k) { delete config[k]; });
+    if (qual === 'painel' || tudo) ['inicioDestaque', 'inicioOff'].forEach(function (k) { delete config[k]; });
     if (qual === 'painel' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
     if (qual === 'cores' || tudo) { delete config.midiaGrad; delete config.eqCor; delete config.visual; delete config.fundoVisual; config.cor = '#FFFFFF'; aplicarVisual(); }
     if (qual === 'notificacoes' || tudo) { config.notifApps = {}; delete config.semToast; config.baloes = 'so'; enviar({ tipo: 'baloes', so: true }); }
@@ -2347,13 +2213,6 @@
     if (ia) { config.aba = 'personalizar'; config.secaoAjustes = paginaAjustes(ia.dataset.irAjustes); salvar(); desenharAbas(); desenharConteudo(); return; }
     var cs = e.target.closest('[data-cidade-i]'); if (cs) { usarCidade(cidAchadas[+cs.dataset.cidadeI]); return; }
     if (e.target.closest('[data-cidade-salvar]')) { var vc = (document.getElementById('campo-cidade') || {}).value; if (vc && vc.trim()) { config.cidade = vc.trim(); config.cidadeGeo = null; tempo = null; tempoErro = ''; salvar(); pedirTempo(true); setTimeout(desenharConteudo, 1500); } return; }
-    if (e.target.closest('[data-agenda-add]')) {
-      var va = ((document.getElementById('campo-agenda') || {}).value || '').trim();
-      if (va) { config.agendas = (config.agendas || []).concat([va]); salvar(); agendaErro = ''; pedirAgenda(true); desenharConteudo(); }
-      return;
-    }
-    var atr = e.target.closest('[data-agenda-tirar]');
-    if (atr) { config.agendas.splice(+atr.dataset.agendaTirar, 1); salvar(); agendaEventos = []; agendaPorDia = {}; agendaErro = ''; pedirAgenda(true); desenharConteudo(); return; }
     var lm = e.target.closest('[data-lembrete-min]');
     if (lm) { var c2 = lembreteCfg(); c2.min = Math.min(240, Math.max(5, (c2.min || 30) + +lm.dataset.lembreteMin)); config.lembrete = c2; salvar(); desenharConteudo(); return; }
     if (e.target.closest('[data-lembrete-imagem]')) { enviar({ tipo: 'escolherImagem' }); return; }
@@ -2528,7 +2387,6 @@
     }
     if (e.key !== 'Enter') return;
     if (e.target.id === 'campo-cidade') { var b1 = document.querySelector('[data-cidade-salvar]'); if (b1) b1.click(); }
-    if (e.target.id === 'campo-agenda') { var b2 = document.querySelector('[data-agenda-add]'); if (b2) b2.click(); }
   });
   conteudo.addEventListener('input', function (e) {
     if (e.target.id !== 'sp-busca') return;
@@ -2956,7 +2814,7 @@
     if (config.aba === 'controles') { if (!arrastando) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 3000); }
     else if (config.aba === 'pc' && lzSub() !== 'uso') lzEntrar();
     else if (config.aba === 'pc') { enviar({ tipo: 'pcOrdem', ordem: config.pcOrdem || 0 }); pedidoTimer = setTimeout(pedirDados, 2000); }
-    else if (config.aba === 'inicio') { pedirTempo(); pedirAgenda(); if (!arrastando && pecaInicio('rapidos')) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 5000); }
+    else if (config.aba === 'inicio') { pedirTempo(); if (!arrastando && pecaInicio('rapidos')) enviar({ tipo: 'controles' }); pedidoTimer = setTimeout(pedirDados, 5000); }
     else if (false) { // (Spotify pela API: guardado caso o site não toque)
       enviar({ tipo: 'spotify' }); if (spListas === null && sp && sp.conectado) enviar({ tipo: 'spotifyListas' });
       pedidoTimer = setTimeout(pedirDados, 2000);
@@ -3515,10 +3373,7 @@
       config.cliqueCompleta = config.cliqueCompleta === false;
     } else if (tipo === 'inicio') {
       var io = config.inicioOff || (config.inicioOff = []), ii = io.indexOf(id);
-      if (id === 'rapidos' && config.agendaInicio && visual() !== 'ilha') { config.agendaInicio = false; if (ii >= 0) io.splice(ii, 1); }
-      else if (ii >= 0) io.splice(ii, 1); else io.push(id);
-    } else if (tipo === 'agendaInicio') {
-      config.agendaInicio = !config.agendaInicio;
+      if (ii >= 0) io.splice(ii, 1); else io.push(id);
     } else if (tipo === 'toast') {
       config.semToast = !config.semToast;
     } else if (tipo === 'barraHd') {
@@ -4542,7 +4397,7 @@
       if (cfg && typeof cfg === 'object') for (var k in cfg) config[k] = cfg[k];
       configCarregada = true;
       // 0.30: a Prateleira e o Assistente saíram
-      ['prateleira', 'pratSub', 'pratMigrou'].forEach(function (k) { delete config[k]; });
+      ['prateleira', 'pratSub', 'pratMigrou', 'agendas', 'agendaInicio'].forEach(function (k) { delete config[k]; });
       ['abasOff', 'abasOrdem'].forEach(function (k) { if (Array.isArray(config[k])) config[k] = config[k].filter(function (x) { return x !== 'prateleira' && x !== 'claude'; }); });
       if (!ABAS.some(function (x) { return x[0] === config.aba; })) config.aba = 'inicio';
       info = i || info;
@@ -4618,12 +4473,6 @@
     // ---------- 0.9
     lixeira: function (n) { lixo = +n || 0; dockLixeiraIcone(); if (menuAlvo && menuAlvo.lixo && !$('#menu-ctx').hidden && !lixo) fecharMenu(); },
     arrastando: function (x, y) { $('#dock-lixeira').classList.toggle('alvo', x !== null && sobreLixeira(x, y)); soltaOnde(); },
-    agenda: function (l) {
-      agendaBuscando = false; agendaErro = ''; var ev = [];
-      (l || []).forEach(function (a, i) { if (a.erro) { agendaErro = a.erro; return; } try { ev = ev.concat(lerIcs(a.texto, CORES_AGENDA[i % CORES_AGENDA.length])); } catch (x) { agendaErro = 'Não consegui ler essa agenda.'; } });
-      agendaEventos = ev; indexarAgenda(); if (calendariando) desenharCalendarioCaixa();
-      if (aberta && (config.aba === 'inicio' || (config.aba === 'personalizar' && config.secaoAjustes === 'tempo'))) desenharConteudo();
-    },
     recebendo: function (sim) { recebendo = !!sim; soltaOnde(); },
     arquivosSoltos: function (l, x, y) {
       $('#dock-lixeira').classList.remove('alvo');

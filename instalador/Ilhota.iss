@@ -53,6 +53,8 @@ Name: "{userprograms}\Devolver a barra do Windows"; Filename: "{app}\Ilhota.exe"
 [Registry]
 ; Abre com o Windows
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Ilhota"; ValueData: """{app}\Ilhota.exe"" --logon"; Flags: uninsdeletevalue
+; O que a Ilhota guarda no registro (o --fechar da desinstalação usa antes de sair)
+Root: HKCU; Subkey: "Software\Ilhota"; Flags: uninsdeletekey dontcreatekey
 
 [Run]
 ; Abre a Ilhota no fim (também nas atualizações silenciosas)
