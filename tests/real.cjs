@@ -5,7 +5,7 @@ const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch { return ''; } };
 (async () => {
   let nav; for (let i = 0; i < 60 && !nav; i++) try { nav = await pw.chromium.connectOverCDP('http://127.0.0.1:9334'); } catch { await dorme(1000); }
-  ok(nav, 'a Ilhota abriu'); let p; for (let i = 0; i < 30 && !p; i++) { p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('https://ilhota.app/')); if (!p) await dorme(1000); }
+  ok(nav, 'a Ilhota abriu'); let p; for (let i = 0; i < 30 && !p; i++) { p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('https://ilhota.app/index')); if (!p) await dorme(1000); }
   const ver = (f, a) => p.evaluate(f, a), texto = () => ver(() => document.querySelector('#conteudo').innerText);
   const espera = async (f, seg, t) => { for (let i = 0; i < seg * 4; i++) { if (await ver(f)) return ok(true, t); await dorme(250); } console.log((await texto()).slice(0, 900)); ok(false, t); };
   const clica = (s) => ver((x) => { const e = document.querySelector(x); if (!e) return false; e.click(); return true; }, s);

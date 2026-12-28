@@ -3,7 +3,7 @@ const pw = require('playwright-core'), parte = process.argv[2];
 const ok = (c, t) => { console.log((c ? '[teste] ok: ' : '[teste] FALHOU: ') + t); if (!c) process.exit(1); };
 (async () => {
   let nav; for (let i = 0; i < 30 && !nav; i++) try { nav = await pw.chromium.connectOverCDP('http://127.0.0.1:9334'); } catch { await new Promise((r) => setTimeout(r, 1000)); }
-  ok(nav, 'a Ilhota abriu'); let p; for (let i = 0; i < 30 && !p; i++) { p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('https://ilhota.app/')); if (!p) await new Promise((r) => setTimeout(r, 1000)); }
+  ok(nav, 'a Ilhota abriu'); let p; for (let i = 0; i < 30 && !p; i++) { p = nav.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('https://ilhota.app/index')); if (!p) await new Promise((r) => setTimeout(r, 1000)); }
   const espera = async (f, seg, t) => { for (let i = 0; i < seg * 2; i++) { if (await p.evaluate(f)) return ok(true, t); await p.waitForTimeout(500); } console.log(await p.evaluate(() => document.querySelector('#conteudo').textContent.slice(0, 300))); ok(false, t); };
   const clica = (s) => p.evaluate((x) => { const e = document.querySelector(x); if (!e) return false; e.click(); return true; }, s);
   const abre = async () => { if (await p.evaluate(() => document.querySelector('#painel').hidden)) { await clica('#pilula'); await p.waitForTimeout(1200); } await espera(() => !!document.querySelector('[data-aba=jogos]'), 10, 'a aba Jogos existe'); await clica('[data-aba=jogos]'); };
