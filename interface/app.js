@@ -280,10 +280,11 @@
   var PECAS = [['hora', 'relogio', 'Hora'], ['apps', 'app', 'Apps fixados e abertos'], ['midia', 'musica', 'Música tocando'], ['jogo', 'jogos', 'Jogo aberto ou baixando'], ['solta', 'pip', 'Janela solta'],
     ['bandeja', 'bandeja', 'Apps em segundo plano'], ['sino', 'sino', 'Sino'], ['data', 'agenda', 'Data'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
     .concat(ATALHOS_SUB.map(function (a) { return [a.id, a.icone, 'Atalho: ' + a.nome]; }));
-  var MEDIDAS = { alt: [32, 60, 'px'], ico: [20, 40, 'px'], max: [1, 20, ''], raio: [0, 100, '%'], fundo: [0, 100, '%'], blur: [0, 100, '%'], conteudo: [0, 100, '%'] };
+  var MEDIDAS = { alt: [32, 60, 'px'], ico: [20, 40, 'px'], dist: [14, 40, 'px'], max: [1, 20, ''], raio: [0, 100, '%'], fundo: [0, 100, '%'], blur: [0, 100, '%'], conteudo: [0, 100, '%'] };
+  var MED_VARS = [['--ico-g', 'g'], ['--ico-i', 'im'], ['--cx', 'caixa'], ['--vao-p', 'vao'], ['--cxa', 'caixaApp'], ['--vao-a', 'vaoApp'], ['--cxh', 'h'], ['--num', 'num'], ['--num-x', 'nx'], ['--num-y', 'ny'], ['--num-ax', 'ax'], ['--num-ay', 'ay']];
   function modeloPadrao(n) {
     var liga = n === 'compacta' ? ['hora', 'midia', 'jogo', 'data'] : PECAS.filter(function (p) { return !atalhoSub(p[0]); }).map(function (p) { return p[0]; });
-    return { pecas: PECAS.map(function (p) { return { id: p[0], on: liga.indexOf(p[0]) >= 0 }; }), alt: 44, ico: 32, max: n === 'compacta' ? 6 : 12, raio: 100, fundo: 100, conteudo: 100, corConteudo: 'auto', blur: 0 };
+    return { pecas: PECAS.map(function (p) { return { id: p[0], on: liga.indexOf(p[0]) >= 0 }; }), alt: 44, ico: 32, dist: 21, max: n === 'compacta' ? 6 : 12, raio: 100, fundo: 100, conteudo: 100, corConteudo: 'auto', blur: 0 };
   }
   // garante config.modelos completo (e converte os ajustes antigos: "compacta" e "translúcida")
   function modelos() {
@@ -478,6 +479,16 @@
   function zonaDe(id) { var z = config.barraZonas && config.barraZonas[id]; return z === 'e' || z === 'm' || z === 'd' ? z : ZONAS[layoutBarra()][id] || (atalhoSub(id) ? 'm' : 'd'); }
   function barraHdJunto() { return config.barraHd !== undefined ? !!config.barraHd : layoutBarra() !== 'a'; }
   function barraPesquisar() { return config.barraPesquisar !== undefined ? !!config.barraPesquisar : layoutBarra() === 'c'; }
+  // 0.32: tamanho e distância separados. O tamanho muda o desenho; a distância é o vão entre um desenho e o outro.
+  // O número (sino, conversas, janelas do app) fica preso ao canto do desenho e nunca passa da altura da ilha.
+  function medidasIlha(m) {
+    var g = Math.round(m.ico * 17 / 32), im = Math.round(m.ico * 22 / 32), v = m.dist, va = Math.round(v * 2 / 3), pg = Math.min(15, v), pa = Math.min(10, va), num = Math.max(13, Math.min(17, Math.round(g * .88))), sobe = m.alt / 2 - num / 2 - 1;
+    return { g: g, im: im, caixa: g + pg, vao: v - pg, caixaApp: im + pa, vaoApp: va - pa, h: Math.min(m.alt, Math.max(28, m.ico)), num: num, nx: Math.max(7, Math.round(g * .42)), ny: Math.min(Math.max(7, Math.round(g * .42)), sobe), ax: Math.min(Math.round(im * .5), Math.floor(im / 2 + va - num / 2 - 2)), ay: Math.min(Math.round(im * .5), sobe) };
+  }
+  function medidasDock(alt) {
+    var ico = alt - 18, g = Math.max(14, Math.min(30, Math.round(ico * .5))), num = Math.max(12, Math.min(18, Math.round(ico * .4))), n = Math.max(6, Math.round(g * .42)), a = Math.min(Math.round(ico * .37), Math.floor(ico * .63 + 2 - num / 2));
+    return { '--ico-g': g, '--num': num, '--num-x': n, '--num-y': n, '--num-ax': a, '--num-ay': Math.min(a, alt / 2 - num / 2 - 1) };
+  }
   function aplicarPecas() {
     var m = modeloVisivel(), raiz = ilha.style, barra = formato() === 'barra';
     $('[data-peca="olhos"]').setAttribute('aria-label', barra ? 'Pesquisar' : 'Abrir a Ilhota');
@@ -496,7 +507,7 @@
     ilha.classList.toggle('hd-junto', barra && barraHdJunto() && temData);
     raiz.setProperty('--alt-pilula', m.alt + 'px');
     raiz.setProperty('--raio-pilula', (m.alt / 2 * m.raio / 100) + 'px');
-    raiz.setProperty('--ico', m.ico + 'px');
+    var md = medidasIlha(m); raiz.setProperty('--ico', m.ico + 'px'); MED_VARS.forEach(function (x) { raiz.setProperty(x[0], md[x[1]] + 'px'); });
     ilha.dataset.mgrad = gradMusica(); ilha.dataset.eqcor = config.eqCor || 'branco'; ilha.dataset.icdesk = config.iconeDesktop || 'tela';
     raiz.setProperty('--fil', Math.max(8, Math.round(m.alt * .3)) + 'px'); // tamanho das curvas do formato Integrada
     raiz.setProperty('--max-apps', m.max);
@@ -1217,7 +1228,7 @@
   }
   function larguraPilula() {
     // 0.14: soma exata das peças à vista + o espaço entre elas + as bordas (sem largura mínima: a pessoa monta como quiser)
-    var m = modeloVisivel(), w = 0, n = 0, temApps = false;
+    var m = modeloVisivel(), md = medidasIlha(m), w = 0, n = 0, temApps = false;
     Array.prototype.forEach.call($('#pilula').children, function (x) {
       if (x.hidden || x.classList.contains('peca-off')) return;
       var cs = getComputedStyle(x); if (cs.display === 'none' || x.classList.contains('esp-barra')) return;
@@ -1227,17 +1238,17 @@
     // 0.16.3: os apps cabem no que sobra da tela (nunca passam da borda); na Barra completa usam a largura toda
     medirDock();
     if (temApps) {
-      var passo = m.ico + 4, livre = window.innerWidth - (formato() === 'barra' ? 40 : 60) - w - 6 * n - 20;
+      var passo = md.caixaApp + md.vaoApp, livre = window.innerWidth - (formato() === 'barra' ? 40 : 60) - w - md.vao * n - 20;
       var cab = Math.max(passo, formato() === 'barra' ? livre : Math.min(m.max * passo, livre));
-      $('#apps-lista').style.maxWidth = Math.floor(cab / passo) * passo + 3 + 'px';
-      var lw = Math.min($('#apps-lista').scrollWidth, Math.floor(cab / passo) * passo);
+      $('#apps-lista').style.maxWidth = Math.floor(cab / passo) * passo - md.vaoApp + 7 + 'px';
+      var lw = Math.min($('#apps-lista').scrollWidth, Math.floor(cab / passo) * passo - md.vaoApp + 4);
       if (lw) { w += lw; n++; }
     }
     if (formato() === 'barra') { ilha.classList.remove('so-olhos'); requestAnimationFrame(centralizarBarra); return window.innerWidth + 'px'; } // a barra ocupa a largura toda
     var soOlhos = n <= 1; // só os olhinhos: a ilha vira uma bolinha
     ilha.classList.toggle('so-olhos', soOlhos);
     if (soOlhos) return (notch() && !mostrandoCompleta ? 58 : m.alt) + 'px';
-    return Math.ceil(w + 6 * (n - 1) + 20) + 'px';
+    return Math.ceil(w + md.vao * (n - 1) + 20) + 'px';
   }
   // o grupo do meio fica exatamente no centro da tela: o espaço da esquerda cresce ou encolhe o quanto precisar
   function centralizarBarra() {
@@ -1957,7 +1968,7 @@
     c.setAttribute('aria-hidden', 'true');
     alvo.innerHTML = ''; alvo.appendChild(c);
     var m = modeloValendo(), cs = ilha.style;
-    ['--alt-pilula', '--raio-pilula', '--ico', '--max-apps'].forEach(function (v) { alvo.style.setProperty(v, cs.getPropertyValue(v)); });
+    ['--alt-pilula', '--raio-pilula', '--ico', '--max-apps'].concat(MED_VARS.map(function (x) { return x[0]; })).forEach(function (v) { alvo.style.setProperty(v, cs.getPropertyValue(v)); });
     alvo.style.width = larguraPilula();
     alvo.classList.toggle('so-olhos', ilha.classList.contains('so-olhos'));
     alvo.style.background = 'rgba(' + getComputedStyle(document.documentElement).getPropertyValue('--fundo-rgb') + ',' + m.fundo / 100 + ')'; alvo.style.setProperty('--fundo-previa', m.fundo / 100); c.style.opacity = m.conteudo / 100;
@@ -2011,7 +2022,7 @@
       botaoPadrao('pecas');
   }
   function telaTamanho() {
-    return cartao('Modelo ' + nomeModelo(), linhaMedida('alt', 'Altura') + linhaMedida('ico', 'Tamanho dos ícones') + linhaMedida('max', 'Máximo de apps') + linhaMedida('raio', 'Arredondamento')) +
+    return cartao('Modelo ' + nomeModelo(), linhaMedida('alt', 'Altura') + linhaMedida('ico', 'Tamanho dos ícones') + linhaMedida('dist', 'Distância dos ícones') + linhaMedida('max', 'Máximo de apps') + linhaMedida('raio', 'Arredondamento')) +
       botaoPadrao('tamanho');
   }
   function temasHtml() {
@@ -2235,7 +2246,7 @@
     function copiar(l) { l.forEach(function (k) { mv[k] = mp[k]; }); }
     if (qual === 'pecas') { copiar(['pecas']); ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'dock' || tudo) config.dock = { on: qual === 'dock' };
-    if (qual === 'tamanho') copiar(['alt', 'ico', 'max', 'raio']);
+    if (qual === 'tamanho') copiar(['alt', 'ico', 'dist', 'max', 'raio']);
     if (qual === 'fundo') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
     if (tudo) { delete config.modelos; delete config.compacta; delete config.translucida; ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
@@ -3676,7 +3687,7 @@
     }
     var nova = dockEl.hidden; dockEl.hidden = false;
     dockEl.dataset.icdesk = config.iconeDesktop || 'tela';
-    st.setProperty('--dock-alt', d.alt + 'px'); st.setProperty('--ico', (d.alt - 18) + 'px'); st.setProperty('--dock-base', (barraWin.baixo + dockBase()) + 'px');
+    st.setProperty('--dock-alt', d.alt + 'px'); st.setProperty('--ico', (d.alt - 18) + 'px'); var dm = medidasDock(d.alt); Object.keys(dm).forEach(function (k) { st.setProperty(k, dm[k] + 'px'); }); st.setProperty('--dock-base', (barraWin.baixo + dockBase()) + 'px');
     d.pecas.forEach(function (x, i) { var el = dockEl1(x.id); if (!el) return; if (dockExtra[x.id]) { if (!x.on) { if (el.parentNode === dockEl) pil.appendChild(el); return; } var at = atalhoSub(x.id); if (at) el.hidden = !atalhoDisponivel(at); } if (el.parentNode !== dockEl) dockEl.appendChild(el); el.style.setProperty('--o', i + 1); el.classList.toggle('peca-off', !x.on); });
     dockVolumeIcone(); dockLixeiraIcone();
     if (nova) { atualizarHora(); enviar({ tipo: 'controles' }); enviar({ tipo: 'lixeira' }); }

@@ -694,7 +694,7 @@ body.arrastando .ima { display: flex; }
 
 /* ---------- 0.14: ilha fechada montada peça por peça (ordem, ligar/desligar, tamanhos por modelo) */
 .pilula-previa { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; }
-:is(#pilula, .pilula-previa) { padding: 0 10px; gap: 6px; }
+:is(#pilula, .pilula-previa) { padding: 0 10px; gap: var(--vao-p, 6px); }
 :is(#pilula, .pilula-previa) > * { margin: 0 !important; order: var(--o, 50); }
 :is(#pilula, .pilula-previa) > .pilula-abrir { padding: 0 4px; gap: 0; }
 :is(#pilula, .pilula-previa) > [data-peca="olhos"] { padding: 0 4px 0 6px; }
@@ -702,10 +702,13 @@ body.arrastando .ima { display: flex; }
 #pilula > .peca-off { display: none !important; }
 :is(.ilha.so-olhos #pilula, .prev-ilha.so-olhos .pilula-previa) { padding: 0; justify-content: center; }
 :is(.ilha.so-olhos #pilula, .prev-ilha.so-olhos .pilula-previa) > [data-peca="olhos"] { padding: 0; }
-:is(#pilula, .pilula-previa) .app-aberto, :is(#pilula, .pilula-previa) .pilula-sino { width: var(--ico, 32px); height: var(--ico, 32px); }
-:is(#pilula, .pilula-previa) .app-aberto { background-size: calc(var(--ico, 32px) * .69); }
-:is(#pilula, .pilula-previa) .pilula-midia { height: var(--ico, 32px); }
-#pilula #apps-lista, .pilula-previa .rolo-lista { max-width: calc(var(--max-apps, 12) * (var(--ico, 32px) + 4px) + 3px); }
+/* 0.32: medidas de medidasIlha (app.js): --ico-g desenho, --ico-i imagem do app, --cx/--cxa a caixa de cada um, --num* o número */
+:is(#pilula, .pilula-previa) .pilula-sino { width: var(--cx, 32px); height: var(--cxh, 32px); margin-left: 0; } :is(#pilula, .pilula-previa) .pilula-sino svg { width: var(--ico-g, 17px); height: var(--ico-g, 17px); }
+:is(#pilula, .pilula-previa) .ic-desk-anel { width: calc(var(--ico-g, 17px) - 2px) !important; height: calc(var(--ico-g, 17px) - 2px) !important; }
+:is(#pilula, .pilula-previa) .app-aberto { width: var(--cxa, 32px); height: var(--cxh, 32px); background-size: var(--ico-i, 22px); } :is(#pilula, .pilula-previa) .app-aberto.aberto::after { bottom: calc((var(--cxh, 32px) - var(--alt-pilula, 44px)) / 2 + 2px); }
+:is(#pilula, .pilula-previa) .pilula-midia { height: var(--cxh, 32px); } :is(#pilula, .pilula-previa) .pm-capa { width: calc(var(--ico, 32px) * .75); height: calc(var(--ico, 32px) * .75); } :is(#pilula, .pilula-previa) .pm-btn { width: calc(var(--ico-g, 17px) + 9px); } :is(#pilula, .pilula-previa) .pm-btn svg { width: calc(var(--ico-g, 17px) - 3px); height: calc(var(--ico-g, 17px) - 3px); }
+:is(#pilula, .pilula-previa) .pilula-jogo { height: var(--cxh, 32px); } :is(#pilula, .pilula-previa) .pj-anel { width: calc(var(--ico, 32px) * .81); height: calc(var(--ico, 32px) * .81); } :is(#pilula, .pilula-previa) .pj-anel i { width: calc(var(--ico, 32px) * .62); height: calc(var(--ico, 32px) * .62); }
+#pilula #apps-lista, .pilula-previa .rolo-lista { gap: var(--vao-a, 4px); max-width: calc(var(--max-apps, 12) * (var(--cxa, 32px) + var(--vao-a, 4px)) + 3px); }
 .pilula-previa .rolo-seta { display: none; }
 
 /* ---------- 0.14: Ajustes novos */
@@ -747,16 +750,12 @@ body.arrastando .ima { display: flex; }
 /* 0.14.7: bolinhas (número do sino e quantas janelas) com borda VAZADA — um anel recortado mostra o que está atrás,
    igual com ou sem o mouse em cima — e acompanham o contraste (pretas quando o conteúdo está preto) */
 #pilula .pilula-sino b, #pilula .qtd-janelas, .pilula-previa .pilula-sino b, .pilula-previa .qtd-janelas { box-shadow: none; }
-:is(#pilula, .pilula-previa) .pilula-sino:has(> b:not([hidden])) svg {
-  -webkit-mask: radial-gradient(circle at calc(22.5px - (var(--ico, 32px) - 17px) / 2) calc(9.5px - (var(--ico, 32px) - 17px) / 2), transparent 9.5px, #000 10px);
-          mask: radial-gradient(circle at calc(22.5px - (var(--ico, 32px) - 17px) / 2) calc(9.5px - (var(--ico, 32px) - 17px) / 2), transparent 9.5px, #000 10px); }
-:is(#pilula, .pilula-previa) .atalho-sub:has(> b:not([hidden])) svg {
-  -webkit-mask: radial-gradient(circle at calc(var(--ico, 32px) / 2 + 1px) calc(9.5px - (var(--ico, 32px) - 17px) / 2), transparent 9.5px, #000 10px);
-          mask: radial-gradient(circle at calc(var(--ico, 32px) / 2 + 1px) calc(9.5px - (var(--ico, 32px) - 17px) / 2), transparent 9.5px, #000 10px); }
+:is(#pilula, .pilula-previa, .dock) :is(.pilula-sino b, .qtd-janelas) { right: auto; padding: 0 calc(var(--num, 15px) * .14); min-width: var(--num, 15px); height: var(--num, 15px); border-radius: calc(var(--num, 15px) / 2); font-size: calc(var(--num, 15px) * .72); }
+:is(#pilula, .pilula-previa, .dock) .pilula-sino b { left: calc(50% + var(--num-x, 7px)); transform: translateX(-50%); top: calc(50% - var(--num-y, 7px) - var(--num, 15px) / 2); }
+:is(#pilula, .pilula-previa, .dock) .qtd-janelas { left: calc(50% + var(--num-ax, 11px)); transform: translateX(-50%); top: calc(50% - var(--num-ay, 11px) - var(--num, 15px) / 2); }
+:is(#pilula, .pilula-previa) .pilula-sino:has(> b:not([hidden])) svg { --rc: radial-gradient(circle at calc(50% + var(--num-x, 7px)) calc(50% - var(--num-y, 7px)), transparent calc(var(--num, 15px) / 2 + 2px), #000 calc(var(--num, 15px) / 2 + 2.5px)); -webkit-mask: var(--rc); mask: var(--rc); }
 :is(#pilula, .pilula-previa) .app-aberto:has(> .qtd-janelas) { background-image: none !important; }
-:is(#pilula, .pilula-previa) .app-aberto:has(> .qtd-janelas)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ic) center / calc(var(--ico, 32px) * .69) no-repeat;
-  -webkit-mask: radial-gradient(circle at calc(var(--ico, 32px) - 4.5px) 3.5px, transparent 9.5px, #000 10px);
-          mask: radial-gradient(circle at calc(var(--ico, 32px) - 4.5px) 3.5px, transparent 9.5px, #000 10px); }
+:is(#pilula, .pilula-previa) .app-aberto:has(> .qtd-janelas)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ic) center / var(--ico-i, 22px) no-repeat; --rc: radial-gradient(circle at calc(50% + var(--num-ax, 11px)) calc(50% - var(--num-ay, 11px)), transparent calc(var(--num, 15px) / 2 + 2px), #000 calc(var(--num, 15px) / 2 + 2.5px)); -webkit-mask: var(--rc); mask: var(--rc); }
 :is(#pilula, .pilula-previa) .qtd-janelas { z-index: 1; }
 :is(.ilha, .prev-ilha)[data-conteudo="preto"]:not(.sob-mouse) :is(#pilula, .pilula-previa) :is(.pilula-sino b, .qtd-janelas) { background: #000; color: #fff; }
 :is(#pilula, .pilula-previa) :is(.pilula-sino b, .qtd-janelas) { transition: background-color .35s ease, color .35s ease; }
@@ -1256,7 +1255,7 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .dock .app-aberto, .dock .pilula-sino { width: var(--ico); height: var(--ico); margin: 0; border-radius: 26%; color: var(--texto); }
 .dock .app-aberto { background-size: calc(var(--ico) * .74); } .dock .app-aberto:hover { background-color: var(--sobre); }
 .dock .app-aberto.aberto::after { bottom: calc((var(--dock-alt) - var(--ico)) / -2 + 3px); }
-.dock .pilula-sino b { left: calc(50% + 1px); top: calc(50% - 15px); box-shadow: 0 0 0 2px var(--card); } .dock .qtd-janelas { box-shadow: 0 0 0 2px var(--card); right: 0; top: 0; }
+.dock .pilula-sino b { box-shadow: 0 0 0 2px var(--card); } .dock .qtd-janelas { box-shadow: 0 0 0 2px var(--card); }
 .dock #apps { margin: 0; position: relative; } .dock #apps-lista { padding: 4px 0; margin: 0; overflow-x: hidden; overflow-y: visible; height: var(--dock-alt); align-items: center; }
 .dock .dock-hora { width: auto; padding: 0 10px; flex-direction: column; gap: 2px; line-height: 1.1; border-radius: 12px; } .dock-hora b { font: 700 14px 'Space Grotesk', sans-serif; } .dock-hora span { font-size: 11.5px; color: var(--fraco); white-space: nowrap; }
 .dock #dock-lixeira.alvo { background: #e5484d; color: #fff; }
@@ -1292,7 +1291,7 @@ html:not(.teclado) :focus-visible { outline: none; }
 .dock-hora:hover span, .pilula-data:hover { color: var(--texto); }
 @media (prefers-reduced-motion: reduce) { :is(.pilula-sino, .dock-bt, .pm-btn, .redondo, .tocador .btn, .aba):hover svg, .app-aberto:hover, .band-ic:hover { transform: none; } }
 /* dock: todas as peças no mesmo meio, com o mesmo tamanho de ícone */
-.dock .pilula-sino > span, #pilula .pilula-sino > span { display: flex; } .dock .pilula-sino svg { width: 19px; height: 19px; } .dock #bandeja-btn > span { display: inline-flex; }
+.dock .pilula-sino > span, #pilula .pilula-sino > span:not(.ic-desk-anel):not(.ic-desk-tela) { display: flex; } .dock :is(.pilula-sino, .dock-bt) svg { width: var(--ico-g, 19px); height: var(--ico-g, 19px); } .dock #bandeja-btn > span { display: inline-flex; }
 .dock .pilula-midia { background: transparent; height: var(--ico); margin: 0 4px; color: var(--texto); } .dock .pilula-midia .pm-btn { color: var(--texto); } .dock .pilula-jogo { color: var(--texto); }
 .proc .nome small { display: block; font-size: 12px; font-weight: 400; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aj-dentro { min-height: 36px; padding-left: 29px; margin-top: -6px; }
