@@ -122,12 +122,28 @@ sealed class JanelaMesa : Form
                 if (anotados++ < 5) Dados.Log("área de trabalho à mostra: as peças subiram" + (sumiu ? " (o Windows tinha escondido)" : ""));
                 Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); subiu = true; return;
             }
-            if (!subiu) return; GetWindowThreadProcessId(f, out uint dono); // o menu Iniciar e a própria ilha não contam como "um programa voltou"
+            if (!subiu) return; if (ProgramaAberto()) { Descer(); return; } GetWindowThreadProcessId(f, out uint dono); // o menu Iniciar e a própria ilha não contam como "um programa voltou"
             if (f == IntPtr.Zero || Classe(f) is "WorkerW" or "Progman" or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" || dono == Environment.ProcessId && !Sistema.Janelas.Arquivos.Contains(f)) return;
-            subiu = false; Nativo.SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); Fundo();
+            Descer();
         }
         catch { }
     }
+    void Descer() { subiu = false; if (anotados < 6) Dados.Log("área de trabalho coberta: as peças desceram"); Nativo.SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); Fundo(); }
+    // um programa voltou à tela mesmo sem ninguém clicar nele (o segundo Win+D)
+    bool ProgramaAberto()
+    {
+        int cont = 0;
+        for (IntPtr h = GetWindow(Handle, 0 /* a primeira de todas */); h != IntPtr.Zero && cont++ < 2000; h = GetWindow(h, 2))
+        {
+            if (h == Handle || !Nativo.IsWindowVisible(h) || Nativo.IsIconic(h)) continue; string c = Classe(h);
+            var r = Rectangle.Intersect(Sistema.Captura.Visivel(h), tela.Bounds); if (r.Width < 80 || r.Height < 60) continue;
+            if (c is "WorkerW" or "Progman") return false; // daqui para baixo o papel de parede tapa
+            long ex = Nativo.GetWindowLongPtr(h, -20).ToInt64(); if ((ex & (0x8L | 0x80 | 0x20)) != 0 || (Nativo.GetWindowLongPtr(h, -16).ToInt64() & 0xC00000) != 0xC00000 && (ex & 0x40000) == 0) continue;
+            if (DwmGetWindowAttribute(h, 14, out int oculta, 4) == 0 && oculta != 0) continue; return true;
+        }
+        return false;
+    }
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int t);
     // o Explorador reiniciou: o Windows destrói junto o que pertencia a ele
     protected override void OnHandleDestroyed(EventArgs e) { base.OnHandleDestroyed(e); if (!Disposing && !fechando && papel != IntPtr.Zero && !Nativo.IsWindow(papel)) gerente.MesaCaiu(); }
     protected override void OnFormClosing(FormClosingEventArgs e) { fechando = true; base.OnFormClosing(e); }
