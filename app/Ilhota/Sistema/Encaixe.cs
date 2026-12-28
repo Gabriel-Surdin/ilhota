@@ -192,6 +192,13 @@ static class Encaixe
         Nativo.SetWindowPos(h, IntPtr.Zero, q.X - e, q.Y - t, q.Width + e + d, q.Height + t + b, 0x0004 | 0x0010 | mais);
     }
 
+    [StructLayout(LayoutKind.Sequential)] struct LUGAR { public int tam, f, mostra; public Point min, max; public Nativo.RECT normal; }
+    [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref LUGAR l); [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref LUGAR l);
+    static void TituloAVista(IntPtr h, int v)
+    {
+        var l = new LUGAR { tam = Marshal.SizeOf<LUGAR>() }; if (!Nativo.IsZoomed(h) || !GetWindowPlacement(h, ref l) || l.normal.T >= 0) return; // contado a partir da área livre
+        int d = v - l.normal.T; l.normal.T += d; l.normal.B += d; SetWindowPlacement(h, ref l);
+    }
     // a janela ainda está onde a Ilhota pôs, neste monitor?
     static bool NoLugarDela(IntPtr h, Rectangle a) => presas.TryGetValue(h, out var r) && a.IntersectsWith(r) && Nativo.IsWindow(h) && !Nativo.IsIconic(h) && !Nativo.IsZoomed(h) && Junto(Captura.Visivel(h), r, 24);
     // tira do lugar pedido o que uma vizinha maior que a parte dela já ocupa
@@ -233,7 +240,7 @@ static class Encaixe
             if (a.IsEmpty) return;
             int v = Vao(); bool cheia = z.w > .99 && z.h > .99;
             // ao voltar da tela cheia, a janela reaparece onde estava: sem isto, o título ficava escondido atrás da ilha
-            if (cheia) { presas.Remove(h); var q = Captura.Visivel(h); if (!Nativo.IsZoomed(h) && !Nativo.IsIconic(h) && q.Top < a.Top + v) Mover(h, new Rectangle(q.X, a.Top + v, q.Width, q.Height), 0); Nativo.ShowWindow(h, 3); return; }
+            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); _ = Volta(); async Task Volta() { foreach (int ms in new[] { 60, 300 }) { await Task.Delay(ms); TituloAVista(h, v); } } return; }
             if (Nativo.IsZoomed(h) || Nativo.IsIconic(h)) Nativo.ShowWindow(h, 9);
             // duas vezes: ao trocar de monitor com escala diferente, a borda invisível muda de tamanho
             var alvo = Cabe(Alvo(z, a, v), h, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);
