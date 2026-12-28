@@ -20,6 +20,14 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     await ver(() => document.querySelectorAll('.lz-item[aria-checked=true]').forEach((b) => { if (b.dataset.lz !== 'item:temp') document.querySelector(`[data-lz="${b.dataset.lz}"]`).click(); }));
     await lz('limpar'); await dorme(300); await lz('apagar'); await espera(() => / liberados/.test((document.querySelector('.lz-ok') || {}).textContent || ''), 60, 'limpou e disse quanto');
   }
+  if (parte === 'ajudante') {
+    await pc('limpeza'); await espera(() => !!document.querySelector('[data-lz=ajudante]:not(:disabled)'), 60, 'oferece limpar também o Windows'); await lz('ajudante');
+    await espera(() => !document.querySelector('[data-lz=ajudante]') && !!document.querySelector('[data-lz="item:wintemp"]'), 60, 'ligou e mostra as pastas do Windows'); console.log((await texto()).replace(/\n+/g, ' | ').slice(0, 900));
+    for (let i = 0; i < 40; i++) { const m = await ver(() => { const b = [...document.querySelectorAll('.lz-item[aria-checked=true]')].find((x) => x.dataset.lz !== 'item:wintemp'); if (b) b.click(); return !!b; }); if (!m) break; }
+    await ver(() => { const b = document.querySelector('[data-lz="item:wintemp"]'); if (b.getAttribute('aria-checked') !== 'true') b.click(); }); await lz('limpar'); await dorme(300); await lz('apagar'); await espera(() => / liberados/.test((document.querySelector('.lz-ok') || {}).textContent || ''), 60, 'limpou o Windows');
+  }
+  if (parte === 'memoria') { await pc('uso'); await espera(() => !!document.querySelector('[data-lz=ram]'), 20, 'mostra a memória'); await lz('ram'); await espera(() => /liberados|Já estava/.test(document.querySelector('[data-lz=ram]').textContent), 40, 'liberou'); console.log(await ver(() => document.querySelector('.lz-mem').innerText.replace(/\n+/g, ' | '))); }
+  if (parte === 'ajudantefim') { await ver(() => window.chrome.webview.postMessage(JSON.stringify({ tipo: 'limpeza', q: 'ajudante', on: false }))); await dorme(6000); }
   if (parte === 'programas') {
     await pc('programas'); await espera(() => /Alfa Teste/.test(document.querySelector('#lz-progs').textContent), 90, 'o programa de teste está na lista'); console.log('programas: ' + await ver(() => document.querySelectorAll('.lz-prog').length));
     await lz('prog:u:AlfaTeste'); await dorme(300); await lz('progSim'); await espera(() => /Ficou isto para trás/.test(document.querySelector('#lz-progs').textContent), 40, 'desinstalou e achou o que ficou');

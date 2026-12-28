@@ -2155,10 +2155,12 @@
         '<button class="botao" data-lembrete-imagem>Escolher</button>' + (lb.imagem ? '<button class="cal-btn" data-lembrete-sem-imagem aria-label="Tirar a imagem">' + svg('x', 13) + '</button>' : '') + '</div>' +
         '<button class="botao principal" style="align-self:flex-start" data-lembrete-ver>' + svg('alarme', 15) + 'Ver como fica</button></div>';
     }
+    if (sec === 'inicio' && !lz.ajPedi) { lz.ajPedi = true; lzPedir('estadoAjudante'); }
     if (sec === 'inicio') return '<div class="card" style="display:flex;flex-direction:column;gap:2px">' +
       linhaChave('<span><b>Tecla Windows abre a busca da Ilhota</b><span class="fraco">Desligada, a tecla Windows abre o Iniciar normal.</span></span>', 'teclaWin', '', config.teclaWin !== false) +
       linhaChave('<span><b>Alt+Tab com as miniaturas da Ilhota</b><span class="fraco">Desligado, ou com um jogo em tela cheia, fica o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
-      linhaChave('<span><b>Abrir a Ilhota junto com o Windows</b><span class="fraco">Ao ligar o PC, a Ilhota já aparece.</span></span>', 'comWindows', '', !!info.comWindows) + '</div>';
+      linhaChave('<span><b>Abrir a Ilhota junto com o Windows</b><span class="fraco">Ao ligar o PC, a Ilhota já aparece.</span></span>', 'comWindows', '', !!info.comWindows) +
+      linhaChave('<span><b>Ajudante de administrador</b><span class="fraco">' + ajTexto() + '</span></span>', 'ajudante', '', lz.aj.tem) + '</div>';
     var at = estadoAtualizacao.estado || 'nunca', v = esc(estadoAtualizacao.versao || '');
     var txt = { nunca: 'Ainda não conferiu.', conferindo: 'Conferindo se há versão nova…', 'em-dia': 'Você está na versão mais nova.',
       baixando: 'Baixando a versão ' + v + '…', pronta: 'Versão ' + v + ' pronta para instalar.', 'sem-acesso': 'Não consegui falar com o GitHub agora. Tento de novo mais tarde.' }[at] || '';
@@ -2872,6 +2874,12 @@
   }
   var pcPartes = [], PC_NOMES = { motor: 'motor do navegador', 'ilhota.app': 'a ilha' };
   function pcPartesTxt(n) { return pcPartes.slice(0, n).map(function (x) { var s = Object.keys(SUBS).reduce(function (l, k) { return l.concat(SUBS[k]); }, []).find(function (y) { return x.nome.indexOf(y[0] === 'ytmusic' ? 'music.youtube' : y[0]) >= 0; }); return (PC_NOMES[x.nome] || (s ? s[2] : x.nome)) + ' ' + tam(x.mb); }).join(' · '); }
+  function pcMemoria(d) {
+    var r = d.ram; if (!r) return ''; var a = config.ramAuto || 0;
+    return '<div class="card lz-mem"><span class="lz-mm"><b>Memória em uso</b><span>' + [['menor', r.menor], ['média', r.media], ['maior', r.maior]].map(function (x) { return x[0] + ' ' + gb(x[1]); }).join(' · ') + '</span></span>' +
+      '<span class="lz-ms"><span class="fraco">Liberar sozinha</span><div class="segs">' + [[0, 'Nunca'], [80, 'Em 80%'], [90, 'Em 90%']].map(function (x) { return '<button data-lz="ramAuto:' + x[0] + '" class="' + (a === x[0] ? 'ativa' : '') + '" aria-pressed="' + (a === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></span>' +
+      '<button class="botao" data-lz="ram"' + (lz.ram === 'indo' ? ' disabled' : '') + '>' + (lz.ram === 'indo' ? 'Liberando…' : typeof lz.ram === 'number' ? (lz.ram >= 50 ? tam(lz.ram) + ' liberados' : 'Já estava livre') : 'Liberar memória') + '</button></div>';
+  }
   function telaPc() {
     var d = pcDados;
     if (!d) return '<div class="em-breve"><span class="fraco">Carregando…</span></div>';
@@ -2889,7 +2897,7 @@
       return '<div class="proc' + (conf ? ' confirmando' : '') + '"><span class="ic"' + (p.icone ? ' style="background-image:url(' + p.icone + ')"' : '') + '></span><span class="nome">' + esc(p.nome) + (p.id === 'Ilhota' && pcPartes.length ? '<small title="' + esc(pcPartesTxt(20)) + '">' + esc(pcPartesTxt(4)) + '</small>' : '') + '</span><span class="acoes">' + acoes + '</span>' +
         '<span class="m">' + (p.ram >= 1024 ? (p.ram / 1024).toFixed(1).replace('.', ',') + ' GB' : p.ram + ' MB') + '</span><span class="c">' + String(p.cpu).replace('.', ',') + '%</span><span class="g">' + (p.gpu != null ? String(p.gpu).replace('.', ',') + '%' : '–') + '</span></div>';
     }).join('');
-    return '<div style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0"><div class="grade" style="grid-template-columns:repeat(' + (d.gpu ? 5 : 3) + ',minmax(0,1fr))">' + cards + '</div>' +
+    return '<div style="display:flex;flex-direction:column;gap:12px;flex:1;min-height:0"><div class="grade" style="grid-template-columns:repeat(' + (d.gpu ? 5 : 3) + ',minmax(0,1fr))">' + cards + '</div>' + pcMemoria(d) +
       '<div class="card rola" style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span class="rotulo" style="flex:1">O QUE MAIS ESTÁ GASTANDO</span><button class="mini-btn" data-tarefas>' + svg('pc', 13) + 'Gerenciador de Tarefas</button>' + colunaPc(0, 'MEMÓRIA', 80) + colunaPc(1, 'PROC.', 52) + colunaPc(2, 'VÍDEO', 52) + '</div>' + procs + '</div></div>';
   }
 
@@ -2897,7 +2905,8 @@
   function tam(mb) { return mb >= 1000 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : mb >= 1 ? Math.round(mb) + ' MB' : 'menos de 1 MB'; }
   var LZ_SUBS = [['uso', 'pc', 'Uso'], ['limpeza', 'gota', 'Limpeza'], ['programas', 'lista', 'Programas'], ['windows', 'janelas', 'Windows']];
   var LZ_GRUPOS = [['anuncios', 'ANÚNCIOS E SUGESTÕES'], ['fundo', 'EM SEGUNDO PLANO'], ['inicio', 'ABREM JUNTO COM O WINDOWS']];
-  var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null };
+  var lz = { disco: null, medindo: false, aberto: null, itens: null, marcados: {}, fase: '', indo: '', feito: null, progs: null, busca: '', prog: null, progFase: '', restos: [], restosOff: {}, win: null, antes: null, aj: { tem: false }, sensor: null, ram: '' };
+  function ajTexto() { return lz.aj.ocupado ? 'Responda ao aviso do Windows…' : lz.aj.falhou ? 'Não deu certo. Tente de novo.' : 'Limpa pastas do Windows, libera mais memória e faz a tecla Windows funcionar com o Gerenciador de Tarefas na frente. O Windows pede sua autorização uma vez.'; }
   function lzSub() { return LZ_SUBS.some(function (x) { return x[0] === config.pcSub; }) ? config.pcSub : 'uso'; }
   function lzPedir(q, o) { o = o || {}; o.tipo = 'limpeza'; o.q = q; enviar(o); }
   function lzEntrar() {
@@ -2906,7 +2915,7 @@
     else if (s === 'programas') { if (!lz.progFase) lzPedir('programas'); }
     else if (s === 'windows') lzPedir('windows');
   }
-  function lzMarcado(x) { return !x.aberto && (lz.marcados[x.id] === undefined ? x.on : lz.marcados[x.id]); }
+  function lzMarcado(x) { var g = (config.limpezaItens || {})[x.id]; return !x.aberto && (lz.marcados[x.id] !== undefined ? lz.marcados[x.id] : g !== undefined ? g : x.on); }
   function lzMarca(on) { return '<span class="lz-marca' + (on ? ' on' : '') + '" aria-hidden="true">' + (on ? svg('ok', 13) : '') + '</span>'; }
   function lzTopo(extra) {
     var s = lzSub();
@@ -2923,7 +2932,14 @@
         var tem = p.itens && p.itens.length, ab = tem && lz.aberto === p.id, tag = tem ? 'button' : 'div';
         return '<' + tag + ' class="lz-parte"' + (tem ? ' data-lz="parte:' + p.id + '" aria-expanded="' + ab + '"' : '') + '><span class="lz-pn"><b>' + esc(p.nome) + '</b>' + (tem ? '<i class="lz-seta' + (ab ? ' aberta' : '') + '">' + svg('dir', 12) + '</i>' : '') + '<em>' + tam(p.mb) + '</em></span><span class="barrinha"><i style="width:' + p.mb / max * 100 + '%"></i></span></' + tag + '>' +
           (ab ? '<div class="lz-dentro">' + p.itens.map(function (x, i) { return x.caminho ? '<button data-lz="pasta:' + p.id + ':' + i + '" aria-label="Abrir a pasta de ' + esc(x.nome) + '"><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></button>' : '<div><span>' + esc(x.nome) + '</span><em>' + tam(x.mb) + '</em></div>'; }).join('') + '</div>' : '');
-      }).join('') + (lz.medindo && d.parcial ? '<span class="fraco lz-mede">Medindo o resto…</span>' : '') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button></div>';
+      }).join('') + (lz.medindo && d.parcial ? '<span class="fraco lz-mede">Medindo o resto…</span>' : '') + '</div><button class="linha-chave" data-lz="avisar" role="switch" aria-checked="' + (config.limpezaAvisar !== false) + '"><span style="flex:1">Avisar se uma pasta crescer 5 GB na semana</span><i class="chave' + (config.limpezaAvisar !== false ? ' ligada' : '') + '"></i></button>' +
+      '<div class="linha-chave lz-auto"><span style="flex:1">Limpar sozinha</span><div class="segs">' + [['', 'Nunca'], ['semana', 'Por semana'], ['mes', 'Por mês']].map(function (x) { return '<button data-lz="auto:' + x[0] + '" class="' + ((config.limpezaAuto || '') === x[0] ? 'ativa' : '') + '" aria-pressed="' + ((config.limpezaAuto || '') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      (lz.sensor === null ? '' : '<button class="linha-chave" data-lz="sensor" role="switch" aria-checked="' + lz.sensor + '"><span style="flex:1">Sensor de Armazenamento do Windows</span><i class="chave' + (lz.sensor ? ' ligada' : '') + '"></i></button>') + '</div>';
+  }
+  // o que só o ajudante alcança
+  function lzAjudante() {
+    var a = lz.aj; if (a.tem && !a.velho && !a.ocupado) return '';
+    return '<div class="lz-aj">' + svg('cadeado', 18) + '<span class="bt-txt"><b>' + (a.velho ? 'O ajudante mudou' : 'Limpar também o Windows') + '</b><span>' + (a.ocupado ? 'Responda ao aviso do Windows' : a.falhou ? 'Não deu certo. Tente de novo.' : 'Pede sua autorização uma vez') + '</span></span><button class="botao" data-lz="ajudante"' + (a.ocupado ? ' disabled' : '') + '>' + (a.velho ? 'Atualizar' : 'Ligar') + '</button></div>';
   }
   function lzLimpeza() {
     var its = lz.itens, corpo;
@@ -2937,7 +2953,7 @@
         (its.length ? '<div class="rola lz-lista">' + its.map(function (x) {
           var on = lzMarcado(x);
           return '<button class="lz-item' + (lz.indo === x.id ? ' indo' : '') + '" data-lz="item:' + x.id + '" role="checkbox" aria-checked="' + on + '"' + (oc || x.aberto ? ' disabled' : '') + '>' + lzMarca(on) + '<span class="bt-txt"><b>' + esc(x.nome) + '</b><span>' + (x.aberto ? 'Feche o ' + esc(x.aberto) + ' para limpar' : esc(x.sub)) + '</span></span><em>' + tam(x.mb) + '</em></button>';
-        }).join('') + '</div><div class="lz-pe">' + pe + '</div>' : '<div class="em-breve"><b>Tudo limpo</b></div>');
+        }).join('') + '</div>' + lzAjudante() + '<div class="lz-pe">' + pe + '</div>' : '<div class="em-breve"><b>Tudo limpo</b></div>' + lzAjudante());
     }
     return '<div class="lz-dois">' + lzEspaco() + '<div class="card lz-col">' + corpo + '</div></div>';
   }
@@ -2992,6 +3008,10 @@
     if (o === 'medindo') { lz.medindo = d ? true : lz.disco ? false : null; lzDesenhar('limpeza'); }
     else if (o === 'espaco') { lz.disco = d; lz.medindo = !!d.parcial; lzDesenhar('limpeza'); }
     else if (o === 'itens') { if (lz.fase !== 'limpando') { lz.itens = d; lzDesenhar('limpeza'); } }
+    else if (o === 'ajudante') { lz.aj = d; lzDesenhar('limpeza'); if (aberta && config.aba === 'personalizar' && config.secaoAjustes === 'inicio') desenharConteudo(); }
+    else if (o === 'sensor') { lz.sensor = d; lzDesenhar('limpeza'); }
+    else if (o === 'memoria') { lz.ram = d.mb; enviar({ tipo: 'pc' }); lzDesenhar('uso'); }
+    else if (o === 'sozinha') mostrarToast({ id: Date.now() * 1000, app: 'Ilhota', limpeza: true, titulo: 'Limpeza feita', texto: tam(d.mb) + ' liberados.', hora: new Date().toISOString() });
     else if (o === 'limpando') { lz.indo = d.id; lzDesenhar('limpeza'); }
     else if (o === 'limpou') {
       if (lz.disco) lz.disco.usado = Math.max(0, lz.disco.usado - d.mb);
@@ -3023,8 +3043,13 @@
     else if (acao === 'medir') { lz.medindo = true; lzPedir('espaco', { denovo: true }); }
     else if (acao === 'parte') lz.aberto = lz.aberto === v ? null : v;
     else if (acao === 'pasta') { var pp = v.split(':'), pt = lz.disco.partes.filter(function (x) { return x.id === pp[0]; })[0]; enviar({ tipo: 'abrirArquivo', caminho: pt.itens[+pp[1]].caminho }); fechar(); return; }
+    else if (acao === 'auto') { if (v) config.limpezaAuto = v; else delete config.limpezaAuto; salvar(); }
+    else if (acao === 'sensor') { lz.sensor = !lz.sensor; lzPedir('sensor', { on: lz.sensor }); }
+    else if (acao === 'ajudante') { lz.aj = Object.assign({}, lz.aj, { ocupado: true }); lzPedir('ajudante', { on: true }); }
+    else if (acao === 'ram') { lz.ram = 'indo'; lzPedir('memoria'); }
+    else if (acao === 'ramAuto') { if (+v) config.ramAuto = +v; else delete config.ramAuto; salvar(); }
     else if (acao === 'avisar') { config.limpezaAvisar = config.limpezaAvisar === false; salvar(); }
-    else if (acao === 'item') { lz.itens.forEach(function (x) { if (x.id === v) lz.marcados[v] = !lzMarcado(x); }); lz.fase = ''; lz.feito = null; }
+    else if (acao === 'item') { lz.itens.forEach(function (x) { if (x.id === v) { lz.marcados[v] = !lzMarcado(x); config.limpezaItens = config.limpezaItens || {}; if (lz.marcados[v] === x.on) delete config.limpezaItens[v]; else config.limpezaItens[v] = lz.marcados[v]; salvar(); } }); lz.fase = ''; lz.feito = null; }
     else if (acao === 'limpar') { lz.fase = 'confirma'; lz.feito = null; foco = 'nao'; }
     else if (acao === 'nao') { lz.fase = ''; foco = 'limpar'; }
     else if (acao === 'apagar') { lz.fase = 'limpando'; lzPedir('limpar', { ids: lz.itens.filter(lzMarcado).map(function (x) { return x.id; }) }); }
@@ -3578,6 +3603,7 @@
     } else if (tipo === 'sub') {
       var s2 = config.subOff || (config.subOff = []), j = s2.indexOf(id);
       if (j >= 0) s2.splice(j, 1); else { s2.push(id); enviar({ tipo: 'siteDesligar', nome: id }); }
+    } else if (tipo === 'ajudante') { lzPedir('ajudante', { on: !lz.aj.tem }); return;
     } else if (tipo === 'teclaWin') {
       config.teclaWin = config.teclaWin === false; enviar({ tipo: 'teclaWin', ligada: config.teclaWin });
     } else if (tipo === 'troca') {

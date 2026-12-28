@@ -118,6 +118,7 @@ sealed class Explorador : Form
                         procura?.Cancel(); if (string.IsNullOrWhiteSpace(T(m, "q"))) break; var ct = (procura = new()).Token; string q = T(m, "q"); bool oc = B(m, "ocultos"); var nn = n.Clone();
                         Task.Run(() => Sistema.Arquivos.Procurar(p, q, oc, ct, (l, fim) => { if (!ct.IsCancellationRequested) JsDeFora("exp.achou(" + nn.GetRawText() + "," + JsonSerializer.Serialize(l) + "," + (fim ? "true" : "false") + ")"); })); break;
                     }
+                case "liberar": Fundo(n, () => Sistema.Ajudante.LiberarPasta(p)); break;
                 case "abrir": Abrir(n, p); break;
                 case "abrirCom": Rodar("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + p); break;
                 case "terminal": Rodar("cmd.exe", "", p); break;

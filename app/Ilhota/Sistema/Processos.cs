@@ -45,6 +45,7 @@ static class Processos
             }
             d["cpuNome"] = cpuNome.Replace("Intel(R) Core(TM) ", "").Replace(" CPU", "").Replace("AMD ", "");
             var m = new MEMSTATUS();
+            d["ram"] = Cuidados.Ram();
             if (GlobalMemoryStatusEx(m)) { d["ramTotal"] = Math.Round(m.total / 1073741824.0, 1); d["ramUsada"] = Math.Round((m.total - m.livre) / 1073741824.0, 1); }
             var discos = new List<object>();
             foreach (var di in DriveInfo.GetDrives())

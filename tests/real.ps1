@@ -15,6 +15,8 @@ try {
   New-Item $ini -Force | Out-Null; Set-ItemProperty $ini 'AppDeTeste' "$env:WINDIR\notepad.exe"
   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9334'; Start-Process $Ilhota
   Parte 'limpeza'; Exige (-not (Test-Path $velho)) 'o temporário velho saiu'; Exige (Test-Path $novo) 'o temporário novo ficou'
+  $vw = "$env:WINDIR\Temp\ilhota-velho.tmp"; [IO.File]::WriteAllBytes($vw, (New-Object byte[] 30MB)); (Get-Item $vw).CreationTime = (Get-Date).AddDays(-5); (Get-Item $vw).LastWriteTime = (Get-Date).AddDays(-5)
+  Parte 'ajudante'; Exige (-not (Test-Path $vw)) 'o temporário do Windows saiu'; Parte 'memoria'; Parte 'ajudantefim'; Exige (-not (Test-Path "$env:ProgramFiles\Ilhota")) 'desligar tira o ajudante'
   Parte 'programas'; Exige (-not (Test-Path $resto)) 'o resto saiu da pasta'
   $lx = (New-Object -ComObject Shell.Application).NameSpace(10).Items() | Where-Object Name -match 'Alfa Teste'; Exige $lx 'e está na Lixeira'
   Parte 'windows'

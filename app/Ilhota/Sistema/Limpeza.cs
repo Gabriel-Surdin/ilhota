@@ -1,5 +1,5 @@
 // PC > Limpeza: para onde foi o espaço, o que dá para limpar, desinstalar programas e o que sobra deles.
-// Regras: nada aqui pede administrador; a página só manda números de itens que saíram daqui (nunca um caminho);
+// Regras: nada aqui roda como administrador (o que é do Windows quem mede e limpa é o Ajudante, se a pessoa ligar); a página só manda números de itens que saíram daqui (nunca um caminho);
 // nenhuma pasta "atalho" (reparse point) é seguida; o que é de um app aberto fica para depois.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -26,7 +26,11 @@ static class Limpeza
         switch (Txt("q"))
         {
             case "espaco": Espaco(responder, Sim("denovo")); break;
-            case "itens": responder(Js("itens", Itens())); break;
+            case "itens": responder(Js("ajudante", Ajudante.Estado())); responder(Js("sensor", Cuidados.Sensor)); responder(Js("itens", Itens())); break;
+            case "sensor": Cuidados.MudarSensor(Sim("on")); responder(Js("sensor", Cuidados.Sensor)); break;
+            case "ajudante": Ajudante.Ligar(Sim("on"), Tecla.Ligada, () => responder(Js("ajudante", Ajudante.Estado()))); responder(Js("itens", Itens())); break;
+            case "estadoAjudante": responder(Js("ajudante", Ajudante.Estado())); break;
+            case "memoria": { double solto = Cuidados.Liberar("a pedido"); responder(Js("memoria", new { mb = Math.Round(solto) })); break; }
             case "limpar":
                 {
                     var ids = m.GetProperty("ids").EnumerateArray().Select(x => x.GetString()).ToHashSet();
@@ -124,7 +128,7 @@ static class Limpeza
     }
 
     // ---------------------------------------------------------------- o que dá para limpar
-    record Item(string Id, string Nome, string Sub, bool On, string App, string[] Pastas, Func<FileInfo, bool> Filtro = null);
+    record Item(string Id, string Nome, string Sub, bool On, string App, string[] Pastas, Func<FileInfo, bool> Filtro = null, bool Win = false);
     static bool Velho(FileInfo f) { var lim = DateTime.UtcNow.AddDays(-1); return f.LastWriteTimeUtc < lim && f.CreationTimeUtc < lim; }
 
     // as pastas de cache de um navegador (ou app feito com um): nunca cookies, senhas ou dados dos sites
@@ -153,21 +157,46 @@ static class Limpeza
             new("chrome", "Cache do Chrome", "Senhas e histórico ficam", false, "chrome", CachesDe(Path.Combine(Local, "Google", "Chrome", "User Data"), true).ToArray()),
             new("shaders", "Cache dos jogos", "Os jogos podem engasgar nas primeiras vezes", false, "", new[] { Path.Combine(Local, "NVIDIA", "DXCache"), Path.Combine(Local, "NVIDIA", "GLCache"), Path.Combine(LocalLow, "NVIDIA", "PerDriverVersion", "DXCache"), Path.Combine(Local, "AMD", "DxCache"), Path.Combine(Local, "AMD", "DxcCache"), Path.Combine(Local, "D3DSCache") }),
             new("antigo", "Versão antiga do Covil", "Sem ela, não dá para voltar à versão anterior", false, "Covil", new[] { Path.Combine(covil, "anterior") }),
+            new("inet", "Cache de internet do Windows", "Guardado por apps antigos", true, "", new[] { Path.Combine(Local, "Microsoft", "Windows", "INetCache", "IE") }, Velho),
+            // os do ajudante: aqui só o nome; as pastas estão dentro dele
+            DoWindows("wintemp", "Temporários do Windows", "Só o que tem mais de um dia", true),
+            DoWindows("atualizacoes", "Downloads do Windows Update", "Só os de mais de dez dias", true),
+            DoWindows("winerros", "Erros guardados pelo Windows", "De travamentos e telas azuis", true),
+            DoWindows("winlogs", "Registros do Windows", "Anotações de instalações antigas", true),
+            DoWindows("drivers", "Instaladores da placa de vídeo", "O que ficou de atualizações antigas", true),
+            DoWindows("prefetch", "Prefetch", "Os apps abrem mais devagar na primeira vez", false),
             new("lixeira", "Lixeira", "Não dá para recuperar depois", false, "", Array.Empty<string>()),
         };
     }
 
+    static Item DoWindows(string id, string nome, string sub, bool on) => new(id, nome, sub, on, "", Array.Empty<string>(), null, true);
+    static Dictionary<string, long> MedirWindows()
+    {
+        var d = new Dictionary<string, long>(); string r = Ajudante.Tem ? Ajudante.Pedir("medir") : null;
+        if (r != null) foreach (var x in r.Split(' ', StringSplitOptions.RemoveEmptyEntries)) { int i = x.IndexOf('='); if (i > 0 && long.TryParse(x[(i + 1)..], out long n)) d[x[..i]] = n; }
+        return d;
+    }
+    // a limpeza na hora marcada: o que a pessoa deixou marcado na tela, ou o padrão. Lixeira só se ela marcou.
+    public static async Task<double> LimparMarcados(Dictionary<string, bool> marcas, Func<Task> limparNavegador)
+    {
+        double total = 0;
+        foreach (var it in Lista().Where(x => (marcas.TryGetValue(x.Id, out bool on) ? on : x.On) && (!x.Win || Ajudante.Tem)))
+            try { total += await Limpar(it, limparNavegador); } catch (Exception e) { Dados.Log("limpeza " + it.Id + ": " + e.Message); }
+        return total;
+    }
+
     static bool Aberto(string app) { if (app == "") return false; try { var l = Process.GetProcessesByName(app); bool s = l.Length > 0; foreach (var p in l) p.Dispose(); return s; } catch { return false; } }
 
-    static object Itens() => Lista().Select(x => new
+    static object Itens() { var win = MedirWindows(); return Lista().Select(x => new
     {
         id = x.Id, nome = x.Nome, sub = x.Sub, on = x.On,
-        mb = Mb(x.Id == "lixeira" ? TamanhoLixeira() : x.Pastas.Sum(p => Tamanho(p, null, x.Filtro))),
+        win = x.Win, mb = Mb(x.Win ? win.GetValueOrDefault(x.Id) : x.Id == "lixeira" ? TamanhoLixeira() : x.Pastas.Sum(p => Tamanho(p, null, x.Filtro))),
         aberto = Aberto(x.App) ? (x.App == "msedge" ? "Edge" : x.App == "chrome" ? "Chrome" : x.App) : "",
-    }).Where(x => x.mb >= 5).OrderByDescending(x => x.on).ThenByDescending(x => x.mb).ToList();
+    }).Where(x => x.mb >= 5).OrderByDescending(x => x.on).ThenByDescending(x => x.mb).ToList(); }
 
     static async Task<double> Limpar(Item it, Func<Task> limparNavegador)
     {
+        if (it.Win) return long.TryParse(Ajudante.Pedir("limpar " + it.Id), out long saiu) ? Mb(saiu) : 0;
         if (Aberto(it.App)) return 0;
         if (it.Id == "lixeira")
         {

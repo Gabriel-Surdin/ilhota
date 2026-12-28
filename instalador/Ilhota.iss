@@ -83,3 +83,12 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im IlhotaInteracoes.exe', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Sleep(500);
 end;
+
+// O ajudante (se a pessoa ligou) mora em Arquivos de Programas: tirar pede a autorização do Windows, uma vez.
+procedure CurUninstallStepChanged(Passo: TUninstallStep);
+var
+  Codigo: Integer;
+begin
+  if (Passo = usUninstall) and FileExists(ExpandConstant('{commonpf64}\Ilhota\IlhotaAjudante.exe')) then
+    ShellExec('runas', ExpandConstant('{app}\IlhotaAjudante.exe'), '--remover', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+end;

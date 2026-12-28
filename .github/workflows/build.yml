@@ -54,6 +54,10 @@ jobs:
         shell: cmd
         run: app\Ilhota\BlurNativo\build-blur.cmd
 
+      - name: Compilar o ajudante
+        shell: cmd
+        run: app\Ilhota\AjudanteNativo\build-ajudante.cmd
+
       - name: Compilar
         shell: pwsh
         run: |
@@ -62,6 +66,7 @@ jobs:
           dotnet @p
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path publicar\IlhotaBlur.dll)) { throw "IlhotaBlur.dll ausente no publish" }
+          if (-not (Test-Path publicar\IlhotaAjudante.exe)) { throw "IlhotaAjudante.exe ausente no publish" }
           dotnet publish app/IlhotaInteracoes/IlhotaInteracoes.csproj -c Release -r win-x64 --self-contained -o publicar-interacoes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item publicar-interacoes/IlhotaInteracoes.exe,publicar-interacoes/IlhotaInteracoes.dll,publicar-interacoes/IlhotaInteracoes.deps.json,publicar-interacoes/IlhotaInteracoes.runtimeconfig.json publicar/
@@ -106,6 +111,7 @@ jobs:
         shell: pwsh
         run: |
           npm install --no-save --no-package-lock --silent playwright-core@1.49.1
+          tests/ajudante.ps1 -Exe (Resolve-Path publicar/IlhotaAjudante.exe).Path
           tests/real.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
           tests/jogos.ps1 -Ilhota (Resolve-Path publicar/Ilhota.exe) -Fotos "$pwd\fotos"
       - uses: actions/upload-artifact@v4

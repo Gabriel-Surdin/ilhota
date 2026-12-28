@@ -4,3 +4,6 @@ publicar/
 saida/
 *.user
 .vs/
+app/Ilhota/AjudanteNativo/*.exe
+app/Ilhota/AjudanteNativo/*.obj
+app/Ilhota/AjudanteNativo/*.res

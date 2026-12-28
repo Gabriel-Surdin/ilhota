@@ -402,7 +402,7 @@ sealed class Janela : Form
             case "areaTrabalho": Sistema.Janelas.AreaDeTrabalho(); break;
             case "altTab": gerente.AltTabLigado = !(m.TryGetProperty("ligada", out var at0) && at0.ValueKind == JsonValueKind.False); break;
             case "trocaIr": gerente.TrocaIr((int)m.GetProperty("i").GetDouble(), m.TryGetProperty("ok", out var tk) && tk.ValueKind == JsonValueKind.True); break;
-            case "teclaWin": Sistema.Tecla.Ligada = !(m.TryGetProperty("ligada", out var tw) && tw.ValueKind == JsonValueKind.False); break;
+            case "teclaWin": Sistema.Tecla.Ligada = !(m.TryGetProperty("ligada", out var tw) && tw.ValueKind == JsonValueKind.False); Sistema.Ajudante.Tecla(Sistema.Tecla.Ligada); break;
             case "comWindows": DefinirComWindows(m.TryGetProperty("ligado", out var cw) && cw.ValueKind == JsonValueKind.True); break;
             case "siteDesligar": gerente.DesligarSite(m.GetProperty("nome").GetString()); break;
             case "bandejaAtualizar": gerente.AtualizarBandeja(); break;
@@ -1235,8 +1235,11 @@ sealed class Janela : Form
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", args) { CreateNoWindow = true, UseShellExecute = false });
 
     // ---------------------------------------------------------------- mouse e janela
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+    static readonly uint pedeBusca = RegisterWindowMessage("Ilhota.AbrirBusca"); // do ajudante: tecla Windows com um programa de administrador na frente
     protected override void WndProc(ref Message m)
     {
+        if (m.Msg == pedeBusca) { gerente.AbrirBusca(); return; }
         // Voltou da suspensão: depois de uns segundos, confere o lugar e a reserva do topo
         if (m.Msg == 0x0218 && (m.WParam.ToInt32() == 7 || m.WParam.ToInt32() == 0x12))
         {

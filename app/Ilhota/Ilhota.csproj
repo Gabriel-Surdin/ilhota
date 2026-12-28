@@ -10,7 +10,7 @@
     <RootNamespace>Ilhota</RootNamespace>
     <Product>Ilhota</Product>
     <Company>Gabriel Surdin</Company>
-    <VersionPrefix>0.28.3</VersionPrefix>
+    <VersionPrefix>0.29.0</VersionPrefix>
     <ApplicationIcon>..\..\interface\icone.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="AjudanteNativo\IlhotaAjudante.exe" Link="IlhotaAjudante.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('AjudanteNativo\IlhotaAjudante.exe')" />
     <Content Include="BlurNativo\IlhotaBlur.dll" Link="IlhotaBlur.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('BlurNativo\IlhotaBlur.dll')" />
     <Content Include="..\..\interface\**\*" LinkBase="interface" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

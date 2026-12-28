@@ -49,6 +49,7 @@ sealed partial class Gerente : ApplicationContext
         Sistema.Tecla.Comecar(() => ui?.Post(_ => AbrirBusca(), null));
         Sistema.Tecla.Troca = o => ui?.Post(_ => Trocar(o), null);
         ComecarTrocas();
+        { bool tecla = true; try { using var c = JsonDocument.Parse(Dados.LerConfig()); tecla = !(c.RootElement.TryGetProperty("teclaWin", out var tw) && tw.ValueKind == JsonValueKind.False); } catch { } Sistema.Ajudante.Comecar(tecla); }
         Sistema.Indice.Pronto += () => ui?.Post(_ => MandarIndice(null), null);
         Sistema.Indice.Atualizar();
         Sistema.Indice.VigiarIniciar();
@@ -468,7 +469,7 @@ sealed partial class Gerente : ApplicationContext
     bool appAntes;
     async void Tique()
     {
-        Barra.Conferir(); AcertarTroca();
+        Barra.Conferir(); AcertarTroca(); if (tiques % 5 == 1) Sistema.Cuidados.Tique(cheiosAntes.Count > 0, js => contexto?.Post(_ => { if (!saindo) Todas(js); }, null), () => LimparNavegadorDaqui());
         foreach (var j in janelas) j.Conferir();
         // 0.27: depois de 10 min aberta e a cada hora: o próprio cache não passa do limite, e o aviso de pasta que cresceu
         if (tiques % 3600 == 600 && cheiosAntes.Count == 0) CuidarDoEspaco();
@@ -493,6 +494,11 @@ sealed partial class Gerente : ApplicationContext
         catch { }
     }
 
+    // o cache dos sites da Ilhota só é limpo com a música parada
+    Task LimparNavegadorDaqui()
+    {
+        var t = new TaskCompletionSource(); contexto?.Post(async _ => { try { var j = janelas.FirstOrDefault(); if (j != null && !sites.Values.Any(s => s.EhMusica && s.TocandoSom)) await j.LimparNavegador(); } catch { } t.TrySetResult(); }, null); return t.Task;
+    }
     const double LIMITE_CACHE = 1200; // MB
     void CuidarDoEspaco()
     {
@@ -558,7 +564,7 @@ sealed partial class Gerente : ApplicationContext
         MandarBandeja(j); PedirMidia(); cobertosAntes.Clear(); cobertosAntes.Add("?"); }
 
     // ---------- busca (tecla Windows): abre na ilha do monitor onde está o ponteiro
-    void AbrirBusca()
+    public void AbrirBusca()
     {
         if (saindo) return;
         var tela = Screen.FromPoint(Cursor.Position);

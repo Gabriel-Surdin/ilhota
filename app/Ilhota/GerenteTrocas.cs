@@ -23,7 +23,7 @@ sealed partial class Gerente
             tPastas = pastas; bool registro = pastas && !tJanelas;
             if (registro != comRegistro || !pastasLidas) { comRegistro = registro; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(registro)); }
             AcertarTrocas();
-            AcertarMesa(d.RootElement);
+            Sistema.Cuidados.Config(d.RootElement); AcertarMesa(d.RootElement);
         }
         catch (Exception e) { Dados.Log("trocas: " + e.Message); }
     }

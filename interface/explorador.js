@@ -53,6 +53,10 @@
   }
   function seta(d) { var a = A(), de = d < 0 ? a.volta : a.vai, para = d < 0 ? a.vai : a.volta, x = de.pop(); if (!x) return; var antes = a.caminho; para.push({ p: antes, rol: a.rol, foco: a.foco }); ir(x.p, true, a).then(function () { a.rol = x.rol; if (x.foco && !a.foco) { a.foco = x.foco; a.sel[x.foco] = 1; } if (a === A()) { area.scrollTop = a.rol; pintar(); rodape(); } }); }
   function subir() { var a = A(), p = a.caminho; if (inicio(a)) return; ir(lixo(a) ? 'inicio' : pai(p), false, a, p); }
+  function liberar(b) {
+    var a = A(), p = a.caminho; b.disabled = true; b.textContent = 'Esperando sua resposta…';
+    pedir('liberar', { caminho: p }).then(function (r) { if (a.caminho !== p) return; if (r.ok) return carregar(a).then(function () { if (a.erro === 'acesso') recado('Nem como administrador o Windows deixa abrir esta'); }); if (a === A()) desenhar(); if (!r.desistiu) recado('Nem como administrador o Windows deixa abrir esta'); });
+  }
   function carregar(a) {
     var p = a.caminho; if (p === 'inicio') { a.carregando = false; lugaresNovos(); if (a === A()) desenhar(); return Promise.resolve(); }
     return pedir('listar', { caminho: p, ocultos: opc('ocultos', false) }).then(function (r) {
@@ -75,6 +79,7 @@
 
   // ---------------------------------------------------------------- desenho
   var area = $('#area'), chao = $('#chao'), vazio = $('#vazio'), G = { cols: 1, w: 0, h: 0 };
+  vazio.addEventListener('click', function (e) { var b = e.target.closest('[data-liberar]'); if (b && !b.disabled) liberar(b); });
   function desenharTudo() { desenharAbas(); desenharLado(); desenharTrilha(); $('#q').value = A().q; desenhar(); area.scrollTop = A().rol; pintar(); mandar('titulo', { texto: nomeDe(A().caminho) }); }
   function desenharAbas() {
     $('#abas').innerHTML = abas.map(function (a, i) { return '<div class="aba' + (i === at ? ' on' : '') + '" role="tab" tabindex="-1" aria-selected="' + (i === at) + '" data-aba="' + i + '" style="app-region:no-drag" title="' + esc(a.caminho) + '"><span>' + esc(nomeDe(a.caminho)) + '</span><i data-x="' + i + '" role="button" aria-label="Fechar a aba">' + svg('x', 11) + '</i></div>'; }).join('');
@@ -105,7 +110,7 @@
     if (inicio(a)) { chao.style.height = 'auto'; chao.innerHTML = inicioHtml(); rodape(); return; }
     if (!a.carregando && !a.ver.length && !a.procurando) {
       var m = { acesso: ['cadeado', 'O Windows não deixa abrir esta pasta', ''], sumiu: ['pasta', 'Esta pasta não existe mais', ''], outro: ['pasta', 'Não consegui abrir esta pasta', ''] }[a.erro] || (a.q ? ['busca', 'Nada com esse nome', ''] : lixo() ? ['lixeira', 'A Lixeira está vazia', ''] : ['pasta', 'Pasta vazia', '']);
-      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>'; vazio.hidden = false;
+      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>' + (a.erro === 'acesso' ? '<button class="bt" data-liberar>Pedir permissão</button><span>O Windows vai perguntar se pode</span>' : ''); vazio.hidden = false;
     }
     medir(); pintar(); rodape();
   }
