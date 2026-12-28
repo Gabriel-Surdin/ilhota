@@ -57,7 +57,7 @@ sealed class PapelBorrado : NativeWindow, IDisposable
     }
 
     // ---------- a faixa
-    Bitmap nitida; int sobra; string chave = ""; Rectangle feita; Rectangle posta; int forca = -1; bool visivel, preparando, fora; long esperaAte;
+    Bitmap nitida; int sobra; string chave = ""; Rectangle feita; Rectangle posta; int forca = -1; bool visivel, preparando, fora; long esperaAte; int errou;
     // falso = este papel de parede não dá para copiar (animado): use o desfoque do Windows
     public bool Serve => !fora;
 
@@ -75,9 +75,11 @@ sealed class PapelBorrado : NativeWindow, IDisposable
             if (preparando) return;
             // trocou de papel de parede: o Windows faz uma transição; espera ela acabar para comparar com a tela
             if (chave != "" && p.Chave != chave) { Esconder(); if (esperaAte == 0) esperaAte = Environment.TickCount64 + 2500; if (Environment.TickCount64 < esperaAte) return; }
-            esperaAte = 0; preparando = true; bool conferir = p.Chave != chave && !visivel; Preparar(p, r, monitor, conferir); return;
+            esperaAte = 0; errou = 0; preparando = true; bool conferir = p.Chave != chave && !visivel; Preparar(p, r, monitor, conferir); return;
         }
-        if (fora || nitida == null) return;
+        // não bateu com a tela: pode ser só um programa passando por cima (a Ilhota abrindo com tudo maximizado). Olha de novo antes de desistir
+        if (errou > 0 && !preparando && nitida != null && Environment.TickCount64 > esperaAte) { Reconferir(r); return; }
+        if (fora || nitida == null || errou > 0) return;
         if (v != forca) { forca = v; Pintar(r, v); visivel = false; }
         if (visivel && r == posta) return;
         Nativo.SetWindowPos(Handle, new IntPtr(1), r.X, r.Y, r.Width, r.Height, 0x10 | 0x40 | 0x200); posta = r; visivel = true;
@@ -90,11 +92,22 @@ sealed class PapelBorrado : NativeWindow, IDisposable
         {
             int s = 150; var (b, igual) = await Task.Run(() => { var x = Recortar(p, r, m, s); return (x, !conferir || Bate(x, r, s)); });
             if (Handle == IntPtr.Zero) { b?.Dispose(); return; }
-            nitida?.Dispose(); nitida = b; sobra = s; chave = p.Chave; feita = r; forca = -1; if (conferir) fora = !igual || b == null;
-            if (conferir) Dados.Log("faixa borrada: " + (fora ? "papel de parede animado ou diferente do arquivo; uso o desfoque do Windows" : "borrando o papel de parede"));
+            nitida?.Dispose(); nitida = b; sobra = s; chave = p.Chave; feita = r; forca = -1; if (conferir) Conta(igual && b != null);
         }
         catch (Exception e) { chave = p.Chave; feita = r; fora = true; Dados.Log("faixa borrada: " + e.Message); }
         finally { preparando = false; }
+    }
+    void Conta(bool bateu)
+    {
+        bool antes = fora; if (bateu) { errou = 0; fora = false; } else { errou++; fora = errou >= 5; }
+        esperaAte = errou == 0 ? 0 : Environment.TickCount64 + (fora ? 60000 : 1500);
+        if (bateu || fora && !antes) Dados.Log("faixa borrada: " + (fora ? "papel de parede animado ou diferente do arquivo; uso o desfoque do Windows" : "borrando o papel de parede"));
+    }
+    async void Reconferir(Rectangle r)
+    {
+        // com o desfoque do Windows à mostra não dá para comparar: vale a decisão até o papel de parede mudar
+        if (fora) { esperaAte = long.MaxValue; return; }
+        preparando = true; try { var n = nitida; int s = sobra; Conta(await Task.Run(() => Bate(n, r, s))); } catch { Conta(false); } finally { preparando = false; }
     }
     // o pedaço do papel de parede, com uma sobra em cima e embaixo para o borrado não escurecer na beira
     static Bitmap Recortar(Papel p, Rectangle r, Rectangle m, int s)

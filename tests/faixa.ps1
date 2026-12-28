@@ -30,7 +30,7 @@ try {
   # menos intensidade = ainda dá para ver as listras
   $p.Kill(); Start-Sleep 2; $m = Foto 'fim'; Exige ((Listras $m 25) -gt 60) 'fechou o app, voltou a ficar nítido'
   (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; $cfg = "$env:APPDATA\Ilhota\config.json"; [IO.File]::WriteAllText($cfg, ([IO.File]::ReadAllText($cfg) -replace '"faixaBlur":\s*70', '"faixaBlur":8')); Start-Process $app; Start-Sleep 15
-  $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 5; $m = Foto 'fraco'; $f1 = Listras $m 25; Write-Host "intensidade 70: $c1, intensidade 8: $f1"; Exige ($f1 -gt $c1 + 25 -and $f1 -lt $s1 - 15) 'a intensidade muda o borrado'
+  $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 5; $m = Foto 'fraco'; $f1 = Listras $m 25; Write-Host "intensidade 70: $c1, intensidade 8: $f1"; Exige (([IO.File]::ReadAllText("$env:APPDATA\Ilhota\log.txt")) -notmatch 'diferente do arquivo') 'o papel de parede foi reconhecido'; Exige ($f1 -gt $c1 + 25 -and $f1 -lt $s1 - 15) 'a intensidade muda o borrado'
   # Win+D: as peças da área de trabalho continuam à vista, sem os programas
   (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; [IO.File]::WriteAllText($cfg, ([IO.File]::ReadAllText($cfg) -replace '^\s*\{', '{"mesa":{"fundo":"sim","pecas":[{"t":"calendario","tela":"todas","g":"m"},{"t":"nota","tela":"todas","g":"m"}]},')); Start-Process $app; Start-Sleep 18
   function Escuro($m) { $n = 0; for ($i = 0; $i -lt $b.Width; $i += 8) { for ($j = 90; $j -lt $b.Height - 90; $j += 8) { $q = $m.GetPixel($i, $j); if ($q.R + $q.G + $q.B -lt 6) { $n++ } } }; $n }
@@ -40,7 +40,8 @@ try {
   # arrasta uma janela até o alto: a barra de encaixe do Windows não pode aparecer junto
   [F.M]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; Start-Sleep 1; $c = $b.Width / 2; $q = Get-Process -Id $p.Id; [F.M]::ShowWindow($q.MainWindowHandle, 9) | Out-Null; Start-Sleep 2; $null = Foto 'solta'
   Add-Type -Namespace F -Name R -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RC r);'
+  [F.M]::SystemParametersInfo(0x25, 1, $null, 3) | Out-Null # janela inteira ao arrastar, como no PC de todo mundo
   $r = New-Object F.R+RC; [F.R]::GetWindowRect($q.MainWindowHandle, [ref]$r) | Out-Null; $x = $r.L + 120; $y = $r.T + 14; [F.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [F.M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
   for ($i = 1; $i -le 30; $i++) { [F.M]::SetCursorPos($x + ($c - $x) * $i / 30, $y + (6 - $y) * $i / 30) | Out-Null; Start-Sleep -Milliseconds 25 }; for ($i = 0; $i -lt 40; $i++) { [F.M]::SetCursorPos($c + $i % 4, 6 + $i % 3) | Out-Null; Start-Sleep -Milliseconds 50 }
-  $null = Foto 'arrasto'; [F.M]::SetCursorPos($c, 500) | Out-Null; Start-Sleep 1; [F.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $p.Kill()
+  $m = Foto 'arrasto'; $log = Get-Content "$env:APPDATA\Ilhota\log.txt" -Raw; Exige ($log -match 'encaixe: mostrando') 'a nossa barra de encaixe aparece'; Exige ($log -match 'escondi a barra do Windows') 'e a do Windows some'; [F.M]::SetCursorPos($c, 500) | Out-Null; Start-Sleep 1; [F.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $p.Kill()
 } finally { Get-Content "$env:APPDATA\Ilhota\log.txt" -Tail 70 -ErrorAction SilentlyContinue; (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null }

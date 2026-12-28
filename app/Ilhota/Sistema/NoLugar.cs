@@ -80,7 +80,7 @@ static class NoLugar
         {
             if (tapadas.Contains(h) || !AVista(h) || !GetWindowRect(h, out var r)) continue;
             var b = Screen.FromHandle(h).Bounds; double k = GetDpiForWindow(h) / 96.0; if (k <= 0) k = 1; int w = r.R - r.L, a = r.B - r.T;
-            if (w < 200 * k || a < 20 || a > 360 * k || r.T > b.Top + 160 * k) continue; // tela inteira (Alt+Tab, Win+Tab) não é ela
+            if (w < 200 * k || a < 20 || a > 440 * k || r.T > b.Top + 160 * k || r.B > b.Bottom - 120 * k) continue; // a dela tem a largura da tela e uns 360 de altura; as de tela inteira (Alt+Tab, Win+Tab) não são ela
             if (anotados < 20) { anotados++; Dados.Log($"encaixe: escondi a barra do Windows [{r.L},{r.T},{r.R},{r.B}]"); }
             Tapar(h); if (tapadas.Contains(h)) barras.Add(h);
         }

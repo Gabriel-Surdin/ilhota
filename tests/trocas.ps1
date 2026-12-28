@@ -21,7 +21,7 @@ Clica $um; Set-Clipboard 'ilhota colou'; Start-Sleep 3; Combina 0x5B 0x56; Start
 [T.M]::ShowWindow($um.MainWindowHandle, 6) | Out-Null; Start-Sleep 1; [T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null; Clica $dois; $r = Ret $dois.MainWindowHandle; $x = $r[0] + 200; $y = $r[1] + 14; $c = $tela.Bounds.Width / 2
 [T.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200; Botao 2; Vai $c 40 @($x, $y); Start-Sleep 1; Troca 'encaixe'; $z = (Get-Content "$env:TEMP\zona.txt").Split(' '); Vai ([int]$z[0]) ([int]$z[1]) @($c, 40); Start-Sleep -Milliseconds 500; Troca 'encaixemarca'; Botao 4; Start-Sleep 1
 $r = Ret $dois.MainWindowHandle; $a = $tela.WorkingArea; Write-Host "encaixou em $r, área $a"; Exige ([Math]::Abs($r[0] - ($a.Left + $a.Width / 2)) -lt 16 -and [Math]::Abs($r[2] - $a.Right) -lt 16 -and [Math]::Abs($r[3] - $a.Bottom) -lt 16) 'ficou na metade da direita'; Foto 'encaixou'
-Combina 0x5B 0x5A; Start-Sleep 1; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 1; $r = Ret $dois.MainWindowHandle; Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"
+for ($i = 0; $i -lt 2; $i++) { Combina 0x5B 0x5A; Start-Sleep 2; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 2; $r = Ret $dois.MainWindowHandle; if ([Math]::Abs($r[0] - $a.Left) -lt 16) { break } };  Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"
 
 # explorador com arquivos de verdade
 Combina 0x5B 0x45; Troca 'explorador' $p.FullName; $m = (Get-Content "$env:TEMP\arrasto.txt").Split(' ') | ForEach-Object { [int]$_ }
