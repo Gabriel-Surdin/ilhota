@@ -97,7 +97,7 @@ sealed class JanelaMesa : Form
     static IntPtr Pai(IntPtr h) => GetParent(h);
     void Prender()
     {
-        if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = PROVA == 5 ? v : Pai(v); if (p == IntPtr.Zero) return;
+        if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = Pai(v); if (p == IntPtr.Zero) return;
         if (p == papel && Pai(Handle) == p) { Lugar(p); return; }
         if (falhas > 5) return;
         long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~SOLTA | FILHA)); Transparente(true);

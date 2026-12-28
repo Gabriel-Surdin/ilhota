@@ -11,13 +11,22 @@ $w = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::Fro
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' EnableTransparency 1 -Type DWord
 [F.M]::SystemParametersInfo(20, 0, "$env:TEMP\listras.bmp", 3) | Out-Null
 
-[IO.File]::WriteAllText("$env:TEMP\c.cs", 'class C { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr X(); }')
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text;
+public static class Foco { [StructLayout(LayoutKind.Sequential)] public struct G { public int c, f; public IntPtr a, foco, cap, menu, move, caret; public int l, t, r, b; }
+[DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint t, ref G g); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+static string C(IntPtr h) { var s = new StringBuilder(80); GetClassName(h, s, 80); return s + "@" + h.ToInt64().ToString("x"); }
+public static string Ver() { var g = new G(); g.c = Marshal.SizeOf(typeof(G)); GetGUIThreadInfo(0, ref g); return "frente " + C(GetForegroundWindow()) + " ativa " + C(g.a) + " foco " + C(g.foco); } }
+"@
 Start-Process $App; Start-Sleep 15; (Start-Process $App '--fechar' -PassThru).WaitForExit(20000) | Out-Null
-foreach ($v in 1, 2, 3, 4, 5, 6) {
-  $env:ILHOTA_PROVA = "$v"; $l = $b.Left; $w1 = $b.Width
-  [IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"formato":"ilha","mesa":{"fundo":"sim","pecas":[{"t":"relogio","tela":"' + "${l}:$w1" + '","g":"m","x":420,"y":60},{"t":"calendario","tela":"' + "${l}:$w1" + '","g":"m","x":690,"y":330},{"t":"nota","tela":"' + "${l}:$w1" + '","g":"m","x":300,"y":380,"txt":""}]}}'); Start-Process $App; Start-Sleep 12
-  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
-  [F.M]::SetCursorPos(420, 520) | Out-Null; [F.M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [F.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("jeito $v"); Start-Sleep 3
-  $null = Foto "prova$v"; Write-Host "prova $v escreveu: $((Get-Content "$env:APPDATA\Ilhota\config.json" -Raw) -match "jeito $v")"; Get-Content "$env:APPDATA\Ilhota\log.txt" -Tail 12 | Select-String 'prova|peças|mesa'
-  (Start-Process $App '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 2
+$l = $b.Left; $w1 = $b.Width
+[IO.File]::WriteAllText("$env:APPDATA\Ilhota\config.json", '{"formato":"ilha","mesa":{"fundo":"sim","pecas":[{"t":"nota","tela":"' + "${l}:$w1" + '","g":"m","x":300,"y":380,"txt":""}]}}'); Start-Process $App; Start-Sleep 12
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+function Cl($x, $y) { [F.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 150; [F.M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [F.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+$certas = 0
+foreach ($v in 1..12) {
+  Cl 700 100; Start-Sleep 1; Cl 420 480; Start-Sleep 1; $a = [Foco]::Ver()
+  if ($v % 2) { [Windows.Forms.SendKeys]::SendWait("^{END} junto$v") } else { [Windows.Forms.SendKeys]::SendWait("^{END}"); foreach ($c in " solto$v".ToCharArray()) { [Windows.Forms.SendKeys]::SendWait("$c"); Start-Sleep -Milliseconds 60 } }
+  $d = [Foco]::Ver(); Start-Sleep 2; $t = Get-Content "$env:APPDATA\Ilhota\config.json" -Raw; $ok = $t -match "(junto|solto)$v"; if ($ok) { $certas++ }; Write-Host "prova $v escreveu: $ok | antes $a | depois $d"
 }
+$null = Foto 'prova1'; Write-Host "prova total escreveu: $certas de 12"; $t = (Get-Content "$env:APPDATA\Ilhota\config.json" -Raw) -replace '.*"txt":', ''; Write-Host "prova texto escreveu: $t"

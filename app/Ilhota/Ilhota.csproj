@@ -12,7 +12,6 @@
     <Company>Gabriel Surdin</Company>
     <VersionPrefix>0.29.2</VersionPrefix>
     <ApplicationIcon>..\..\interface\icone.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
