@@ -25,7 +25,7 @@ Combina 0x5B 0x5A; Start-Sleep 1; Troca 'encaixetecla'; Combina 0x0D; Start-Slee
 
 # explorador com arquivos de verdade
 Combina 0x5B 0x45; Troca 'explorador' $p.FullName; $m = (Get-Content "$env:TEMP\arrasto.txt").Split(' ') | ForEach-Object { [int]$_ }
-[T.M]::SetCursorPos($m[0], $m[1]) | Out-Null; Start-Sleep -Milliseconds 300; Botao 2; Vai $m[2] $m[3] @($m[0], $m[1]); Start-Sleep -Milliseconds 500; Botao 4; Troca 'arrastou'
+for ($i = 0; $i -lt 2 -and (Test-Path "$env:LOCALAPPDATA\Temp\ilhota-exp\chegou.txt"); $i++) { [T.M]::SetCursorPos($m[0], $m[1]) | Out-Null; Start-Sleep -Milliseconds 400; Botao 2; Vai ($m[0] + 24) ($m[1] - 10) @($m[0], $m[1]); Start-Sleep -Milliseconds 700; Vai $m[2] $m[3] @(($m[0] + 24), ($m[1] - 10)); Start-Sleep -Milliseconds 700; Botao 4; Start-Sleep 3 }; Troca 'arrastou'
 function Porta($q) { try { $r = Invoke-WebRequest 'http://127.0.0.1:9334/json' -TimeoutSec 5 -UseBasicParsing; Write-Host "na frente: porta $q ok $($r.Content.Length)" } catch { Write-Host "na frente: porta $q falhou: $($_.Exception.Message)" }; Write-Host "na frente: navegadores $((Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object).Count)" }
 Troca 'ligapastas'; Porta 'antes'; Exige ((Get-ItemProperty 'HKCU:\Software\Classes\Directory\shell').'(default)' -eq 'ilhota') 'registrou para abrir pastas'; Start-Process "$env:LOCALAPPDATA\Temp\ilhota-exp\Destino"; Start-Sleep 1; Porta 'logo depois'; Start-Sleep 3; Porta 'depois'; Get-Process Ilhota | ForEach-Object { Write-Host "na frente: Ilhota $($_.Id) responde: $($_.Responding), $(Frente)" }; Troca 'abriupasta'
 # (duas vezes: na primeira abertura depois de ligar, nem o próprio Windows marca o arquivo)
