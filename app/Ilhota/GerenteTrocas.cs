@@ -45,7 +45,7 @@ sealed partial class Gerente
         Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p == "" ? null : p); }, null));
         // a última imagem de cada janela, para as minimizadas no Alt+Tab (nada com jogo ou filme em tela cheia)
         Sistema.Retratos.Comecar(h => altTabLigado && !saindo && cheiosAntes.Count == 0 && !JanelasNossas().Contains(h));
-        LerTrocas(Dados.LerConfig());
+        LerTrocas(Dados.LerConfig()); AcertarNotas();
         LimparPrints();
     }
 
