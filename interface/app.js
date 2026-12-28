@@ -3616,11 +3616,12 @@
   function modoEsconder() { return modoIlha() === 'esconder' && !lugarAtual().solta; } // solta não se esconde (não tem borda)
   var modoAplicado = '', barraWinAplicada = null;
   // 0.28.1: papel de parede borrado na faixa reservada, só com app maximizado (o programa confere e desenha)
-  var faixaMandada = -1;
+  var faixaMandada = -1, faixaSem = false;
   function faixaForca() { var v = config.faixaBlur; return typeof v === 'number' ? Math.max(1, Math.min(100, v)) : 60; }
   function mandarFaixa() { var v = config.faixaOn === true ? faixaForca() : 0; if (!configCarregada || v === faixaMandada) return; faixaMandada = v; enviar({ tipo: 'faixa', v: v }); }
   function faixaHtml() {
     if (info.blurDisponivel !== true) return '';
+    if (faixaSem) return '<span class="fraco aj-ajuda">O desfoque do fundo não funciona neste PC.</span>';
     return linhaChave('<span><b>Borrar o fundo com app maximizado</b><span class="fraco">O papel de parede em volta fica desfocado. Vale para a ilha e a dock.</span></span>', 'faixaOn', '', config.faixaOn === true) +
       (config.faixaOn === true ? '<div class="aj-medida" style="margin-bottom:8px"><span>Intensidade</span>' + deslizanteHtml('faixa', faixaForca(), false, false, 'Intensidade do desfoque') + '<span class="num-peq" data-num="faixa">' + faixaForca() + '</span></div>' : '');
   }
@@ -4944,6 +4945,7 @@
       else { btFalhou[r.id] = 1; if (aberta && config.aba === 'controles' && btAberto && btTela === 'parear') desenharConteudo(); }
     },
     // algum app chega no topo deste monitor (onde a ilha fica)? Só então o "esconder sozinha" esconde
+    faixaFalhou: function () { faixaSem = true; if (aberta && config.aba === 'personalizar') manterRolagem(desenharConteudo); },
     coberta: function (b, embaixo) { if (embaixo !== undefined) dockCobrir(!!embaixo); coberta = !!b; if (!modoEsconder()) return; if (coberta) { if (!mouseNaIlha) agendarAutoEsconder(800); } else mostrarAuto(); },
     bandeja: receberBandeja,
     esconder: function (sim) {

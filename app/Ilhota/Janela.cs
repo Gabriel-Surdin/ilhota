@@ -31,6 +31,31 @@ sealed class Janela : Form
     readonly FundoBarraBlur[] faixas = new FundoBarraBlur[2]; bool faixaFalhou; int faixaBlur;
     public bool QuerFaixa => faixaBlur > 0;
     void SoltarFaixas() { for (int i = 0; i < 2; i++) { faixas[i]?.Dispose(); faixas[i] = null; } }
+    // Sem placa de vídeo o Windows entrega preto no lugar do desfoque: melhor o papel de parede nítido do que uma tarja preta.
+    static bool Preto(Rectangle r)
+    {
+        try
+        {
+            int w = Math.Min(160, r.Width / 4); using var f = new Bitmap(w, 1); using var g = Graphics.FromImage(f); int y = r.Top + r.Height / 2;
+            foreach (int x in new[] { r.Left + 4, r.Right - w - 4 })
+            {
+                g.CopyFromScreen(x, y, 0, 0, f.Size);
+                for (int i = 0; i < w; i += 3) { var c = f.GetPixel(i, 0); if (c.R + c.G + c.B > 0) return false; }
+            }
+            return true;
+        }
+        catch { return true; } // sem poder olhar, não conclui nada
+    }
+    async void ConferirPreto(Rectangle r)
+    {
+        foreach (int ms in new[] { 250, 900 })
+        {
+            await Task.Delay(ms); if (IsDisposed || faixaFalhou || !faixas.Any(x => x != null)) return;
+            if (!Preto(r)) return;
+        }
+        faixaFalhou = true; SoltarFaixas(); Dados.Log("faixa borrada: o Windows entregou preto; desliguei");
+        Js("window.ilhota && ilhota.faixaFalhou && ilhota.faixaFalhou()");
+    }
     public void Faixas(bool maximizado)
     {
         if (faixaFalhou || (faixaBlur <= 0 && faixas[0] == null && faixas[1] == null)) return;
@@ -44,7 +69,8 @@ sealed class Janela : Form
             {
                 var r = i == 0 ? topo : baixo;
                 if (!on || r.Height <= 0) { faixas[i]?.Esconder(); continue; }
-                faixas[i] ??= new FundoBarraBlur(faixaBlur); faixas[i].MostrarAtras(r, faixaBlur);
+                if (faixas[i] == null) { faixas[i] = new FundoBarraBlur(faixaBlur); if (!Preto(r)) ConferirPreto(r); }
+                faixas[i].MostrarAtras(r, faixaBlur);
             }
         }
         catch (Exception e) { faixaFalhou = true; SoltarFaixas(); Dados.Log("faixa borrada: " + e.Message); }

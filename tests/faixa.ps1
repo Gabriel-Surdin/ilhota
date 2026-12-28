@@ -19,6 +19,10 @@ try {
   [IO.File]::WriteAllText("$env:TEMP\jan.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Janela", BackColor = System.Drawing.Color.Tomato, WindowState = System.Windows.Forms.FormWindowState.Maximized }); } }')
   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\jan.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\jan.cs"; $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 4
   $m = Foto 'com'; $c1 = Listras $m 25; $c2 = Listras $m ($b.Height - 20); Write-Host "listras em cima $s1 -> $c1, embaixo $s2 -> $c2"
-  Exige ($s1 -gt 60 -and $s2 -gt 60) 'sem app maximizado o papel de parede fica nítido'; Exige ($c1 -lt $s1 / 3) 'com app maximizado a faixa da ilha fica borrada'; Exige ($c2 -lt $s2 / 3) 'e a da dock também'
+  $c = $m.GetPixel(60, 25); $c0 = $m.GetPixel(60, $b.Height - 20); $log = Get-Content "$env:APPDATA\Ilhota\log.txt" -Raw; Write-Host "cores $c $c0"
+  Exige ($s1 -gt 60 -and $s2 -gt 60) 'sem app maximizado o papel de parede fica nítido'
+  Exige ($c.R + $c.G + $c.B -gt 30 -and $c0.R + $c0.G + $c0.B -gt 30) 'a faixa nunca fica preta'
+  # sem placa de vídeo não existe desfoque: aí a Ilhota tem que perceber e deixar nítido
+  if ($log -match 'entregou preto') { Exige ($c1 -gt 60 -and $c2 -gt 60) 'sem desfoque aqui: percebeu e deixou nítido' } else { Exige ($c1 -lt $s1 / 3 -and $c2 -lt $s2 / 3) 'com app maximizado as duas faixas ficam borradas' }
   $p.Kill(); Start-Sleep 2; $m = Foto 'fim'; Exige ((Listras $m 25) -gt 60) 'fechou o app, voltou a ficar nítido'
 } finally { Get-Content "$env:APPDATA\Ilhota\log.txt" -Tail 40 -ErrorAction SilentlyContinue; (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null }
