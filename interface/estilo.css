@@ -973,7 +973,8 @@ html.v-musica.com-capa body.f-integrada .ilha[data-mgrad="todo"]::after { --cf: 
 .perfil { display: flex; flex-direction: column; gap: 5px; padding: 10px 10px 12px; border: 0; border-radius: 18px; background: var(--card2); cursor: pointer; text-align: left; font-size: 13px; line-height: 1.4; transition: background-color .15s; }
 .perfil:hover { background: var(--card3); } .perfil:active { transform: scale(.99); } .perfil[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cor); }
 .perfil > b { font-size: 15px; margin-top: 5px; } .perfil small { margin-top: auto; font-size: 12.5px; }
-/* sem recorte nem deslocamento por transform: em PC sem placa de vídeo o desenho não aparecia */
+/* navegador interno antigo: botão em coluna não estica o que tem dentro, e o desenho ficava com largura zero */
+.perfil, .visual { align-items: stretch; }
 .pf-mini { position: relative; display: block; height: 92px; border-radius: 11px; background: #6f9bcf; background: linear-gradient(#6f9bcf, #eec7a6 62%, #2f6a80 63%); }
 .pf-mini i { position: absolute; left: calc(50% - 32px); border-radius: 8px; background: #000; }
 .pf-mini i:nth-child(1) { top: 6px; width: 64px; height: 10px; } .pf-mini.pf-ilha i:nth-child(1) { left: calc(50% - 54px); width: 108px; }
