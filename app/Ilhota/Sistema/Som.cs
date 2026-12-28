@@ -62,11 +62,15 @@ interface IPropertyStore
     [PreserveSig] int GetValue(ref PROPERTYKEY k, out PROPVARIANT v);
 }
 
+[ComImport, Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolumeCallback { [PreserveSig] int OnNotify(IntPtr dados); }
+[ComVisible(true)] sealed class AvisoVolume : IAudioEndpointVolumeCallback { public int OnNotify(IntPtr dados) { Som.VolumeMudou(); return 0; } }
+
 [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAudioEndpointVolume
 {
-    [PreserveSig] int RegisterControlChangeNotify(IntPtr p);
-    [PreserveSig] int UnregisterControlChangeNotify(IntPtr p);
+    [PreserveSig] int RegisterControlChangeNotify(IAudioEndpointVolumeCallback p);
+    [PreserveSig] int UnregisterControlChangeNotify(IAudioEndpointVolumeCallback p);
     [PreserveSig] int GetChannelCount(out uint n);
     [PreserveSig] int SetMasterVolumeLevel(float db, ref Guid ctx);
     [PreserveSig] int SetMasterVolumeLevelScalar(float v, ref Guid ctx);
@@ -134,6 +138,10 @@ static class Som
     static IAudioEndpointVolume vol;
     static AvisoSom aviso;
     static string idAtual = "", nomeAtual = "";
+    // avisa quando o volume geral muda, venha de onde vier (fone, teclado, outro programa)
+    static readonly AvisoVolume avisoVolume = new(); static long mudouEm = -100000; public static long MudouEm => Interlocked.Read(ref mudouEm); public static Action MudouVolume;
+    public static void VolumeMudou() { Interlocked.Exchange(ref mudouEm, Environment.TickCount64); try { MudouVolume?.Invoke(); } catch { } }
+    public static void Acompanhar() { lock (trava) { if (vol == null || aviso == null || aviso.Mudou) Conferir(); } }
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref PROPVARIANT v);
 
     static IMMDeviceEnumerator En()
@@ -173,8 +181,8 @@ static class Som
             {
                 var iid = typeof(IAudioEndpointVolume).GUID;
                 d.Activate(ref iid, 23, IntPtr.Zero, out object o);
-                if (vol != null) try { Marshal.ReleaseComObject(vol); } catch { }
-                vol = (IAudioEndpointVolume)o; idAtual = id; nomeAtual = Nome(d);
+                if (vol != null) try { vol.UnregisterControlChangeNotify(avisoVolume); Marshal.ReleaseComObject(vol); } catch { }
+                vol = (IAudioEndpointVolume)o; try { vol.RegisterControlChangeNotify(avisoVolume); } catch { } idAtual = id; nomeAtual = Nome(d);
             }
             Marshal.ReleaseComObject(d);
         }

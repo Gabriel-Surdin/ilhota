@@ -312,13 +312,13 @@
   // ---------------------------------------------------------------- o que o programa manda
   function visual(c) { document.documentElement.classList.toggle('clara', c.visual === 'clara'); var cor = /^#[0-9a-f]{6}$/i.test(c.cor || '') ? c.cor : '#ffffff', r = parseInt(cor.slice(1), 16), luz = ((r >> 16) * 299 + (r >> 8 & 255) * 587 + (r & 255) * 114) / 1000; if (c.visual === 'clara' && luz > 185) { cor = '#1f4fe0'; luz = 90; } document.documentElement.style.setProperty('--cor', cor); document.documentElement.style.setProperty('--cor-txt', luz > 150 ? '#000' : '#fff'); }
   window.exp = {
-    comecar: function (c, i) { cfg = c.explorador && typeof c.explorador === 'object' ? c.explorador : {}; visual(c); document.body.classList.toggle('max', !!i.max); prontas = true; novaAba(i.caminho || 'inicio'); lugaresNovos(); area.focus(); this.maximizada(i.max); },
+    comecar: function (c, i) { cfg = c.explorador && typeof c.explorador === 'object' ? c.explorador : {}; visual(c); document.body.classList.toggle('max', !!i.max); prontas = true; novaAba(i.caminho || 'inicio'); if (i.marcar && i.marcar.length) A().marcar = i.marcar; lugaresNovos(); area.focus(); this.maximizada(i.max); },
     config: function (c) { visual(c); var n = c.explorador; if (n && JSON.stringify(n) !== JSON.stringify(cfg)) { cfg = n; if (abas.length) { abas.forEach(ordenar); desenharLado(); desenhar(); } } },
     resposta: function (n, d) { var f = espera[n]; delete espera[n]; if (f) f(d); },
     andou: function (n, t, f) { if (obras[n]) obras[n].anda(t, f); },
     achou: function (n, l, fim) { var a = A(); if (n !== numQ || !a.q) return; a.lista = (a.lista || []).concat(l.map(function (x) { return { n: x[0], p: x[1], t: x[2], m: x[3], o: x[4], c: x[5] }; })); a.achados = a.lista; if (fim) a.procurando = false; ordenar(a); desenhar(); },
     mudou: function (l) { abas.forEach(function (a) { if (l.indexOf(a.caminho) >= 0 && !(editando && a === A()) && !a.achados) carregar(a); }); },
-    abrirAba: function (p) { if (abas.length === 1 && inicio()) ir(p); else { var i = abas.findIndex(function (a) { return a.caminho.toLowerCase() === p.toLowerCase(); }); if (i >= 0) trocarAba(i); else { at = abas.length - 1; novaAba(p); desenharTudo(); } } },
+    abrirAba: function (p, l) { l = l && l.length ? l : null; if (abas.length === 1 && inicio()) ir(p, false, null, l); else { var i = abas.findIndex(function (a) { return a.caminho.toLowerCase() === p.toLowerCase(); }); if (i >= 0) { trocarAba(i); if (l) { A().marcar = l; carregar(A()); } } else { at = abas.length - 1; novaAba(p); if (l) A().marcar = l; desenharTudo(); } } },
     maximizada: function (m) { document.body.classList.toggle('max', m); $('[data-jan=maximizar]').innerHTML = svg(m ? 'restaura' : 'maxim', 15); },
     arrastou: function () { document.body.classList.remove('levando'); gesto = null; marcaAlvo(null); },
     soltos: function (l, d, modo) { if (!l.length || !d || d === 'inicio') return; if (d === 'lixeira') { fazer('lixeira', l, null); return; } fazer(modo || (raiz(l[0]) === raiz(d) ? 'mover' : 'copiar'), l, d); }

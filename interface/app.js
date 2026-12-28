@@ -2335,12 +2335,12 @@
   }
   // 0.28: cada coisa que a Ilhota faz no lugar do Windows, com a sua chave
   function trocaCfg() { return config.trocas && typeof config.trocas === 'object' ? config.trocas : (config.trocas = {}); }
-  var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false };
+  var TROCAS_PADRAO = { volume: true, print: true, printTecla: false, colar: true, encaixe: true, explorador: true, pastas: false, janelas: true };
   function trocaOn(k) { var v = trocaCfg()[k]; return v === undefined ? TROCAS_PADRAO[k] : v === true; }
   function telaLugar() {
     var l = function (k, nome, txt, filha) { return linhaChave('<span><b>' + nome + '</b>' + (txt ? '<span class="fraco">' + txt + '</span>' : '') + '</span>', 'troca', k, trocaOn(k), filha); };
     var vao = trocaCfg().vao === undefined ? 8 : trocaCfg().vao, mesa = config.mesa || {}, tem = function (t) { return (mesa.pecas || []).some(function (p) { return p.t === t; }); };
-    return cartao('ARQUIVOS', l('explorador', 'Explorador da Ilhota', 'Abre com Win+E.') + (trocaOn('explorador') ? l('pastas', 'Pastas também abrem nele', 'Vale para as pastas abertas na área de trabalho e por outros programas.', true) : '') +
+    return cartao('ARQUIVOS', l('explorador', 'Explorador da Ilhota', 'Abre com Win+E.') + (trocaOn('explorador') ? l('pastas', 'Pastas também abrem nele', 'Vale para as pastas abertas na área de trabalho e por outros programas.', true) + (trocaOn('pastas') ? l('janelas', 'Trocar também as janelas que abrirem no do Windows', 'Por exemplo, “Mostrar na pasta” do navegador. Painel de Controle, celular e rede continuam no do Windows.', true) : '') : '') +
         '<button class="botao aj-solto" data-explorador>Abrir o explorador</button>') +
       cartao('TECLADO', l('volume', 'Volume', 'Mostra o nosso ao usar as teclas de volume. Com Shift, muda o brilho do monitor onde está o mouse.') +
         l('print', 'Print', 'Win+Shift+S.') + (trocaOn('print') ? l('printTecla', 'Usar também a tecla Print Screen', 'Desligue o Lightshot antes, se ele usar essa tecla.', true) : '') +
@@ -2348,10 +2348,18 @@
       cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, ou use Win+Z.') +
         (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) : '')) +
       cartao('ÁREA DE TRABALHO', '<span class="fraco aj-ajuda">As peças ficam atrás dos programas. Arraste para mudar de lugar; botão direito muda o tamanho ou tira.</span>' +
-        MESA_PECAS.map(function (p) { return linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'mesaPeca', p[0], tem(p[0])); }).join('') +
+        MESA_PECAS.map(function (p) { return linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'mesaPeca', p[0], tem(p[0])) + (tem(p[0]) ? mesaOnde(p[0]) : ''); }).join('') +
+        (mesa.pecas && mesa.pecas.length ? linhaOpcoes('Fundo', segsHtml('data-mesa="fundo" data-v', [['sim', 'Com fundo'], ['nao', 'Sem fundo']], mesa.fundo === 'nao' ? 'nao' : 'sim'), 'Para mudar uma só, clique nela com o botão direito.') +
+          linhaOpcoes('Cores', segsHtml('data-mesa="tema" data-v', [['ilhota', 'Iguais às da Ilhota'], ['escura', 'Escuras'], ['clara', 'Claras']], mesa.tema || 'ilhota')) +
+          linhaOpcoes('Ao arrastar', segsHtml('data-mesa="alinhar" data-v', [['guias', 'Guias'], ['grade', 'Grade'], ['livre', 'Livre']], mesa.alinhar || 'guias'), { grade: 'Encaixa numa grade.', livre: 'Fica onde você soltar.' }[mesa.alinhar] || 'Mostra linhas e puxa para o centro, as bordas e as outras peças.') : '') +
         linhaChave('<span><b>Esconder os ícones do Windows</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('lugar');
   }
   var MESA_PECAS = [['relogio', 'relogio', 'Relógio grande'], ['tempo', 'nuvem-sol', 'Tempo'], ['calendario', 'agenda', 'Calendário'], ['musica', 'musica', 'Música'], ['nota', 'nota', 'Nota'], ['atalhos', 'pasta', 'O que está na área de trabalho']];
+  // com mais de um monitor, cada peça escolhe onde aparece
+  function mesaOnde(t) {
+    var ts = info.telas || []; if (ts.length < 2) return ''; var p = config.mesa.pecas.filter(function (x) { return x.t === t; })[0];
+    return '<div class="aj-linha aj-dentro"><span class="fraco">Aparece em</span>' + segsHtml('data-mesa-tela="' + t + '" data-v', ts.map(function (c, i) { return [c, i ? 'Tela ' + (i + 1) : 'Principal']; }).concat([['todas', ts.length > 2 ? 'Todas' : 'Nas duas']]), p.tela === 'todas' || ts.indexOf(p.tela) >= 0 ? p.tela : ts[0]) + '</div>';
+  }
   function mesaTroca(t) {
     var m = config.mesa && typeof config.mesa === 'object' ? config.mesa : (config.mesa = {}); if (!Array.isArray(m.pecas)) m.pecas = [];
     if (m.pecas.some(function (p) { return p.t === t; })) m.pecas = m.pecas.filter(function (p) { return p.t !== t; });
@@ -2514,6 +2522,8 @@
     var mo = e.target.closest('[data-modo]');
     if (mo) { config.modoIlha = mo.dataset.modo; salvar(); aplicarModo(); desenharConteudo(); return; }
     if (e.target.closest('[data-explorador]')) { fechar(); enviar({ tipo: 'explorador' }); return; }
+    var mt = e.target.closest('button[data-mesa-tela]'); if (mt) { config.mesa.pecas.forEach(function (p) { if (p.t === mt.dataset.mesaTela) p.tela = mt.dataset.v; }); salvar(); manterRolagem(desenharConteudo); return; }
+    var mz = e.target.closest('button[data-mesa]'); if (mz) { config.mesa[mz.dataset.mesa] = mz.dataset.v; if (mz.dataset.mesa === 'fundo') config.mesa.pecas.forEach(function (p) { delete p.f; }); salvar(); manterRolagem(desenharConteudo); return; }
     var va = e.target.closest('[data-vao]'); if (va) { trocaCfg().vao = +va.dataset.vao; salvar(); manterRolagem(desenharConteudo); return; }
     var ch = e.target.closest('[data-chave]');
     if (ch) { trocarChave(ch.dataset.chave, ch.dataset.id); return; }
@@ -3620,7 +3630,6 @@
   function faixaForca() { var v = config.faixaBlur; return typeof v === 'number' ? Math.max(1, Math.min(100, v)) : 60; }
   function mandarFaixa() { var v = config.faixaOn === true ? faixaForca() : 0; if (!configCarregada || v === faixaMandada) return; faixaMandada = v; enviar({ tipo: 'faixa', v: v }); }
   function faixaHtml() {
-    if (info.blurDisponivel !== true) return '';
     if (faixaSem) return '<span class="fraco aj-ajuda">O desfoque do fundo não funciona neste PC.</span>';
     return linhaChave('<span><b>Borrar o fundo com app maximizado</b><span class="fraco">O papel de parede em volta fica desfocado. Vale para a ilha e a dock.</span></span>', 'faixaOn', '', config.faixaOn === true) +
       (config.faixaOn === true ? '<div class="aj-medida" style="margin-bottom:8px"><span>Intensidade</span>' + deslizanteHtml('faixa', faixaForca(), false, false, 'Intensidade do desfoque') + '<span class="num-peq" data-num="faixa">' + faixaForca() + '</span></div>' : '');

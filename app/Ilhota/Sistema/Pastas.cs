@@ -42,13 +42,13 @@ static class Pastas
     public static void Ouvir(Action<string> abrir) => Task.Run(async () =>
     {
         while (true)
-            try { using var s = new NamedPipeServerStream(Tubo, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly); await s.WaitForConnectionAsync(); using var r = new StreamReader(s); string p = await r.ReadToEndAsync(); if (Directory.Exists(p)) abrir(p); }
+            try { using var s = new NamedPipeServerStream(Tubo, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly); await s.WaitForConnectionAsync(); using var r = new StreamReader(s); string p = await r.ReadToEndAsync(); if (p == "" || Directory.Exists(p)) abrir(p); }
             catch { await Task.Delay(500); }
     });
     public static void Pedir(string p)
     {
         // "C:\" chega como C:" por causa da barra antes das aspas
-        p = p.Trim().TrimEnd('"'); if (p.Length == 2 && p[1] == ':') p += "\\";
+        p = p.Trim().TrimEnd('"'); if (p == "inicio") p = ""; // o atalho "Arquivos" do menu Iniciar if (p.Length == 2 && p[1] == ':') p += "\\";
         try { AllowSetForegroundWindow(-1); using var c = new NamedPipeClientStream(".", Tubo, PipeDirection.Out, PipeOptions.CurrentUserOnly); c.Connect(700); using var w = new StreamWriter(c); w.Write(p); return; } catch { }
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + p + "\"") { UseShellExecute = false }); } catch { }
     }

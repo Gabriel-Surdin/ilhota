@@ -28,9 +28,10 @@ sealed class Janela : Form
     FundoBarraBlur fundoBlur;
     FundoBarraBlur fundoVidro; // 0.19: visual Vidro — desfoque atrás do painel aberto
     // 0.28.1: a faixa do papel de parede em volta da ilha e da dock (espaço reservado) borrada quando há app maximizado
-    readonly FundoBarraBlur[] faixas = new FundoBarraBlur[2]; bool faixaFalhou; int faixaBlur;
+    readonly PapelBorrado[] papeis = new PapelBorrado[2]; readonly FundoBarraBlur[] faixas = new FundoBarraBlur[2]; bool faixaFalhou; int faixaBlur;
     public bool QuerFaixa => faixaBlur > 0;
     void SoltarFaixas() { for (int i = 0; i < 2; i++) { faixas[i]?.Dispose(); faixas[i] = null; } }
+    void SoltarPapeis() { for (int i = 0; i < 2; i++) { papeis[i]?.Dispose(); papeis[i] = null; } }
     // Sem placa de vídeo o Windows entrega preto no lugar do desfoque: melhor o papel de parede nítido do que uma tarja preta.
     static bool Preto(Rectangle r)
     {
@@ -58,17 +59,20 @@ sealed class Janela : Form
     }
     public void Faixas(bool maximizado)
     {
-        if (faixaFalhou || (faixaBlur <= 0 && faixas[0] == null && faixas[1] == null)) return;
+        if (faixaBlur <= 0) { SoltarPapeis(); SoltarFaixas(); return; }
         try
         {
-            bool on = maximizado && faixaBlur > 0 && Visible && IsHandleCreated && !escondendo && FundoBarraBlur.Disponivel;
+            bool on = maximizado && Visible && IsHandleCreated && !escondendo, doWindows = FundoBarraBlur.Disponivel && !faixaFalhou;
             var b = tela.Bounds; var bw = Barra.Espessura(b); int ilhaAlt = Math.Max(0, reserva);
             var topo = new Rectangle(b.Left, b.Top + bw.cima, b.Width, Embaixo ? 0 : ilhaAlt);
             int alt = EmBaixo; var baixo = new Rectangle(b.Left, b.Bottom - bw.baixo - alt, b.Width, alt);
             for (int i = 0; i < 2; i++)
             {
                 var r = i == 0 ? topo : baixo;
-                if (!on || r.Height <= 0) { faixas[i]?.Esconder(); continue; }
+                if (!on || r.Height <= 0) { faixas[i]?.Esconder(); papeis[i]?.Esconder(); continue; }
+                papeis[i] ??= new PapelBorrado(); papeis[i].Mostrar(r, b, faixaBlur);
+                if (papeis[i].Serve) { faixas[i]?.Esconder(); continue; }
+                if (!doWindows) continue;
                 if (faixas[i] == null) { faixas[i] = new FundoBarraBlur(faixaBlur); if (!Preto(r)) ConferirPreto(r); }
                 faixas[i].MostrarAtras(r, faixaBlur);
             }
@@ -192,7 +196,7 @@ sealed class Janela : Form
         web.NavigationCompleted += (s, a) =>
         {
             pronta = true;
-            var info = new Dictionary<string, object> { ["versao"] = Dados.Versao, ["principal"] = tela.Primary, ["comWindows"] = ComWindows(), ["blurDisponivel"] = BlurDisponivel };
+            var info = new Dictionary<string, object> { ["versao"] = Dados.Versao, ["principal"] = tela.Primary, ["comWindows"] = ComWindows(), ["blurDisponivel"] = BlurDisponivel, ["telas"] = Screen.AllScreens.OrderBy(t => t.Primary ? 0 : 1).ThenBy(t => t.Bounds.Left).Select(t => t.Bounds.Left + ":" + t.Bounds.Width) };
             Js($"window.ilhota && ilhota.iniciar({Dados.LerConfig()}, {JsonSerializer.Serialize(info)})");
             barraWinMandada = ""; // página nova: manda de novo a barra do Windows na próxima conferida
             Js($"window.ilhota && ilhota.atualizacao({JsonSerializer.Serialize(Atualizacao.Estado())})");
@@ -428,7 +432,7 @@ sealed class Janela : Form
             case "mostrarNaPasta":
                 {
                     string c = m.GetProperty("caminho").GetString();
-                    try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + c + "\""); } catch (Exception e) { Dados.Log("mostrar na pasta: " + e.Message); }
+                    try { if (gerente.ExploradorLigado) gerente.AbrirPasta(Path.GetDirectoryName(c), new[] { c }); else System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + c + "\""); } catch (Exception e) { Dados.Log("mostrar na pasta: " + e.Message); }
                     break;
                 }
             case "arquivosConferir":
@@ -511,7 +515,7 @@ sealed class Janela : Form
                     break;
                 }
             case "pratTirar": { string c = m.GetProperty("caminho").GetString(); EmSegundoPlano(() => { Sistema.Prateleira.Tirar(c); Js_("ilhota.prateleira", Sistema.Prateleira.Estado()); return Task.CompletedTask; }); break; }
-            case "pratAbrirPasta": { var pp = Sistema.Prateleira.Pasta(); if (pp != null) try { System.Diagnostics.Process.Start("explorer.exe", "\"" + pp + "\""); } catch { } break; }
+            case "pratAbrirPasta": { var pp = Sistema.Prateleira.Pasta(); if (pp != null && gerente.ExploradorLigado) gerente.AbrirPasta(pp); else if (pp != null) try { System.Diagnostics.Process.Start("explorer.exe", "\"" + pp + "\""); } catch { } break; }
             case "agenda":
                 {
                     var urls = m.GetProperty("urls").EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
@@ -1366,13 +1370,13 @@ sealed class Janela : Form
 
     protected override void OnHandleDestroyed(EventArgs e)
     {
-        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas();
+        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas(); SoltarPapeis();
         base.OnHandleDestroyed(e);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas();
+        fundoBlur?.Dispose(); fundoBlur = null; fundoVidro?.Dispose(); fundoVidro = null; SoltarFaixas(); SoltarPapeis();
         TirarAppBar(); barraDock?.Tirar();
         base.OnFormClosed(e);
         gerente.JanelaFechada(this);

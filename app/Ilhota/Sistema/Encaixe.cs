@@ -13,6 +13,8 @@ static class Encaixe
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Nativo.RECT r);
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
+
     static Gerente gerente; static IntPtr gancho; static Aviso proc;
     static readonly System.Windows.Forms.Timer relogio = new() { Interval = 25 };
     static IntPtr arrastando, daTecla; static Size tamanho; static Janela onde; static int sobre = -1;
@@ -36,12 +38,13 @@ static class Encaixe
         }
         else if (arrastando != IntPtr.Zero)
         {
-            var alvo = arrastando; arrastando = IntPtr.Zero; relogio.Stop();
+            var alvo = arrastando; arrastando = IntPtr.Zero; relogio.Stop(); NoLugar.Soltou();
             var z = onde != null ? Acha(Cursor.Position) : null; var tela = onde?.Area ?? Rectangle.Empty;
             Esconder();
             if (z != null && (GetAsyncKeyState(0x1B) & 0x8000) == 0) Por(alvo, z, tela);
         }
     }
+    public static bool Andando => arrastando != IntPtr.Zero && mudouLugar; static int passos;
     static int anotados; static bool eraMax, mudouLugar; static Point lugar;
     static Size Tam(IntPtr h) { GetWindowRect(h, out var r); return new Size(r.R - r.L, r.B - r.T); }
 
@@ -51,6 +54,7 @@ static class Encaixe
         if (!Nativo.IsWindow(arrastando)) { arrastando = IntPtr.Zero; Esconder(); return; }
         // esticar pela borda muda o tamanho; mover, só o lugar (a maximizada volta ao tamanho dela ao ser puxada)
         if (!mudouLugar) { GetWindowRect(arrastando, out var r); if (new Size(r.R - r.L, r.B - r.T) != tamanho) { arrastando = IntPtr.Zero; relogio.Stop(); return; } if (r.L == lugar.X && r.T == lugar.Y) return; mudouLugar = true; }
+        if (++passos % 3 == 0) NoLugar.Arrastando();
         var p = Cursor.Position; var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(p)); if (j == null || !j.Pronta) return;
         double k = j.DeviceDpi / 96.0; var b = j.Retangulo;
         bool perto = p.Y - b.Top < 90 * k && Math.Abs(p.X - (b.Left + b.Width / 2)) < 340 * k;
@@ -134,6 +138,8 @@ static class Encaixe
                 if (int.TryParse(File.ReadAllText(guarda), out int v)) k.SetValue("EnableSnapBar", v, Microsoft.Win32.RegistryValueKind.DWord); else k.DeleteValue("EnableSnapBar", false);
                 File.Delete(guarda);
             }
+            // sem este aviso, o Windows só lê a escolha na próxima vez que a pessoa entrar
+            Task.Run(() => { foreach (var s in new[] { "TraySettings", "EnableSnapBar" }) SendMessageTimeout((IntPtr)0xFFFF, 0x1A, IntPtr.Zero, s, 2, 150, out _); });
         }
         catch (Exception e) { Dados.Log("encaixe (Windows): " + e.Message); }
     }

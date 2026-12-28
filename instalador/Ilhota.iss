@@ -43,6 +43,7 @@ Source: "{#Origem}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 
 [Icons]
 Name: "{userprograms}\Ilhota"; Filename: "{app}\Ilhota.exe"
+Name: "{userprograms}\Arquivos da Ilhota"; Filename: "{app}\Ilhota.exe"; Parameters: "--pasta inicio"; IconFilename: "{app}\interface\explorador.ico"; AppUserModelID: "Ilhota.Arquivos"
 Name: "{userprograms}\Devolver a barra do Windows"; Filename: "{app}\Ilhota.exe"; Parameters: "--fechar"; IconFilename: "{sys}\shell32.dll"; IconIndex: 39
 
 [Registry]

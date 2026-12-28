@@ -8,7 +8,7 @@ namespace Ilhota;
 sealed partial class Gerente
 {
     // ---------- o que está ligado (config.trocas)
-    bool tVolume = true, tPrint = true, tPrintTecla, tColar = true, tEncaixe = true, tExplorador = true, tPastas;
+    bool tVolume = true, tPrint = true, tPrintTecla, tColar = true, tEncaixe = true, tExplorador = true, tPastas, tJanelas = true;
     static bool Liga(JsonElement t, string k, bool padrao) => t.ValueKind == JsonValueKind.Object && t.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.True : padrao;
     void LerTrocas(string json)
     {
@@ -17,7 +17,7 @@ sealed partial class Gerente
             using var d = JsonDocument.Parse(json);
             d.RootElement.TryGetProperty("trocas", out var t);
             tVolume = Liga(t, "volume", true); tPrint = Liga(t, "print", true); tPrintTecla = Liga(t, "printTecla", false); tColar = Liga(t, "colar", true);
-            bool enc = Liga(t, "encaixe", true); tExplorador = Liga(t, "explorador", true); bool pastas = Liga(t, "pastas", false);
+            bool enc = Liga(t, "encaixe", true); tExplorador = Liga(t, "explorador", true); bool pastas = Liga(t, "pastas", false); tJanelas = Liga(t, "janelas", true);
             if (enc != tEncaixe || !encaixeLido) { tEncaixe = enc; encaixeLido = true; Sistema.Encaixe.BarraDoWindows(!enc); }
             if (pastas != tPastas || !pastasLidas) { tPastas = pastas; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(pastas)); }
             AcertarTrocas();
@@ -38,7 +38,8 @@ sealed partial class Gerente
     {
         Sistema.Tecla.Atalho = o => contexto?.Post(_ => Atalho(o), null);
         Sistema.Encaixe.Comecar(this);
-        Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p); }, null));
+        Sistema.NoLugar.Comecar(() => Sistema.Tecla.PodeVolume, MostrarVolume, () => !saindo && tExplorador && tPastas && tJanelas, (p, l) => { if (!saindo) AbrirPasta(p == "" ? null : p, l, true); });
+        Sistema.Pastas.Ouvir(p => contexto?.Post(_ => { if (!saindo) AbrirPasta(p == "" ? null : p); }, null));
         // a última imagem de cada janela, para as minimizadas no Alt+Tab (nada com jogo ou filme em tela cheia)
         Sistema.Retratos.Comecar(h => altTabLigado && !saindo && cheiosAntes.Count == 0 && !JanelasNossas().Contains(h));
         LerTrocas(Dados.LerConfig());
@@ -189,17 +190,17 @@ sealed partial class Gerente
 
     // ---------- explorador
     readonly List<Explorador> exploradores = new();
-    public void AbrirPasta(string caminho)
+    public void AbrirPasta(string caminho, string[] marcados = null, bool deFora = false)
     {
         // Win+E com o explorador já aberto e fora da frente: só traz ele
-        if (caminho == null && exploradores.Count > 0 && !exploradores.Any(x => x.Handle == Nativo.GetForegroundWindow())) { exploradores[^1].ParaFrente(); return; }
-        if (caminho != null && exploradores.Count > 0) { exploradores[^1].AbrirAba(caminho); return; }
-        NovoExplorador(caminho);
+        if (caminho == null && exploradores.Count > 0 && (deFora || !exploradores.Any(x => x.Handle == Nativo.GetForegroundWindow()))) { exploradores[^1].ParaFrente(); return; }
+        if (caminho != null && exploradores.Count > 0) { exploradores[^1].AbrirAba(caminho, marcados); return; }
+        NovoExplorador(caminho, marcados);
     }
-    public void NovoExplorador(string caminho)
+    public void NovoExplorador(string caminho, string[] marcados = null)
     {
-        var e = new Explorador(this, caminho, exploradores.LastOrDefault()); exploradores.Add(e);
-        e.FormClosed += (_, _) => exploradores.Remove(e); e.Show(); e.ParaFrente();
+        var e = new Explorador(this, caminho, exploradores.LastOrDefault(), marcados); exploradores.Add(e);
+        IntPtr h = IntPtr.Zero; e.FormClosed += (_, _) => { exploradores.Remove(e); Sistema.Janelas.Arquivos.Remove(h); }; e.Show(); Sistema.Janelas.Arquivos.Add(h = e.Handle); e.ParaFrente();
     }
     public bool EhExplorador(IntPtr h) => exploradores.Any(x => x.IsHandleCreated && x.Handle == h) || mesas.Any(x => x.IsHandleCreated && x.Handle == h);
     public bool ExploradorLigado => tExplorador;
@@ -235,7 +236,7 @@ sealed partial class Gerente
     public void MesaMudou(string json) => janelas.FirstOrDefault()?.JsDeFora("window.trocas && trocas.guardar('mesa'," + json + ")");
     void FecharTrocas()
     {
-        Sistema.Encaixe.Parar(); Sistema.Retratos.Parar();
+        Sistema.Encaixe.Parar(); Sistema.NoLugar.Parar(); Sistema.Retratos.Parar();
         foreach (var x in mesas.ToArray()) try { x.Close(); } catch { } mesas.Clear();
         foreach (var x in exploradores.ToArray()) try { x.Close(); } catch { }
     }

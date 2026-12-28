@@ -17,10 +17,11 @@ sealed class Explorador : Form
     readonly Dictionary<string, FileSystemWatcher> vigias = new(); readonly System.Windows.Forms.Timer avisar = new() { Interval = 180 }; readonly HashSet<string> mudaram = new();
     CancellationTokenSource procura; readonly Dictionary<int, CancellationTokenSource> andando = new(); string[] arrastados;
 
-    public Explorador(Gerente g, string caminho, Explorador vizinho)
+    string[] marcar;
+    public Explorador(Gerente g, string caminho, Explorador vizinho, string[] marcados = null)
     {
-        gerente = g; primeira = caminho; Text = "Arquivos"; BackColor = Color.Black; StartPosition = FormStartPosition.Manual; MinimumSize = new Size(560, 400);
-        try { Icon = new Icon(Path.Combine(Dados.Programa, "interface", "icone.ico")); } catch { }
+        gerente = g; primeira = caminho; marcar = marcados; Text = "Arquivos"; BackColor = Color.Black; StartPosition = FormStartPosition.Manual; MinimumSize = new Size(560, 400);
+        try { Icon = new Icon(Path.Combine(Dados.Programa, "interface", "explorador.ico")); } catch { }
         var a = Screen.FromPoint(Cursor.Position).WorkingArea; float k = DeviceDpi / 96f; int w = Math.Min(a.Width - 40, (int)(1120 * k)), h = Math.Min(a.Height - 40, (int)(700 * k));
         var r = new Rectangle(a.Left + (a.Width - w) / 2, a.Top + (a.Height - h) / 2, w, h);
         try { var p = File.ReadAllText(Lugar).Split(',').Select(int.Parse).ToArray(); var x = new Rectangle(p[0], p[1], p[2], p[3]); if (Screen.AllScreens.Any(t => { var c = Rectangle.Intersect(t.WorkingArea, x); return c.Width > 200 && c.Height > 200; })) r = x; if (p[4] == 1) WindowState = FormWindowState.Maximized; } catch { }
@@ -49,7 +50,7 @@ sealed class Explorador : Form
             c.FrameNavigationStarting += (_, a) => { if (!a.Uri.StartsWith(ARQ) && a.Uri != "about:blank") a.Cancel = true; };
             c.NewWindowRequested += (_, a) => a.Handled = true;
             c.WebMessageReceived += Chegou;
-            c.NavigationCompleted += (_, _) => { pronta = true; Js("exp.comecar(" + Dados.LerConfig() + "," + JsonSerializer.Serialize(new { caminho = primeira, max = WindowState == FormWindowState.Maximized, versao = Dados.Versao }) + ")"); foreach (var s in espera) Js(s); espera.Clear(); };
+            c.NavigationCompleted += (_, _) => { pronta = true; Js("exp.comecar(" + Dados.LerConfig() + "," + JsonSerializer.Serialize(new { caminho = primeira, marcar, max = WindowState == FormWindowState.Maximized, versao = Dados.Versao }) + ")"); foreach (var s in espera) Js(s); espera.Clear(); };
             c.Navigate(CASA);
         }
         catch (Exception x) { Dados.Log("explorador: " + x); }
@@ -59,7 +60,7 @@ sealed class Explorador : Form
     void JsDeFora(string s) { try { if (IsHandleCreated) BeginInvoke(() => Js(s)); } catch { } }
     void Responder(JsonElement n, object o) => JsDeFora("exp.resposta(" + n.GetRawText() + "," + JsonSerializer.Serialize(o) + ")");
     public void Config(string json) => JsDeFora("exp.config(" + json + ")");
-    public void AbrirAba(string p) { Js("exp.abrirAba(" + JsonSerializer.Serialize(p) + ")"); ParaFrente(); }
+    public void AbrirAba(string p, string[] marcados = null) { Js("exp.abrirAba(" + JsonSerializer.Serialize(p) + "," + JsonSerializer.Serialize(marcados) + ")"); ParaFrente(); }
     public void ParaFrente() { if (WindowState == FormWindowState.Minimized) Nativo.ShowWindow(Handle, 9); Activate(); Sistema.Janelas.Focar(Handle); wv.Focus(); }
 
     // ---------------------------------------------------------------- arquivos para a página: miniaturas, ícones e a espiada
@@ -120,7 +121,7 @@ sealed class Explorador : Form
                 case "abrir": Abrir(n, p); break;
                 case "abrirCom": Rodar("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + p); break;
                 case "terminal": Rodar("cmd.exe", "", p); break;
-                case "mostrar": Rodar("explorer.exe", "/select,\"" + p + "\""); break;
+                case "mostrar": Sistema.NoLugar.Deixar(); Rodar("explorer.exe", "/select,\"" + p + "\""); break;
                 case "propriedades": Sistema.MenuDoWindows.Propriedades(Handle, p); break;
                 case "menu": { var l = Lista(m); var pt = Cursor.Position; BeginInvoke(() => { bool fez = Sistema.MenuDoWindows.Mostrar(this, l, pt, out bool renomear); Responder(n, new { fez, renomear }); }); break; }
                 case "criar": Fundo(n, () => Sistema.Arquivos.Criar(p, T(m, "nome"), B(m, "pasta"))); break;

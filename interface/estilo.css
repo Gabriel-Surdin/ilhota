@@ -1405,7 +1405,7 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .mc-perigo { color: var(--erro); } .mc-item:disabled { opacity: .5; cursor: default; background: transparent; }
 body.caixa-solta.caixa-dock .ilha:is(.buscando, .notificando, .bandejando, .calendariando) :is(.busca, .notifs, .bandeja, .calendario-caixa) { top: auto; left: calc(50% + var(--caixa-cx, 0px)); bottom: calc(100% - var(--caixa-base, 0px)); --sai: 16px; }
 .secao > .padrao-btn { flex: none; }
-body.com-dock #bandeja-btn > span { transform: rotate(180deg); }
+body.com-dock #bandeja-btn > span { transform: rotate(180deg); } body.com-dock:has(.ilha.bandejando) #bandeja-btn > span { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) { .dock, .dock-vol { transition: none !important; animation: none !important; } }
 
 /* ---------- 0.28: Alt+Tab */
@@ -1435,3 +1435,4 @@ html:not(.teclado) :focus-visible { outline: none; }
 .dock .pilula-sino > span, #pilula .pilula-sino > span { display: flex; } .dock .pilula-sino svg { width: 19px; height: 19px; } .dock #bandeja-btn > span { display: inline-flex; }
 .dock .pilula-midia { background: transparent; height: var(--ico); margin: 0 4px; color: var(--texto); } .dock .pilula-midia .pm-btn { color: var(--texto); } .dock .pilula-jogo { color: var(--texto); }
 .proc .nome small { display: block; font-size: 12px; font-weight: 400; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj-dentro { min-height: 36px; padding-left: 29px; margin-top: -6px; }

@@ -339,7 +339,7 @@ sealed partial class Gerente : ApplicationContext
         string chave = x.Aumid != "" ? "a:" + x.Aumid + "|" + x.Caminho : "e:" + Sistema.Indice.Carimbo(x.Caminho);
         lock (iconesJanela) if (iconesJanela.TryGetValue(chave, out var ja)) return ja;
         string r = "";
-        try { if (x.Aumid != "") r = Sistema.Indice.Icone("shell:AppsFolder\\" + x.Aumid); else if (!string.IsNullOrEmpty(x.Caminho)) { r = Sistema.Indice.IconeDoPrograma(x.Caminho); if (r == "") r = Sistema.Indice.Icone(x.Caminho); } } catch { }
+        try { if (x.Aumid == Sistema.Janelas.ARQUIVOS) r = "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(Path.Combine(Dados.Programa, "interface", "explorador.png"))); else if (x.Aumid != "") r = Sistema.Indice.Icone("shell:AppsFolder\\" + x.Aumid); else if (!string.IsNullOrEmpty(x.Caminho)) { r = Sistema.Indice.IconeDoPrograma(x.Caminho); if (r == "") r = Sistema.Indice.Icone(x.Caminho); } } catch { }
         if (r == "") r = Sistema.Som.Icone(x.Caminho);
         lock (iconesJanela) iconesJanela[chave] = r;
         return r;

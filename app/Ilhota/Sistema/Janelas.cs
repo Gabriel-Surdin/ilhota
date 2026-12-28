@@ -61,6 +61,9 @@ static class Janelas
         return r;
     }
 
+    // as janelas do nosso explorador: nome, ícone e lugar na fila próprios, separados da Ilhota
+    public static readonly HashSet<IntPtr> Arquivos = new(); public const string ARQUIVOS = "Ilhota.Arquivos";
+
     // ---------------------------------------------------------------- lista
     public static List<Info> Listar(ICollection<IntPtr> nossas)
     {
@@ -86,6 +89,7 @@ static class Janelas
             string aumid = AumidDe(pidReal); if (aumid == "" && classe == "ApplicationFrameWindow") aumid = Saltos.AumidJanela(h);
             string app = caminho != "" ? Processos.Descricao(caminho) : "";
             if (app == "") app = caminho != "" ? Path.GetFileNameWithoutExtension(caminho) : sb.ToString();
+            if (Arquivos.Contains(h)) { app = "Arquivos"; aumid = ARQUIVOS; caminho = ""; }
             var tela = Screen.FromHandle(h);
             l.Add(new Info(h.ToInt64(), sb.ToString(), app, caminho, IsIconic(h), h == frente, tela.DeviceName, aumid));
             return true;

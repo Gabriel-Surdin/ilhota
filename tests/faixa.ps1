@@ -1,7 +1,7 @@
 ﻿# Windows mais novo (o desfoque só existe a partir do 11): instala a Ilhota e confere a faixa borrada com app maximizado.
 param([string]$Instalador, [string]$Fotos)
 $ErrorActionPreference = 'Stop'; New-Item -ItemType Directory $Fotos -Force | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace F -Name M -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint p, string v, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);'
+Add-Type -Namespace F -Name M -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint p, string v, uint f); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
 function Exige($c, $t) { if ($c) { Write-Host "[teste] ok: $t" } else { throw "FALHOU: $t" } }
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 function Foto($n) { $m = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($m); $g.CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$Fotos\faixa-$n.png"); $s = New-Object IO.MemoryStream; $j = New-Object Drawing.Bitmap $m, 900, ([int]($b.Height * 900 / $b.Width)); $j.Save($s, [Drawing.Imaging.ImageFormat]::Jpeg); $x = [Convert]::ToBase64String($s.ToArray()); for ($i = 0; $i -lt $x.Length; $i += 4000) { Write-Host "[foto] faixa-$n $($x.Substring($i, [Math]::Min(4000, $x.Length - $i)))" }; $m }
@@ -24,5 +24,15 @@ try {
   Exige ($c.R + $c.G + $c.B -gt 30 -and $c0.R + $c0.G + $c0.B -gt 30) 'a faixa nunca fica preta'
   # sem placa de vídeo não existe desfoque: aí a Ilhota tem que perceber e deixar nítido
   if ($log -match 'entregou preto') { Exige ($c1 -gt 60 -and $c2 -gt 60) 'sem desfoque aqui: percebeu e deixou nítido' } else { Exige ($c1 -lt $s1 / 3 -and $c2 -lt $s2 / 3) 'com app maximizado as duas faixas ficam borradas' }
+  if ($log -match 'entregou preto') { throw 'FALHOU: usou o desfoque do Windows' }
+  # menos intensidade = ainda dá para ver as listras
   $p.Kill(); Start-Sleep 2; $m = Foto 'fim'; Exige ((Listras $m 25) -gt 60) 'fechou o app, voltou a ficar nítido'
-} finally { Get-Content "$env:APPDATA\Ilhota\log.txt" -Tail 40 -ErrorAction SilentlyContinue; (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null }
+  (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null; Start-Sleep 3; $cfg = "$env:APPDATA\Ilhota\config.json"; [IO.File]::WriteAllText($cfg, ([IO.File]::ReadAllText($cfg) -replace '"faixaBlur":\s*70', '"faixaBlur":8')); Start-Process $app; Start-Sleep 15
+  $p = Start-Process "$env:TEMP\jan.exe" -PassThru; Start-Sleep 5; $m = Foto 'fraco'; $f1 = Listras $m 25; Write-Host "intensidade 70: $c1, intensidade 8: $f1"; Exige ($f1 -gt $c1 + 25 -and $f1 -lt $s1 - 15) 'a intensidade muda o borrado'
+  # arrasta uma janela até o alto: a barra de encaixe do Windows não pode aparecer junto
+  [F.M]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; Start-Sleep 1; $c = $b.Width / 2; $q = Get-Process -Id $p.Id; [F.M]::ShowWindow($q.MainWindowHandle, 9) | Out-Null; Start-Sleep 2; $null = Foto 'solta'
+  Add-Type -Namespace F -Name R -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct RC { public int L, T, R, B; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RC r);'
+  $r = New-Object F.R+RC; [F.R]::GetWindowRect($q.MainWindowHandle, [ref]$r) | Out-Null; $x = $r.L + 120; $y = $r.T + 14; [F.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; [F.M]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  for ($i = 1; $i -le 30; $i++) { [F.M]::SetCursorPos($x + ($c - $x) * $i / 30, $y + (6 - $y) * $i / 30) | Out-Null; Start-Sleep -Milliseconds 25 }; for ($i = 0; $i -lt 40; $i++) { [F.M]::SetCursorPos($c + $i % 4, 6 + $i % 3) | Out-Null; Start-Sleep -Milliseconds 50 }
+  $null = Foto 'arrasto'; [F.M]::SetCursorPos($c, 500) | Out-Null; Start-Sleep 1; [F.M]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $p.Kill()
+} finally { Get-Content "$env:APPDATA\Ilhota\log.txt" -Tail 70 -ErrorAction SilentlyContinue; (Start-Process $app '--fechar' -PassThru).WaitForExit(20000) | Out-Null }
