@@ -232,7 +232,8 @@ static class Encaixe
         {
             if (a.IsEmpty) return;
             int v = Vao(); bool cheia = z.w > .99 && z.h > .99;
-            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); return; }
+            // ao voltar da tela cheia, a janela reaparece onde estava: sem isto, o título ficava escondido atrás da ilha
+            if (cheia) { presas.Remove(h); var q = Captura.Visivel(h); if (!Nativo.IsZoomed(h) && !Nativo.IsIconic(h) && q.Top < a.Top + v) Mover(h, new Rectangle(q.X, a.Top + v, q.Width, q.Height), 0); Nativo.ShowWindow(h, 3); return; }
             if (Nativo.IsZoomed(h) || Nativo.IsIconic(h)) Nativo.ShowWindow(h, 9);
             // duas vezes: ao trocar de monitor com escala diferente, a borda invisível muda de tamanho
             var alvo = Cabe(Alvo(z, a, v), h, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);

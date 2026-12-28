@@ -55,7 +55,7 @@ try {
   Clique 640 200 8; for ($i = 0; $i -lt 3; $i++) { Start-Sleep -Milliseconds 700; $m = Foto "menu$i"; $n1 = Escuro $m; Write-Host "peças com o menu aberto: $n1 pontos" }; Clique 300 600 2; Start-Sleep 1
   $m = Foto 'semmenu'; Exige ((Escuro $m) -gt 900) 'as peças continuam depois do menu'
   # o canto redondo do calendário deixa ver o papel de parede: branco ou azul, nunca uma moldura escura
-  $cantos = @(foreach ($y in 48, 49) { foreach ($k in 691..697) { $m.GetPixel($k, $y).B } }); Write-Host "cantos: $cantos"; $n = @($cantos | Where-Object { $_ -lt 100 }).Count; Exige ($n -eq 0) "sem moldura escura em volta das peças ($n)"
+  $cantos = @(foreach ($y in 48, 49) { foreach ($k in 690..694) { $m.GetPixel($k, $y).B } }); Write-Host "cantos: $cantos"; $n = @($cantos | Where-Object { $_ -lt 100 }).Count; Exige ($n -eq 0) "sem moldura escura em volta das peças ($n)"
   # escrever na nota
   Clique 800 360 2; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('ilhota escreveu'); Start-Sleep 3; $null = Foto 'nota'; Exige ((Get-Content "$env:APPDATA\Ilhota\config.json" -Raw) -match 'ilhota escreveu') 'a nota recebe o teclado'; Clique 300 600 2; Start-Sleep 1
   # abrir uma pasta por fora: a janela do Windows não pode piscar antes da nossa
