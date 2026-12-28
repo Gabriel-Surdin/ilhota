@@ -973,12 +973,13 @@ html.v-musica.com-capa body.f-integrada .ilha[data-mgrad="todo"]::after { --cf: 
 .perfil { display: flex; flex-direction: column; gap: 5px; padding: 10px 10px 12px; border: 0; border-radius: 18px; background: var(--card2); cursor: pointer; text-align: left; font-size: 13px; line-height: 1.4; transition: background-color .15s; }
 .perfil:hover { background: var(--card3); } .perfil:active { transform: scale(.99); } .perfil[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cor); }
 .perfil > b { font-size: 15px; margin-top: 5px; } .perfil small { margin-top: auto; font-size: 12.5px; }
-.pf-mini { position: relative; height: 92px; border-radius: 11px; overflow: hidden; background: linear-gradient(#6f9bcf, #eec7a6 62%, #2f6a80 63%); }
-.pf-mini i { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 8px; background: #000; }
-.pf-mini i:nth-child(1) { top: 6px; width: 64px; height: 10px; } .pf-mini.pf-ilha i:nth-child(1) { width: 108px; }
-.pf-mini i:nth-child(2) { bottom: 6px; width: 108px; height: 13px; } .pf-mini.pf-ilha i:nth-child(2) { display: none; }
-.pf-mini.pf-essencial i:nth-child(2) { left: 0; transform: none; bottom: 0; width: 100%; height: 13px; border-radius: 0; background: #eef1f6; }
-.pf-mini i:nth-child(3), .pf-mini i:nth-child(4) { top: 24px; left: 12%; transform: none; width: 34%; height: 42px; border-radius: 5px; background: #f7f8fa; } .pf-mini i:nth-child(4) { left: 54%; display: none; } .pf-mini.pf-completo i:nth-child(4) { display: block; }
+/* sem recorte nem deslocamento por transform: em PC sem placa de vídeo o desenho não aparecia */
+.pf-mini { position: relative; display: block; height: 92px; border-radius: 11px; background: #6f9bcf; background: linear-gradient(#6f9bcf, #eec7a6 62%, #2f6a80 63%); }
+.pf-mini i { position: absolute; left: calc(50% - 32px); border-radius: 8px; background: #000; }
+.pf-mini i:nth-child(1) { top: 6px; width: 64px; height: 10px; } .pf-mini.pf-ilha i:nth-child(1) { left: calc(50% - 54px); width: 108px; }
+.pf-mini i:nth-child(2) { left: calc(50% - 54px); bottom: 6px; width: 108px; height: 13px; } .pf-mini.pf-ilha i:nth-child(2) { display: none; }
+.pf-mini.pf-essencial i:nth-child(2) { left: 0; bottom: 0; width: 100%; height: 13px; border-radius: 0 0 11px 11px; background: #eef1f6; }
+.pf-mini i:nth-child(3), .pf-mini i:nth-child(4) { top: 24px; left: 12%; width: 34%; height: 42px; border-radius: 5px; background: #f7f8fa; } .pf-mini i:nth-child(4) { left: 54%; display: none; } .pf-mini.pf-completo i:nth-child(4) { display: block; }
 .painel.abrindo .abas, .painel.abrindo .cena { display: none; }
 .abertura { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 4px 18px 8px; } .abertura h1 { margin: 0 0 18px; font: 700 28px/1.15 'Space Grotesk', sans-serif; }
 .ab-meio { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px; } .ab-meio .perfis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ab-meio .pf-mini { height: 118px; } .ab-meio .pf-mini :is(i:nth-child(3), i:nth-child(4)) { height: 58px; } .ab-meio .visual { background: var(--card); } .ab-meio .perfil { background: var(--card); } .ab-meio :is(.visual, .perfil):hover { background: var(--card2); }
