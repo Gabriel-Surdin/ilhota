@@ -2352,7 +2352,7 @@
       cartao('TECLADO', l('volume', 'Volume', 'Mostra o nosso ao usar as teclas de volume. Com Shift, muda o brilho do monitor onde está o mouse.') +
         l('print', 'Print', 'Win+Shift+S.') + (trocaOn('print') ? l('printTecla', 'Usar também a tecla Print Screen', 'Desligue o Lightshot antes, se ele usar essa tecla.', true) : '') +
         l('colar', 'Copiados', 'Win+V: escolha e ele já cola.')) +
-      cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, ou use Win+Z.') +
+      cartao('JANELAS', l('encaixe', 'Encaixe', 'Arraste uma janela até a ilha, um lado ou um canto da tela, ou use Win+Z.') +
         (trocaOn('encaixe') ? linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) + l('completar', 'Sugerir outra janela para o espaço que sobrar', '', true) : '')) +
       cartao('ÁREA DE TRABALHO', linhaOpcoes('Peças', '<button class="botao" data-mesa-editar>' + svg('lapis', 15) + 'Editar</button>', 'Relógio, tempo, calendário, música, nota e atalhos, atrás dos programas.') +
         linhaChave('<span><b>Esconder os ícones do Windows</b></span>', 'mesaIcones', '', mesa.semIcones === true)) + botaoPadrao('lugar');

@@ -24,9 +24,9 @@ static class Encaixe
     public static void Comecar(Gerente g)
     {
         gerente = g; proc = Chegou; gancho = SetWinEventHook(0x000A, 0x000B, IntPtr.Zero, proc, 0, 0, 0); // começou/acabou de mover
-        relogio.Tick += (_, _) => Passo();
+        relogio.Tick += (_, _) => Passo(); Janelas.MudouFrente += AcertarBeiras;
     }
-    public static void Parar() { relogio.Stop(); if (gancho != IntPtr.Zero) UnhookWinEvent(gancho); gancho = IntPtr.Zero; }
+    public static void Parar() { relogio.Stop(); Janelas.MudouFrente -= AcertarBeiras; BeirasNossas(false); if (gancho != IntPtr.Zero) UnhookWinEvent(gancho); gancho = IntPtr.Zero; }
 
     static void Chegou(IntPtr g, uint ev, IntPtr h, int obj, int filho, uint th, uint t)
     {
@@ -41,29 +41,91 @@ static class Encaixe
             var alvo = arrastando; arrastando = IntPtr.Zero; relogio.Stop(); NoLugar.Soltou();
             if (esticando != null) { Acertar(alvo); esticando = null; return; }
             var z = onde != null ? Acha(Cursor.Position) : null; var tela = onde?.Area ?? Rectangle.Empty; var j = onde; var grupo = z == null ? null : zonas.Where(o => o.g == z.g && o != z).ToList();
-            Esconder(); if (mudouLugar) presas.Remove(alvo);
+            if (onde == null && borda != null) { z = borda; j = ondeBorda; tela = j.Area; grupo = Resto(z); }
+            Borda(null, null, Point.Empty); Esconder(); if (mudouLugar) presas.Remove(alvo);
             if (z != null && (GetAsyncKeyState(0x1B) & 0x8000) == 0) { Por(alvo, z, tela); Sugerir(j, grupo, tela, alvo); }
         }
     }
     public static bool Andando => arrastando != IntPtr.Zero && mudouLugar; static int passos;
     static int anotados; static bool eraMax, mudouLugar; static Point lugar;
+    [DllImport("user32.dll")] static extern bool GetClipCursor(out Nativo.RECT r); [DllImport("user32.dll")] static extern bool ClipCursor(IntPtr r);
     static Size Tam(IntPtr h) { GetWindowRect(h, out var r); return new Size(r.R - r.L, r.B - r.T); }
 
     static void Passo()
     {
         if (arrastando == IntPtr.Zero) { relogio.Stop(); return; }
-        if (!Nativo.IsWindow(arrastando)) { arrastando = IntPtr.Zero; Esconder(); return; }
+        if (!Nativo.IsWindow(arrastando)) { arrastando = IntPtr.Zero; Borda(null, null, Point.Empty); Esconder(); return; }
         // esticar pela borda muda o tamanho; mover, só o lugar (a maximizada volta ao tamanho dela ao ser puxada)
         if (!mudouLugar) { GetWindowRect(arrastando, out var r); if (new Size(r.R - r.L, r.B - r.T) != tamanho) { if (Esticou(arrastando)) return; arrastando = IntPtr.Zero; relogio.Stop(); return; } if (esticando != null) { Esticou(arrastando); return; } if (r.L == lugar.X && r.T == lugar.Y) return; mudouLugar = true; }
         if (++passos % 3 == 0) NoLugar.Arrastando();
-        var p = Cursor.Position; var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(p)); if (j == null || !j.Pronta) return;
+        var p = Cursor.Position; var j = gerente.Ilhas.FirstOrDefault(x => x.Retangulo.Contains(p)); if (j == null || !j.Pronta) { Borda(null, null, p); return; }
         double k = j.DeviceDpi / 96.0; var b = j.Retangulo;
+        // ao arrastar, o Windows não deixa o mouse entrar no espaço reservado da ilha: as opções de cima e o alto da tela ficavam fora do alcance
+        if (j.Area.Top > b.Top && GetClipCursor(out var preso) && preso.T == j.Area.Top) ClipCursor(IntPtr.Zero);
         bool perto = p.Y - b.Top < 90 * k && Math.Abs(p.X - (b.Left + b.Width / 2)) < 340 * k;
-        if (onde == null) { if (perto) Mostrar(j, false); return; }
+        if (onde == null) { if (perto) { Borda(null, null, p); Mostrar(j, false); } else Borda(j, NaBorda(j, p), p); return; }
         bool longe = j != onde || p.Y - b.Top > 260 * k || Math.Abs(p.X - (b.Left + b.Width / 2)) > 460 * k;
         if (longe) { Esconder(); return; }
         int i = Perto(p);
         if (i != sobre) { sobre = i; onde.JsDeFora("window.trocas && trocas.encaixeSobre(" + i + ")"); }
+    }
+
+    // ---------- nas beiras da tela: lado = metade, canto = um quarto, alto = tela inteira
+    static Zona borda; static Janela ondeBorda; static Point quieto; static long desde;
+    static Zona Z(double x, double y, double w, double h) => new(Rectangle.Empty, x, y, w, h, -1);
+    static Zona NaBorda(Janela j, Point p)
+    {
+        long e = Nativo.GetWindowLongPtr(arrastando, -16).ToInt64(); if ((e & (0x40000 | 0x10000)) == 0) return null; // janela de tamanho fixo não se encaixa
+        var b = j.Retangulo; double k = j.DeviceDpi / 96.0; int perto = (int)(10 * k);
+        // entre dois monitores o mouse passa direto: ali só vale se ele parar um instante na beira
+        if (Math.Abs(p.X - quieto.X) + Math.Abs(p.Y - quieto.Y) > 5 * k) { quieto = p; desde = Environment.TickCount64; } bool parou = Environment.TickCount64 - desde > 180;
+        bool Tem(int x, int y) => Screen.AllScreens.Any(s => s.Bounds.Contains(x, y));
+        bool Toca(int d, bool vizinho) => d <= 2 && !vizinho || vizinho && d <= perto && (parou || borda != null && ondeBorda == j);
+        bool esq = Toca(p.X - b.Left, Tem(b.Left - 5, p.Y)), dir = Toca(b.Right - 1 - p.X, Tem(b.Right + 5, p.Y)), alto = Toca(p.Y - b.Top, Tem(p.X, b.Top - 5));
+        if (!esq && !dir) return alto ? Z(0, 0, 1, 1) : null;
+        double y = (p.Y - b.Top) / (double)b.Height, x = esq ? 0 : .5; return y < .16 ? Z(x, 0, .5, .5) : y > .84 ? Z(x, .5, .5, .5) : Z(x, 0, .5, 1);
+    }
+    static List<Zona> Resto(Zona z)
+    {
+        if (z.w > .99) return new(); double o = z.x < .1 ? .5 : 0; if (z.h > .99) return new() { Z(o, 0, .5, 1) };
+        double v = z.y < .1 ? .5 : 0; return new() { Z(z.x, v, .5, .5), Z(o, z.y, .5, .5), Z(o, v, .5, .5) };
+    }
+    static void Borda(Janela j, Zona z, Point p)
+    {
+        if (z == null && borda == null || z != null && borda != null && ondeBorda == j && z.x == borda.x && z.y == borda.y && z.w == borda.w && z.h == borda.h) return;
+        if (ondeBorda != null && (z == null || ondeBorda != j)) ondeBorda.JsDeFora("window.trocas && trocas.encaixeBorda(null)");
+        borda = z; ondeBorda = z == null ? null : j; if (z == null) return;
+        j.JsDeFora("window.trocas && trocas.encaixeBorda(" + JsonSerializer.Serialize(new[] { z.x, z.y, z.w, z.h }) + "," + Livre(j) + ")");
+    }
+
+    // O encaixe do próprio Windows nas beiras fica desligado só enquanto o nosso vale, e sem gravar nada: reiniciou, voltou.
+    // Janelas de programas de administrador ficam com o do Windows, porque a Ilhota não consegue mover essas.
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] static extern bool Param(uint a, uint n, IntPtr v, uint f); 
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool h, uint id); [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h); [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t); [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr t, int c, out int v, int n, out int r);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    static bool? dele; static bool nosso;
+    static bool Elevado(IntPtr p) { if (!OpenProcessToken(p, 8, out var t)) return true; bool r = GetTokenInformation(t, 20, out int e, 4, out _) && e != 0; CloseHandle(t); return r; }
+    static bool DeAdministrador(IntPtr h)
+    {
+        if (h == IntPtr.Zero || Elevado(GetCurrentProcess())) return false; GetWindowThreadProcessId(h, out uint id); var p = OpenProcess(0x1000, false, id); if (p == IntPtr.Zero) return false; bool r = Elevado(p); CloseHandle(p); return r;
+    }
+    public static void BeirasNossas(bool sim) { nosso = sim; AcertarBeiras(); }
+    static void AcertarBeiras()
+    {
+        try
+        {
+            bool windows = !nosso || DeAdministrador(Nativo.GetForegroundWindow()); if (dele == windows) return;
+            if (dele == null && windows) { dele = true; return; } // nunca mexi: nada a devolver
+            dele = windows; DevolverBeiras(windows);
+        }
+        catch (Exception e) { Dados.Log("encaixe: " + e.Message); }
+    }
+    // também é chamado pelo Guardião, se a Ilhota cair
+    public static void DevolverBeiras(bool ligar = true)
+    {
+        using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"); bool dono = !(k?.GetValue("DockMoving") is string s && s == "0"); // o que a pessoa escolheu no Windows
+        Param(0x0091 /* SPI_SETDOCKMOVING */, ligar && dono ? 1u : 0u, IntPtr.Zero, 0);
     }
 
     static void Mostrar(Janela j, bool tecla) { if (anotados < 8) { anotados++; Dados.Log("encaixe: mostrando os desenhos em " + j.Monitor); } onde = j; sobre = -1; zonas.Clear(); j.JsDeFora("window.trocas && trocas.encaixe(true," + (tecla ? "true" : "false") + "," + Livre(j) + ")"); }
@@ -166,7 +228,7 @@ static class Encaixe
             {
                 var z = faltam[0]; var r = Cabe(Alvo(z, areaDela, v), IntPtr.Zero, areaDela, v); if (r.Width < 160 || r.Height < 120) { faltam.RemoveAt(0); continue; }
                 if (presas.Keys.ToList().Any(p => p != dona && NoLugarDela(p, areaDela) && Rectangle.Intersect(Captura.Visivel(p), r) is var c && (long)c.Width * c.Height > (long)r.Width * r.Height / 2)) { faltam.RemoveAt(0); continue; } // já tem alguém ali
-                var l = gerente.JanelasParaEncaixe().Where(x => (IntPtr)x.Id != dona && !NoLugarDela((IntPtr)x.Id, areaDela)).Take(24).ToList();
+                var l = gerente.JanelasParaEncaixe().Where(x => (IntPtr)x.Id != dona && (!NoLugarDela((IntPtr)x.Id, areaDela) || Tapada((IntPtr)x.Id))).Take(24).ToList();
                 if (l.Count == 0) break; var o = ondeSugere.Bounds.Location;
                 ondeSugere.JsDeFora("window.trocas && trocas.completar(" + JsonSerializer.Serialize(new { ret = new { x = r.X - o.X, y = r.Y - o.Y, w = r.Width, h = r.Height }, itens = l.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, min = x.Minimizada, foto = x.Minimizada ? Retratos.De((IntPtr)x.Id) : "", icone = Gerente.IconeDaJanela(x) }) }) + ")");
                 return;
@@ -189,6 +251,29 @@ static class Encaixe
         Nativo.SetWindowPos(h, IntPtr.Zero, q.X - e, q.Y - t, q.Width + e + d, q.Height + t + b, 0x0004 | 0x0010 | mais);
     }
 
+    [StructLayout(LayoutKind.Sequential)] struct LUGAR { public int tam, f, mostra; public Point min, max; public Nativo.RECT normal; }
+    [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref LUGAR l); [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref LUGAR l);
+    // há programas que guardam eles mesmos o lugar de antes: quando a janela volta, confere e desce se o título ficou atrás da ilha
+    static readonly HashSet<IntPtr> voltam = new();
+    static async void Vigiar(int v)
+    {
+        while (voltam.Count > 0)
+        {
+            await Task.Delay(250);
+            foreach (var h in voltam.ToList())
+            {
+                if (!Nativo.IsWindow(h)) { voltam.Remove(h); continue; } if (Nativo.IsZoomed(h) || Nativo.IsIconic(h) || arrastando == h) continue; voltam.Remove(h);
+                var q = Captura.Visivel(h); var t = System.Windows.Forms.Screen.FromHandle(h).WorkingArea; if (!q.IsEmpty && q.Top < t.Top) Mover(h, new Rectangle(q.X, t.Top + v, q.Width, q.Height), 0);
+            }
+        }
+    }
+    static void TituloAVista(IntPtr h, int v)
+    {
+        var l = new LUGAR { tam = Marshal.SizeOf<LUGAR>() }; if (!Nativo.IsZoomed(h) || !GetWindowPlacement(h, ref l) || l.normal.T >= 0) return; // contado a partir da área livre
+        int d = v - l.normal.T; l.normal.T += d; l.normal.B += d; SetWindowPlacement(h, ref l);
+    }
+    // ficou atrás da que acabou de ser encaixada: pode ir para o espaço vazio
+    static bool Tapada(IntPtr h) { var r = Captura.Visivel(h); var c = Rectangle.Intersect(r, Captura.Visivel(dona)); return (long)c.Width * c.Height > (long)r.Width * r.Height / 2; }
     // a janela ainda está onde a Ilhota pôs, neste monitor?
     static bool NoLugarDela(IntPtr h, Rectangle a) => presas.TryGetValue(h, out var r) && a.IntersectsWith(r) && Nativo.IsWindow(h) && !Nativo.IsIconic(h) && !Nativo.IsZoomed(h) && Junto(Captura.Visivel(h), r, 24);
     // tira do lugar pedido o que uma vizinha maior que a parte dela já ocupa
@@ -229,7 +314,8 @@ static class Encaixe
         {
             if (a.IsEmpty) return;
             int v = Vao(); bool cheia = z.w > .99 && z.h > .99;
-            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); return; }
+            // ao voltar da tela cheia, a janela reaparece onde estava: sem isto, o título ficava escondido atrás da ilha
+            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); _ = Volta(); async Task Volta() { foreach (int ms in new[] { 60, 300 }) { await Task.Delay(ms); TituloAVista(h, v); } } if (voltam.Add(h) && voltam.Count == 1) Vigiar(v); return; }
             if (Nativo.IsZoomed(h) || Nativo.IsIconic(h)) Nativo.ShowWindow(h, 9);
             // duas vezes: ao trocar de monitor com escala diferente, a borda invisível muda de tamanho
             var alvo = Cabe(Alvo(z, a, v), h, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);

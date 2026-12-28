@@ -84,7 +84,7 @@ static class Guardiao
         void Encerrar(string motivo)
         {
             relogio.Stop();
-            Barra.Devolver();
+            Barra.Devolver(); try { Sistema.Encaixe.DevolverBeiras(); } catch { }
             Dados.Log("guardião: " + motivo + ", barra do Windows devolvida");
             Application.Exit();
         }
