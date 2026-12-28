@@ -15,7 +15,7 @@ sealed class JanelaMesa : Form
     public JanelaMesa(Gerente g, Screen t)
     {
         gerente = g; tela = t; Text = "Ilhota: área de trabalho"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; BackColor = Color.Black;
-        Region = new Region(new Rectangle(0, 0, 1, 1)); Bounds = new Rectangle(t.Bounds.Left, t.Bounds.Top, t.Bounds.Width, t.Bounds.Height - 1); relogio.Tick += (_, _) => Tique();
+        Region = new Region(new Rectangle(0, 0, 1, 1)); Bounds = new Rectangle(t.Bounds.Left, t.Bounds.Top, t.Bounds.Width, t.Bounds.Height - 1); relogio.Tick += (_, _) => Tique(); Sistema.Janelas.MudouFrente += MudouFrente;
     }
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80 | 0x00200000 | 0x08000000; return c; } } // fora do Alt+Tab, desenho pela composição, não rouba a frente
     protected override bool ShowWithoutActivation => true;
@@ -82,11 +82,11 @@ sealed class JanelaMesa : Form
     void Tique()
     {
         if (gerente.UltimaMidia is { } md) { string s = JsonSerializer.Serialize(md); if (s != ultimaMidia) { ultimaMidia = s; Js("mesa.midia(" + s + ")"); } }
-        if (++voltas % 6 == 0) Prender();
+        if (++voltas % 6 == 0) Prender(); Conferir();
     }
 
-    // As peças pertencem à área de trabalho do Windows: a janela tem o papel de parede como dona. Assim o Win+D leva as
-    // duas juntas e tudo o mais (programas, menus do botão direito) fica por cima sozinho, sem a Ilhota ficar trocando a ordem.
+    // As peças pertencem à área de trabalho do Windows: a janela tem o papel de parede como dona. Assim tudo o
+    // mais (programas, menus do botão direito) fica por cima sozinho, sem a Ilhota ficar trocando a ordem.
     IntPtr papel; bool editando, fechando;
     void Prender()
     {
@@ -94,13 +94,47 @@ sealed class JanelaMesa : Form
         var p = Nativo.FindWindow("Progman", null); if (p == IntPtr.Zero || p == papel && Nativo.IsWindowVisible(Handle)) return;
         papel = p; Nativo.SetWindowLongPtr(Handle, -8, p); if (Visible && !Nativo.IsWindowVisible(Handle)) Nativo.ShowWindow(Handle, 4); Fundo();
     }
+    // Win+D traz o papel de parede para a frente até do que pertence a ele. Só nessa hora as peças sobem; assim que um
+    // programa volta, descem. Com um menu aberto ninguém se mexe, e não insiste: brigar pela ordem é o que fazia piscar.
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    static string Classe(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+    bool subiu; int tentou, anotados; IntPtr frente;
+    void MudouFrente() { if (IsHandleCreated && !IsDisposed) BeginInvoke(async () => { foreach (int ms in new[] { 0, 60, 150, 300 }) { await Task.Delay(ms); if (IsDisposed || fechando) return; Conferir(); } }); }
+    bool PapelNaFrente()
+    {
+        for (IntPtr h = Handle; (h = GetWindow(h, 3 /* a de cima */)) != IntPtr.Zero;)
+            if (Nativo.IsWindowVisible(h) && Classe(h) is ("WorkerW" or "Progman") && Rectangle.Intersect(Sistema.Captura.Visivel(h), tela.Bounds).Width > 200) return true;
+        return false;
+    }
+    void Conferir()
+    {
+        if (editando || !IsHandleCreated) return;
+        try
+        {
+            var menu = Nativo.FindWindow("#32768", null); if (menu != IntPtr.Zero && Nativo.IsWindowVisible(menu)) return;
+            var f = Nativo.GetForegroundWindow(); if (f != frente) { frente = f; tentou = 0; }
+            bool sumiu = !Nativo.IsWindowVisible(Handle) || Nativo.IsIconic(Handle);
+            if (sumiu || PapelNaFrente())
+            {
+                if (tentou++ >= 3) return; if (sumiu) Nativo.ShowWindow(Handle, 4);
+                if (anotados++ < 5) Dados.Log("área de trabalho à mostra: as peças subiram" + (sumiu ? " (o Windows tinha escondido)" : ""));
+                Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); subiu = true; return;
+            }
+            if (!subiu) return; GetWindowThreadProcessId(f, out uint dono); // o menu Iniciar e a própria ilha não contam como "um programa voltou"
+            if (f == IntPtr.Zero || Classe(f) is "WorkerW" or "Progman" or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" || dono == Environment.ProcessId && !Sistema.Janelas.Arquivos.Contains(f)) return;
+            subiu = false; Nativo.SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200); Fundo();
+        }
+        catch { }
+    }
     // o Explorador reiniciou: o Windows destrói junto o que pertencia a ele
     protected override void OnHandleDestroyed(EventArgs e) { base.OnHandleDestroyed(e); if (!Disposing && !fechando && papel != IntPtr.Zero && !Nativo.IsWindow(papel)) gerente.MesaCaiu(); }
     protected override void OnFormClosing(FormClosingEventArgs e) { fechando = true; base.OnFormClosing(e); }
 
     public void Editar(bool sim)
     {
-        if (editando == sim) return; editando = sim;
+        if (editando == sim) return; editando = sim; subiu = false; tentou = 0;
         long ex = Nativo.GetWindowLongPtr(Handle, -20).ToInt64();
         Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(sim ? ex & ~0x08000000L : ex | 0x08000000L));
         Nativo.SetWindowPos(Handle, new IntPtr(sim ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
@@ -127,5 +161,5 @@ sealed class JanelaMesa : Form
         if (msg is 0x201 or 0x204) Nativo.SetCapture(Handle); if (msg is 0x202 or 0x205) Nativo.ReleaseCapture();
         try { ctl.SendMouseInput((CoreWebView2MouseEventKind)msg, (CoreWebView2MouseEventVirtualKeys)(w & 0xFFFF), dados, p); } catch { } m.Result = IntPtr.Zero; return true;
     }
-    protected override void OnFormClosed(FormClosedEventArgs e) { relogio.Dispose(); vigia?.Dispose(); try { ctl?.Close(); } catch { } base.OnFormClosed(e); }
+    protected override void OnFormClosed(FormClosedEventArgs e) { relogio.Dispose(); vigia?.Dispose(); try { ctl?.Close(); } catch { } base.OnFormClosed(e); Sistema.Janelas.MudouFrente -= MudouFrente; }
 }

@@ -2119,14 +2119,14 @@
       var AJUDA_MODO = { reservar: 'Os apps não passam por baixo da ilha.', porCima: 'Os apps usam a tela inteira e a ilha fica por cima.', esconder: 'A ilha some; encoste o mouse na borda da tela para ela aparecer.' };
       if (notch()) return cartao('', dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa)), '<span class="fraco aj-ajuda">A ilha pequena fica presa na borda, por cima dos apps, e não tira espaço deles.</span>');
       return cartao('', (dockLigada() ? '' : linhaOpcoes('Lugar', segsHtml('data-casa', [['topo', 'Em cima'], ['baixo', 'Embaixo']], lg.casa))) +
-        (lg.solta ? '<div class="aj-linha"><span class="fraco">Ela está solta, fora de casa.</span><button class="botao" data-voltar-casa>Voltar para casa</button></div>' : '') +
+        (lg.solta ? '<div class="aj-linha"><span class="fraco">A ilha está solta na tela.</span><button class="botao" data-voltar-casa>Voltar para o lugar</button></div>' : '') +
         linhaOpcoes('Com os apps', segsHtml('data-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], modo), AJUDA_MODO[modo]) + (modo === 'reservar' && !lg.solta ? faixaHtml() : '') +
         linhaOpcoes('Arrastar', segsHtml('data-escolha="semArrastar" data-valor', [['false', 'Pode arrastar'], ['true', 'Fixa']], String(!!config.semArrastar)), 'Segure a ilha fechada e leve para outro lugar. Dois cliques nos olhinhos e ela volta.'));
     }
     if (sec === 'agenda') {
       var g = config.cidadeGeo, ags = config.agendas || [];
       return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">TEMPO</span>' +
-        '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Sua cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div>' +
+        '<div class="linha-campo"><span class="ic-campo">' + svg('local', 16) + '</span><input id="campo-cidade" class="campo" autocomplete="off" spellcheck="false" placeholder="Sua cidade" value="' + esc(cidadeAtual()) + '"><button class="botao" data-cidade-salvar>Usar</button></div><div id="cidades" class="cidades" role="listbox" aria-label="Cidades" hidden></div>' +
         '<span class="fraco" style="font-size:13px;line-height:1.5">' + (tempoErro ? esc(tempoErro) : g ? 'Mostrando o tempo de ' + esc(g.nome) + (g.uf ? ', ' + esc(g.uf) : '') + '. Previsão do Open-Meteo (grátis, sem conta).' : 'Previsão do Open-Meteo (grátis, sem conta).') + '</span></div>' +
         '<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="rotulo">AGENDA (GOOGLE OU OUTLOOK)</span>' +
         ags.map(function (u, i) { return '<div class="agenda-link"><i style="background:' + CORES_AGENDA[i % CORES_AGENDA.length] + '"></i><span class="reticencias">' + esc(u.replace(/^https?:\/\//, '').slice(0, 70)) + '</span><button class="cal-btn" data-agenda-tirar="' + i + '" aria-label="Tirar esta agenda">' + svg('x', 13) + '</button></div>'; }).join('') +
@@ -2149,7 +2149,7 @@
       var lb = lembreteCfg();
       return '<div class="card" style="display:flex;flex-direction:column;gap:12px"><span class="rotulo">LEMBRETE</span>' +
         '<div class="segs"><button data-lembrete-ligar="1" class="' + (lb.ligado ? 'ativa' : '') + '">Ligado</button><button data-lembrete-ligar="0" class="' + (!lb.ligado ? 'ativa' : '') + '">Desligado</button></div>' +
-        '<div class="linha-passo"><span><b>Repetir a cada</b><span class="fraco">De tempos em tempos a ilha desce com o lembrete.</span></span><span class="passo"><button data-lembrete-min="-5" aria-label="Menos 5 minutos">−</button><b>' + (lb.min || 30) + ' min</b><button data-lembrete-min="5" aria-label="Mais 5 minutos">+</button></span></div>' +
+        '<div class="linha-passo"><span><b>Repetir a cada</b><span class="fraco">Um lembrete de tempos em tempos.</span></span><span class="passo"><button data-lembrete-min="-5" aria-label="Menos 5 minutos">−</button><b>' + (lb.min || 30) + ' min</b><button data-lembrete-min="5" aria-label="Mais 5 minutos">+</button></span></div>' +
         '<div class="linha-campo"><span class="ic-campo">' + svg('texto', 16) + '</span><input id="campo-lembrete" class="campo" maxlength="80" autocomplete="off" placeholder="Texto do lembrete (ex.: beber água)" value="' + esc(lb.texto || '') + '"></div>' +
         '<div class="linha-img"><span class="lb-foto pequena"' + (lb.imagem ? ' style="background-image:url(' + lb.imagem + ')"' : '') + '>' + (lb.imagem ? '' : svg('coracao', 20, true)) + '</span><span class="fraco" style="font-size:13px;flex:1">Imagem: escolha uma ou arraste uma imagem para cá. Sem imagem, aparece um coração.</span>' +
         '<button class="botao" data-lembrete-imagem>Escolher</button>' + (lb.imagem ? '<button class="cal-btn" data-lembrete-sem-imagem aria-label="Tirar a imagem">' + svg('x', 13) + '</button>' : '') + '</div>' +
@@ -2255,7 +2255,7 @@
         return cartao(z[1], (olhos ? '<div class="ordem-linha com-lado fixa">' + lado('olhos') + '<span class="linha-chave"><span class="lc-rotulo">' + svg('busca', 17) + '<span>Olhinhos (pesquisa)</span></span></span></div>' : '') +
           (l.length ? '<div class="ordem" data-ordem="pecas">' + l.map(linha).join('') + '</div>' : olhos ? '' : '<span class="fraco aj-ajuda">Nada deste lado.</span>'));
       }).join('') +
-      cartao('', linhaChave('<span><b>Hora e data juntas</b></span>', 'barraHd', '', barraHdJunto()) + linhaChave('<span><b>Escrever "Pesquisar" nos olhinhos</b></span>', 'barraPesquisar', '', barraPesquisar())) :
+      cartao('', linhaChave('<span><b>Hora e data juntas</b></span>', 'barraHd', '', barraHdJunto()) + linhaChave('<span><b>Palavra Pesquisar junto dos olhinhos</b></span>', 'barraPesquisar', '', barraPesquisar())) :
       cartao('NA ILHA (' + nomeModelo().toUpperCase() + ')', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem. Os olhinhos sempre ficam.</span><div class="ordem" data-ordem="pecas">' + ligadas.map(linha).join('') + '</div>');
     return html +
       (ligadas.some(function (x) { return x.id === 'desktop'; }) ? cartao('', cartaoIconeDesktop()) : '') +
@@ -2301,7 +2301,7 @@
     var lista = apps.length ? apps.map(function (a) {
       return '<div class="aj-app"><span class="reticencias">' + esc(nomeApp({ app: a })) + '</span>' + segsHtml('data-napp="' + esc(a) + '" data-nv', [['normal', 'Normal'], ['sino', 'Só no sino'], ['bloq', 'Bloquear']], na[a] || 'normal') + '</div>';
     }).join('') : '<span class="fraco" style="font-size:13px">Os apps aparecem aqui quando mandarem a primeira notificação.</span>';
-    return cartao('', linhaChave('<span><b>Aviso desce na ilha</b><span class="fraco">Desligado, tudo fica só no sino.</span></span>', 'toast', '', !config.semToast) +
+    return cartao('', linhaChave('<span><b>Aviso desce na ilha</b><span class="fraco">Desligado, os avisos ficam só no sino.</span></span>', 'toast', '', !config.semToast) +
         linhaOpcoes('Mostrar avisos', segsHtml('data-baloes', [['so', 'Só na Ilhota'], ['windows', 'Na Ilhota e no Windows']], config.baloes === 'windows' ? 'windows' : 'so'))) +
       cartao('CADA APP', lista) + botaoPadrao('notificacoes');
   }
@@ -2466,6 +2466,7 @@
     if (at) { if (noDrive()) { var a4 = arqsAtuais()[+at.dataset.arqTirar]; tirandoArq = a4 ? a4.caminho : null; } else { config.prateleira.splice(+at.dataset.arqTirar, 1); salvar(); } desenharConteudo(); return; }
     var aq = e.target.closest('[data-arq]');
     if (aq) { if (arrastouArq) return; var a2 = arqsAtuais()[+aq.dataset.arq]; if (a2) { enviar({ tipo: 'abrirArquivo', caminho: a2.caminho }); fechar(); } return; }
+    var cs = e.target.closest('[data-cidade-i]'); if (cs) { usarCidade(cidAchadas[+cs.dataset.cidadeI]); return; }
     if (e.target.closest('[data-cidade-salvar]')) { var vc = (document.getElementById('campo-cidade') || {}).value; if (vc && vc.trim()) { config.cidade = vc.trim(); config.cidadeGeo = null; tempo = null; tempoErro = ''; salvar(); pedirTempo(true); setTimeout(desenharConteudo, 1500); } return; }
     if (e.target.closest('[data-agenda-add]')) {
       var va = ((document.getElementById('campo-agenda') || {}).value || '').trim();
@@ -2624,7 +2625,26 @@
     if (e.target.closest('#procurar')) { enviar({ tipo: 'procurarAtualizacao' }); return; }
     if (e.target.closest('#instalar')) { enviar({ tipo: 'instalarAtualizacao' }); aviso('Instalando… a Ilhota volta em alguns segundos'); return; }
   });
+  // cidades que combinam com o que foi digitado, para escolher sem errar o nome nem o estado
+  var cidAchadas = [], cidRelogio = null, cidVez = 0, cidMarca = -1;
+  function fecharCidades() { cidVez++; clearTimeout(cidRelogio); cidAchadas = []; cidMarca = -1; var l = document.getElementById('cidades'); if (l) { l.hidden = true; l.innerHTML = ''; } }
+  function usarCidade(x) { if (!x) return; fecharCidades(); config.cidade = x.name; config.cidadeGeo = { busca: x.name, nome: x.name, uf: x.admin1 || '', lat: x.latitude, lon: x.longitude }; tempo = null; tempoErro = ''; salvar(); pedirTempo(true); desenharConteudo(); setTimeout(desenharConteudo, 1500); }
+  function marcarCidade(i) { cidMarca = i; [].forEach.call(document.querySelectorAll('#cidades button'), function (b, k) { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', String(k === i)); if (k === i) b.scrollIntoView({ block: 'nearest' }); }); }
+  conteudo.addEventListener('input', function (e) {
+    if (e.target.id !== 'campo-cidade') return; var q = e.target.value.trim(), vez = ++cidVez; clearTimeout(cidRelogio); if (q.length < 3) { fecharCidades(); return; }
+    cidRelogio = setTimeout(function () {
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=pt&name=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) {
+        var l = document.getElementById('cidades'); if (vez !== cidVez || !l) return; cidAchadas = j.results || []; cidMarca = -1; l.hidden = false;
+        l.innerHTML = cidAchadas.length ? cidAchadas.map(function (x, i) { return '<button type="button" role="option" aria-selected="false" data-cidade-i="' + i + '"><b>' + esc(x.name) + '</b><span>' + esc([x.admin1, x.country].filter(Boolean).join(', ')) + '</span></button>'; }).join('') : '<span class="fraco">Nenhuma cidade com esse nome</span>';
+      }).catch(function () { if (vez === cidVez) fecharCidades(); });
+    }, 220);
+  });
   conteudo.addEventListener('keydown', function (e) {
+    if (e.target.id === 'campo-cidade' && cidAchadas.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); marcarCidade((cidMarca + (e.key === 'ArrowDown' ? 1 : cidMarca < 0 ? 0 : -1) + cidAchadas.length) % cidAchadas.length); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharCidades(); return; }
+      if (e.key === 'Enter') { usarCidade(cidAchadas[Math.max(0, cidMarca)]); return; }
+    }
     if (e.key !== 'Enter') return;
     if (e.target.id === 'campo-cidade') { var b1 = document.querySelector('[data-cidade-salvar]'); if (b1) b1.click(); }
     if (e.target.id === 'campo-agenda') { var b2 = document.querySelector('[data-agenda-add]'); if (b2) b2.click(); }
@@ -3920,7 +3940,7 @@
     var d = dockCfg();
     function linha(x, i) { var p = DOCK_PECAS.filter(function (q) { return q[0] === x.id; })[0]; return '<div class="ordem-linha" data-i="' + i + '"><span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span>' + linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'dockPeca', x.id, x.on) + '</div>'; }
     return cartao('', linhaChave('<span><b>Usar a dock</b><span class="fraco">Os apps, o sino, o relógio e a lixeira ficam embaixo. A ilha fica só com a música e o painel.</span></span>', 'dock', '', d.on) +
-        linhaChave('<span><b>Deixar a ilha pequena</b><span class="fraco">Vira um risquinho com os olhinhos no topo e mostra a música com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
+        linhaChave('<span><b>Deixar a ilha pequena</b><span class="fraco">Só os olhinhos, no topo. A música aparece com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
       (!d.on ? '' : cartao('', linhaOpcoes('Com os apps', segsHtml('data-dock-modo', [['reservar', 'Reservar espaço'], ['porCima', 'Por cima'], ['esconder', 'Esconder sozinha']], d.modo),
           { reservar: 'Os apps não passam por baixo da dock.', porCima: 'Os apps usam a tela inteira e a dock fica por cima.', esconder: 'Some; encoste o mouse embaixo para ela aparecer.' }[d.modo]) +
           '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Folga em volta', segsHtml('data-dock-vao', [['0', 'Nenhuma'], ['3', 'Pouca'], ['8', 'Mais']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +

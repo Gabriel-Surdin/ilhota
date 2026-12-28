@@ -26,7 +26,7 @@ Start-Sleep 1; Troca 'completar'; Start-Sleep 2; $u = Ret $um.MainWindowHandle; 
 # esticar uma leva a beirada da outra junto
 $x = $r[0] + 5; $y = $r[1] + 300; [T.M]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 300; Botao 2; Vai ($x - 120) $y @($x, $y); Start-Sleep -Milliseconds 500; Botao 4; Start-Sleep 1; $u2 = Ret $um.MainWindowHandle; $r2 = Ret $dois.MainWindowHandle; Foto 'esticou'
 Write-Host "esticou: $r -> $r2, vizinha $u -> $u2"; Exige ([Math]::Abs(($r[0] - $r2[0]) - 120) -lt 20 -and [Math]::Abs(($u[2] - $u2[2]) - 120) -lt 24) 'a vizinha acompanha'
-for ($i = 0; $i -lt 2; $i++) { Combina 0x5B 0x5A; Start-Sleep 2; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 2; $r = Ret $dois.MainWindowHandle; if ([Math]::Abs($r[0] - $a.Left) -lt 16) { break } };  Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"; Start-Sleep 1; Combina 0x1B; Start-Sleep 1; Troca 'vazio'
+Clica $dois; for ($i = 0; $i -lt 2; $i++) { Combina 0x5B 0x5A; Start-Sleep 2; Troca 'encaixetecla'; Combina 0x0D; Start-Sleep 2; $r = Ret $dois.MainWindowHandle; if ([Math]::Abs($r[0] - $a.Left) -lt 16) { break } };  Exige ([Math]::Abs($r[0] - $a.Left) -lt 16 -and [Math]::Abs($r[2] - ($a.Left + $a.Width / 2)) -lt 16) "pelo teclado foi para a esquerda ($r)"; Start-Sleep 1; Combina 0x1B; Start-Sleep 1; Troca 'vazio'
 
 # explorador com arquivos de verdade
 Combina 0x5B 0x45; Troca 'explorador' $p.FullName; $m = (Get-Content "$env:TEMP\arrasto.txt").Split(' ') | ForEach-Object { [int]$_ }

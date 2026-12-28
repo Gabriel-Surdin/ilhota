@@ -662,6 +662,7 @@ body.arrastando .ima { display: flex; }
 
 /* ---------- 0.9: Ajustes > Agenda e tempo / Lembrete */
 .linha-campo { display: flex; align-items: center; gap: 8px; }
+.cidades { display: flex; flex-direction: column; gap: 2px; padding: 4px; margin-left: 44px; border-radius: 14px; background: var(--card2); } .cidades[hidden] { display: none; } .cidades button { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; } .cidades button:hover, .cidades button.on { background: var(--card3, rgba(127, 127, 127, .22)); } .cidades span { color: var(--fraco); font-size: 13px; } .cidades > span { padding: 9px 12px; }
 .linha-campo .ic-campo { width: 36px; height: 40px; border-radius: 11px; background: var(--card2); display: flex; align-items: center; justify-content: center; color: var(--fraco); flex: none; }
 .campo { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: var(--card2); color: var(--texto); font: inherit; font-size: 14px; outline: none; }
 .campo:focus { box-shadow: inset 0 0 0 1.5px var(--cor); }
