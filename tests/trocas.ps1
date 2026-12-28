@@ -38,7 +38,7 @@ $r = Ret $dois.MainWindowHandle; Exige ($r[0] -le $a.Left -and $r[2] -ge $a.Righ
 # um programa que não encolhe até a metade: fica dentro da tela e a outra cede
 [IO.File]::WriteAllText("$env:TEMP\larga.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Janela Larga", BackColor = System.Drawing.Color.SeaGreen, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Location = new System.Drawing.Point(100, 120), Size = new System.Drawing.Size(640, 400), MinimumSize = new System.Drawing.Size(640, 300) }); } }')
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\larga.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\larga.cs"; $lg = Start-Process "$env:TEMP\larga.exe" -PassThru; Start-Sleep 3; $lg.Refresh(); Clica $lg
-Combina 0x5B 0x5A; Start-Sleep 2; Combina 0x27; Combina 0x0D; Start-Sleep 2; Troca 'completar'; Start-Sleep 2; Foto 'larga'; $r = Ret $lg.MainWindowHandle; $u = Ret $um.MainWindowHandle; Write-Host "larga $r, outra $u"
+Combina 0x5B 0x5A; Start-Sleep 2; Combina 0x27; Combina 0x0D; Start-Sleep 3; Foto 'larga'; $r = Ret $lg.MainWindowHandle; $u = Ret $um.MainWindowHandle; Write-Host "larga $r, outra $u"
 Exige ($r[2] -le $a.Right + 10 -and $r[0] -ge $a.Left -and $r[2] - $r[0] -ge 638) 'a larga ficou dentro da tela'; Exige ($u[0] -ge $a.Left - 10 -and $u[2] -le $r[0] + 22) 'e a outra cedeu, sem passar por cima'; $lg.Kill(); Start-Sleep 1
 
 # explorador com arquivos de verdade
