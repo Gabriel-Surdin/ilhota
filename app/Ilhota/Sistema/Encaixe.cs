@@ -194,6 +194,20 @@ static class Encaixe
 
     [StructLayout(LayoutKind.Sequential)] struct LUGAR { public int tam, f, mostra; public Point min, max; public Nativo.RECT normal; }
     [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref LUGAR l); [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref LUGAR l);
+    // há programas que guardam eles mesmos o lugar de antes: quando a janela volta, confere e desce se o título ficou atrás da ilha
+    static readonly HashSet<IntPtr> voltam = new();
+    static async void Vigiar(int v)
+    {
+        while (voltam.Count > 0)
+        {
+            await Task.Delay(250);
+            foreach (var h in voltam.ToList())
+            {
+                if (!Nativo.IsWindow(h)) { voltam.Remove(h); continue; } if (Nativo.IsZoomed(h) || Nativo.IsIconic(h) || arrastando == h) continue; voltam.Remove(h);
+                var q = Captura.Visivel(h); var t = System.Windows.Forms.Screen.FromHandle(h).WorkingArea; if (!q.IsEmpty && q.Top < t.Top) Mover(h, new Rectangle(q.X, t.Top + v, q.Width, q.Height), 0);
+            }
+        }
+    }
     static void TituloAVista(IntPtr h, int v)
     {
         var l = new LUGAR { tam = Marshal.SizeOf<LUGAR>() }; if (!Nativo.IsZoomed(h) || !GetWindowPlacement(h, ref l) || l.normal.T >= 0) return; // contado a partir da área livre
@@ -240,7 +254,7 @@ static class Encaixe
             if (a.IsEmpty) return;
             int v = Vao(); bool cheia = z.w > .99 && z.h > .99;
             // ao voltar da tela cheia, a janela reaparece onde estava: sem isto, o título ficava escondido atrás da ilha
-            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); _ = Volta(); async Task Volta() { foreach (int ms in new[] { 60, 300 }) { await Task.Delay(ms); TituloAVista(h, v); } } return; }
+            if (cheia) { presas.Remove(h); Nativo.ShowWindow(h, 3); _ = Volta(); async Task Volta() { foreach (int ms in new[] { 60, 300 }) { await Task.Delay(ms); TituloAVista(h, v); } } if (voltam.Add(h) && voltam.Count == 1) Vigiar(v); return; }
             if (Nativo.IsZoomed(h) || Nativo.IsIconic(h)) Nativo.ShowWindow(h, 9);
             // duas vezes: ao trocar de monitor com escala diferente, a borda invisível muda de tamanho
             var alvo = Cabe(Alvo(z, a, v), h, a, v); for (int i = 0; i < 2; i++) Mover(h, alvo, 0);
