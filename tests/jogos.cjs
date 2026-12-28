@@ -19,6 +19,7 @@ const ok = (c, t) => { console.log((c ? '[teste] ok: ' : '[teste] FALHOU: ') + t
     ok(r.lista.includes('jogos_ver') && r.lista.includes('jogos_procurar') && r.lista.includes('jogos_fazer') && r.livres && r.instrucoes, 'ele conhece as ferramentas de jogos');
     ok(/Jogo de Teste/.test(r.ver) && !/base64/.test(r.ver), 'ele vê os jogos, sem as capas'); ok(/Jogo de Teste/.test(r.achar), 'ele acha o jogo pelo nome'); ok(/^Feito/.test(r.tela), 'ele abre uma tela do Covil'); ok(/^Pedi para abrir/.test(r.jogar), 'ele abre o jogo');
     await espera(() => / min/.test(document.querySelector('#pilula-jogo').textContent) && !document.querySelector('#pilula-jogo').hidden, 30, 'o jogo pedido ao Assistente abriu');
+    await p.evaluate(() => ilhota.foraDeFoco()); // o cartão só aparece com o painel fechado
     await espera(() => /Fechar o jogo/.test(document.querySelector('#pede-fixa').textContent) && /Jogo de Teste/.test(document.querySelector('#pede-fixa').textContent), 50, 'fechar pede permissão, com o nome do jogo');
     ok(await clica('#pede-fixa [data-inter-sim]'), 'apertou Permitir'); await espera(() => document.querySelector('#pilula-jogo').hidden, 40, 'só então o jogo fechou');
   }

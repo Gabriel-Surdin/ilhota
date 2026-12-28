@@ -57,7 +57,7 @@ sealed class PapelBorrado : NativeWindow, IDisposable
     }
 
     // ---------- a faixa
-    Bitmap nitida; int sobra; string chave = ""; Rectangle feita; Rectangle posta; int forca = -1; bool visivel, preparando, fora; long esperaAte; int errou;
+    Bitmap nitida; int sobra; string chave = ""; Rectangle feita; Rectangle posta; int forca = -1; bool visivel, preparando, fora; long esperaAte; int errou, coberta;
     // falso = este papel de parede não dá para copiar (animado): use o desfoque do Windows
     public bool Serve => !fora;
 
@@ -75,10 +75,10 @@ sealed class PapelBorrado : NativeWindow, IDisposable
             if (preparando) return;
             // trocou de papel de parede: o Windows faz uma transição; espera ela acabar para comparar com a tela
             if (chave != "" && p.Chave != chave) { Esconder(); if (esperaAte == 0) esperaAte = Environment.TickCount64 + 2500; if (Environment.TickCount64 < esperaAte) return; }
-            esperaAte = 0; errou = 0; preparando = true; bool conferir = p.Chave != chave && !visivel; Preparar(p, r, monitor, conferir); return;
+            esperaAte = 0; errou = 0; preparando = true; coberta = 0; bool conferir = p.Chave != chave && !visivel; Preparar(p, r, monitor, conferir); return;
         }
         // não bateu com a tela: pode ser só um programa passando por cima (a Ilhota abrindo com tudo maximizado). Olha de novo antes de desistir
-        if (errou > 0 && !preparando && nitida != null && Environment.TickCount64 > esperaAte) { Reconferir(r); return; }
+        if (errou > 0 && !preparando && nitida != null && Environment.TickCount64 > esperaAte) { if (!fora && coberta++ < 40 && Coberta(r)) esperaAte = Environment.TickCount64 + 1000; else Reconferir(r); return; }
         if (fora || nitida == null || errou > 0) return;
         if (v != forca) { forca = v; Pintar(r, v); visivel = false; }
         if (visivel && r == posta) return;
@@ -121,9 +121,37 @@ sealed class PapelBorrado : NativeWindow, IDisposable
         float dx = (float)(x - r.X), dy = (float)(y - r.Y + s); using var borda = new ImageAttributes(); borda.SetWrapMode(WrapMode.TileFlipXY);
         if (p.Posicao == 1) { for (int ty = 0; ty < m.Height + i.Height; ty += i.Height) for (int tx = 0; tx < m.Width + i.Width; tx += i.Width) g.DrawImage(i, new Rectangle(m.X + tx - r.X, m.Y + ty - r.Y + s, i.Width, i.Height), 0, 0, i.Width, i.Height, GraphicsUnit.Pixel, borda); }
         else g.DrawImage(i, new[] { new PointF(dx, dy), new PointF(dx + (float)w, dy), new PointF(dx, dy + (float)h) }, new RectangleF(0, 0, i.Width, i.Height), GraphicsUnit.Pixel, borda);
+        Emendar(b, Math.Max(0, m.Y - r.Y + s), Math.Min(b.Height, m.Bottom - r.Y + s));
         return b;
     }
+    // fora do monitor não existe papel de parede: repete a última linha (e a coluna da ponta, que o Windows desenha meio escura)
+    static void Emendar(Bitmap b, int de, int ate)
+    {
+        var d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppRgb); int l = b.Width * 4; var t = new byte[l * b.Height]; Marshal.Copy(d.Scan0, t, 0, t.Length);
+        if (ate - de > 6 && b.Width > 8)
+        {
+            for (int y = 0; y < b.Height; y++) { int o = y * l; Array.Copy(t, o + 4, t, o, 4); Array.Copy(t, o + l - 8, t, o + l - 4, 4); }
+            for (int y = 0; y <= de; y++) Array.Copy(t, (de + 1) * l, t, y * l, l); for (int y = ate - 1; y < b.Height; y++) Array.Copy(t, (ate - 2) * l, t, y * l, l);
+        }
+        Marshal.Copy(t, 0, d.Scan0, t.Length); b.UnlockBits(d);
+    }
     // compara com o que está na tela, nas duas pontas (a ilha e a dock ficam no meio)
+    // algum programa por cima das pontas da faixa? (as nossas janelas e as que não recebem clique não contam)
+    [DllImport("user32.dll")] static extern IntPtr GetTopWindow(IntPtr h); [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Nativo.RECT r); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int t);
+    static bool Coberta(Rectangle r)
+    {
+        var nome = new System.Text.StringBuilder(32); var pontas = new[] { new Rectangle(r.X + 2, r.Y + 2, 170, r.Height - 4), new Rectangle(r.Right - 172, r.Y + 2, 170, r.Height - 4) };
+        for (IntPtr h = GetTopWindow(IntPtr.Zero); h != IntPtr.Zero; h = GetWindow(h, 2))
+        {
+            if (!Nativo.IsWindowVisible(h)) continue; nome.Clear(); GetClassName(h, nome, 32); if (nome.ToString() is "Progman" or "WorkerW") return false;
+            if (Nativo.IsIconic(h) || (Nativo.GetWindowLongPtr(h, -20).ToInt64() & 0x20) != 0 || DwmGetWindowAttribute(h, 14, out int g, 4) == 0 && g != 0) continue;
+            GetWindowThreadProcessId(h, out uint pid); if (pid == Environment.ProcessId) continue;
+            var v = Sistema.Captura.Visivel(h); if (v.IsEmpty && GetWindowRect(h, out var q)) v = Rectangle.FromLTRB(q.L, q.T, q.R, q.B);
+            if (pontas.Any(p => p.IntersectsWith(v))) return true;
+        }
+        return false;
+    }
     static bool Bate(Bitmap b, Rectangle r, int s)
     {
         if (b == null) return false; int w = Math.Min(170, r.Width / 5); using var t = new Bitmap(w, r.Height); using var g = Graphics.FromImage(t); long dif = 0; int n = 0;
@@ -135,17 +163,30 @@ sealed class PapelBorrado : NativeWindow, IDisposable
         return n > 0 && dif / n < 26;
     }
 
-    // três médias seguidas dão quase o mesmo que o borrado de verdade e custam pouco; imagem menor quando o borrado é grande
+    // três médias seguidas dão quase o mesmo que o borrado de verdade e custam pouco; imagem menor quando o borrado é grande.
+    // Tudo à mão, sempre repetindo o último ponto na beira: o desenho do Windows mistura preto ali e a ponta escurecia.
     void Pintar(Rectangle r, int v)
     {
-        double sigma = 1 + 45 * Math.Pow(v / 100.0, 1.4); int f = Math.Clamp((int)(sigma / 3), 1, 8), margem = Math.Min(sobra, (int)(sigma * 3) + f);
-        int w = Math.Max(8, nitida.Width / f), h = Math.Max(4, (r.Height + 2 * margem) / f);
-        using var pq = new Bitmap(w, h, PixelFormat.Format32bppRgb); using (var g = Graphics.FromImage(pq)) { g.InterpolationMode = f > 1 ? InterpolationMode.HighQualityBilinear : InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half; using var ia = new ImageAttributes(); ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(nitida, new Rectangle(0, 0, w, h), 0, sobra - margem, nitida.Width, r.Height + 2 * margem, GraphicsUnit.Pixel, ia); }
-        var d = pq.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppRgb); var a = new byte[w * h * 4]; var c = new byte[a.Length]; Marshal.Copy(d.Scan0, a, 0, a.Length);
+        double sigma = 1 + 45 * Math.Pow(v / 100.0, 1.4); int f = Math.Clamp((int)(sigma / 3), 1, 8), margem = Math.Min(sobra, (int)(sigma * 3) + f), L = nitida.Width, A = r.Height + 2 * margem;
+        var orig = new byte[L * nitida.Height * 4]; var d = nitida.LockBits(new Rectangle(0, 0, L, nitida.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb); Marshal.Copy(d.Scan0, orig, 0, orig.Length); nitida.UnlockBits(d);
+        int w = (L + f - 1) / f, h = (A + f - 1) / f, y0 = sobra - margem, ultima = sobra + r.Height + margem - 1; var a = new byte[w * h * 4]; var c = new byte[a.Length];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) for (int k = 0; k < 3; k++)
+        {
+            int soma = 0; for (int j = 0; j < f; j++) { int o = Math.Min(y0 + y * f + j, ultima) * L; for (int i = 0; i < f; i++) soma += orig[(o + Math.Min(x * f + i, L - 1)) * 4 + k]; }
+            a[(y * w + x) * 4 + k] = (byte)(soma / (f * f));
+        }
         int raio = Math.Max(1, (int)Math.Round(sigma / f)); for (int i = 0; i < 3; i++) { Media(a, c, w, h, raio, 4, w * 4); Media(c, a, h, w, raio, w * 4, 4); }
-        Marshal.Copy(a, 0, d.Scan0, a.Length); pq.UnlockBits(d);
-        using var fim = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppPArgb);
-        using (var g = Graphics.FromImage(fim)) { g.Clear(Color.Black); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half; using var ia = new ImageAttributes(); ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(pq, new Rectangle(0, -margem, r.Width, r.Height + 2 * margem), 0, 0, w, h, GraphicsUnit.Pixel, ia); }
+        var pronto = new byte[r.Width * r.Height * 4];
+        for (int y = 0; y < r.Height; y++)
+        {
+            double fy = Math.Clamp((y + margem + .5) / f - .5, 0, h - 1); int y1 = (int)fy, y2 = Math.Min(y1 + 1, h - 1); fy -= y1;
+            for (int x = 0; x < r.Width; x++)
+            {
+                double fx = Math.Clamp((x + .5) / f - .5, 0, w - 1); int x1 = (int)fx, x2 = Math.Min(x1 + 1, w - 1); fx -= x1; int o = (y * r.Width + x) * 4; pronto[o + 3] = 255;
+                for (int k = 0; k < 3; k++) pronto[o + k] = (byte)((a[(y1 * w + x1) * 4 + k] * (1 - fx) + a[(y1 * w + x2) * 4 + k] * fx) * (1 - fy) + (a[(y2 * w + x1) * 4 + k] * (1 - fx) + a[(y2 * w + x2) * 4 + k] * fx) * fy + .5);
+            }
+        }
+        using var fim = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppPArgb); d = fim.LockBits(new Rectangle(0, 0, r.Width, r.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb); Marshal.Copy(pronto, 0, d.Scan0, pronto.Length); fim.UnlockBits(d);
         IntPtr tela = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(tela), bmp = fim.GetHbitmap(Color.FromArgb(0)), antes = SelectObject(dc, bmp);
         try { var p0 = new PT { X = r.X, Y = r.Y }; var t = new PT { X = r.Width, Y = r.Height }; var z = new PT(); var bl = new BLEND { Alpha = 255 }; UpdateLayeredWindow(Handle, tela, ref p0, ref t, dc, ref z, 0, ref bl, 2); }
         finally { SelectObject(dc, antes); DeleteObject(bmp); DeleteDC(dc); ReleaseDC(IntPtr.Zero, tela); }
