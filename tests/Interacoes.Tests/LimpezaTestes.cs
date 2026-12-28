@@ -33,6 +33,7 @@ static class LimpezaTestes
 
         var hoje = DateTime.Now; Dictionary<string, double> D(double x, double y) => new() { ["x"] = x, ["y"] = y };
         Ok(Limpeza.Cresceu(new() { (hoje.AddDays(-6), D(100, 9000)), (hoje.AddDays(-1), D(6000, 9000)) }, D(7000, 9100), hoje) is ("x", 6900), "não viu a pasta que cresceu");
+        Ok(Cuidados.Venceu(hoje.AddDays(-8), hoje, "semana") && !Cuidados.Venceu(hoje.AddDays(-6), hoje, "semana") && !Cuidados.Venceu(hoje.AddDays(-8), hoje, "mes") && Cuidados.Venceu(hoje.AddDays(-31), hoje, "mes") && Cuidados.Venceu(hoje.AddDays(40), hoje, "mes"), "limpeza na hora marcada");
         Ok(Limpeza.Cresceu(new() { (hoje.AddDays(-20), D(100, 9000)) }, D(7000, 9100), hoje).caminho == null, "comparou com mais de uma semana"); Ok(Limpeza.Cresceu(new(), D(7000, 1), hoje).caminho == null, "avisou na primeira vez");
 
         // ajustes do Windows: muda e volta exatamente ao que era (inclusive quando o valor nem existia)

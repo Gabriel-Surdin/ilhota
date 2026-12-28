@@ -14,11 +14,13 @@ namespace Ilhota
         public static string Programa => AppContext.BaseDirectory;
         public static void Log(string s) => Console.Error.WriteLine(s);
     }
+    static class Nativo { [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }
 }
 namespace Ilhota.Sistema
 {
     static class Som { public static string Icone(string _) => ""; }
     static class Processos { public static string Caminho(int _) => ""; public static string Descricao(string _) => ""; }
+    static class Tecla { public static bool Ligada = true; }
     static class Avisos { public static void AbrirApp(string _) { } }
     static class CodexAssistente { public static string Achar() => null; }
     static class Assistente
