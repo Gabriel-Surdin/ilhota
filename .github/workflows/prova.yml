@@ -1,0 +1,15 @@
+name: Prova
+on: { push: { branches: [prova] } }
+jobs:
+  prova:
+    strategy: { fail-fast: false, matrix: { os: [windows-2025, windows-2022] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - shell: pwsh
+        run: |
+          dotnet publish app/Ilhota/Ilhota.csproj -c Release -r win-x64 --self-contained -o publicar -v q
+          tests/prova.ps1 -App (Resolve-Path publicar/Ilhota.exe).Path -Fotos "$pwd/fotos"

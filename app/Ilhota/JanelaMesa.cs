@@ -102,7 +102,23 @@ sealed class JanelaMesa : Form
         if (falhas > 5) return;
         long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~SOLTA | FILHA));
         if (SetParent(Handle, p) == IntPtr.Zero && Pai(Handle) != p) { Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~FILHA | SOLTA)); if (falhas++ == 0) Dados.Log("área de trabalho: o Windows não deixou prender as peças (" + Marshal.GetLastWin32Error() + ")"); Fundo(); return; }
-        papel = p; Lugar(p, true); Dados.Log("área de trabalho: peças presas em " + tela.DeviceName);
+        Camada(); papel = p; Lugar(p, true); Dados.Log("área de trabalho: peças presas em " + tela.DeviceName);
+    }
+    static readonly int PROVA = int.TryParse(Environment.GetEnvironmentVariable("ILHOTA_PROVA"), out int pv) ? pv : 0;
+    [StructLayout(LayoutKind.Sequential)] struct BLEND { public byte op, fl, alfa, fmt; }
+    [DllImport("user32.dll", SetLastError = true)] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr tela, IntPtr pos, ref Size tam, IntPtr de, ref Point src, uint cor, ref BLEND b, uint f);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint cor, byte alfa, uint f);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr h); [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr h); [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o); [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+    void Camada()
+    {
+        if (PROVA < 2) return; Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(Nativo.GetWindowLongPtr(Handle, -20).ToInt64() | 0x80000));
+        if (PROVA == 3) SetLayeredWindowAttributes(Handle, 0, 255, 2);
+        if (PROVA == 2)
+        {
+            using var b = new Bitmap(tela.Bounds.Width, tela.Bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); using (var g = Graphics.FromImage(b)) { g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy; g.Clear(Color.FromArgb(1, 0, 0, 0)); }
+            var d = CreateCompatibleDC(IntPtr.Zero); var hb = b.GetHbitmap(Color.FromArgb(0)); var velho = SelectObject(d, hb); var t = b.Size; var o = Point.Empty; var bl = new BLEND { alfa = 255, fmt = 1 };
+            bool ok = UpdateLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, ref t, d, ref o, 0, ref bl, 2); Dados.Log("prova: camada " + ok + " " + Marshal.GetLastWin32Error()); SelectObject(d, velho); DeleteObject(hb); DeleteDC(d);
+        }
     }
     void Lugar(IntPtr p, bool sempre = false)
     {
@@ -133,6 +149,7 @@ sealed class JanelaMesa : Form
     {
         if (m.Msg == 0x0112 && (m.WParam.ToInt64() & 0xFFF0) == 0xF020) { m.Result = IntPtr.Zero; return; }
         if (m.Msg == 0x21 && !editando && (Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & 0x08000000) != 0) { m.Result = (IntPtr)3; return; } // clicar numa peça não a leva para a frente dos programas
+        if (m.Msg == 0x14 && PROVA >= 1) { m.Result = (IntPtr)1; return; }
         if (Mouse(ref m)) return; base.WndProc(ref m);
     }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Js("mesa.saiu()"); }
