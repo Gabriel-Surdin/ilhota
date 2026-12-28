@@ -1,7 +1,7 @@
 'use strict';
 // tamanho e distância dos ícones são medidas separadas, e o número fica preso ao desenho, dentro da ilha e sem tocar o vizinho
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path');
-const js=fs.readFileSync(path.join(__dirname,'../interface/app.js'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'../interface/app.js'),'utf8').replace(/\r/g,'');
 const pega=n=>{const i=js.indexOf('  function '+n+'(');assert(i>0,n);return js.slice(i,js.indexOf('\n  }\n',i)+4);};
 const {medidasIlha,medidasDock}=new Function(pega('medidasIlha')+pega('medidasDock')+'return {medidasIlha,medidasDock};')();
 test('a distância não muda o tamanho e o tamanho muda o desenho',()=>{
