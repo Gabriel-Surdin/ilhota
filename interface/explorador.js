@@ -110,7 +110,7 @@
     if (inicio(a)) { chao.style.height = 'auto'; chao.innerHTML = inicioHtml(); rodape(); return; }
     if (!a.carregando && !a.ver.length && !a.procurando) {
       var m = { acesso: ['cadeado', 'O Windows não deixa abrir esta pasta', ''], sumiu: ['pasta', 'Esta pasta não existe mais', ''], outro: ['pasta', 'Não consegui abrir esta pasta', ''] }[a.erro] || (a.q ? ['busca', 'Nada com esse nome', ''] : lixo() ? ['lixeira', 'A Lixeira está vazia', ''] : ['pasta', 'Pasta vazia', '']);
-      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>' + (a.erro === 'acesso' ? '<button class="bt" data-liberar>Pedir permissão</button><span>O Windows vai perguntar se pode</span>' : ''); vazio.hidden = false;
+      vazio.innerHTML = svg(m[0], 44) + '<b>' + m[1] + '</b>' + (a.erro === 'acesso' ? '<button class="bt" data-liberar>Pedir permissão</button><span>Vale daqui em diante, só para ver. O Windows pergunta antes</span>' : ''); vazio.hidden = false;
     }
     medir(); pintar(); rodape();
   }
