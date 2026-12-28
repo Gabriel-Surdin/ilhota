@@ -100,10 +100,12 @@ sealed class JanelaMesa : Form
         if (editando || fechando || !IsHandleCreated) return; var v = Sistema.Mesa.Vista(); if (v == IntPtr.Zero) return; var p = Pai(v); if (p == IntPtr.Zero) return;
         if (p == papel && Pai(Handle) == p) { Lugar(p); return; }
         if (falhas > 5) return;
-        long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~SOLTA | FILHA));
-        if (SetParent(Handle, p) == IntPtr.Zero && Pai(Handle) != p) { Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~FILHA | SOLTA)); if (falhas++ == 0) Dados.Log("área de trabalho: o Windows não deixou prender as peças (" + Marshal.GetLastWin32Error() + ")"); Fundo(); return; }
+        long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~SOLTA | FILHA)); Transparente(true);
+        if (SetParent(Handle, p) == IntPtr.Zero && Pai(Handle) != p) { Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~FILHA | SOLTA)); Transparente(false); if (falhas++ == 0) Dados.Log("área de trabalho: o Windows não deixou prender as peças (" + Marshal.GetLastWin32Error() + ")"); Fundo(); return; }
         papel = p; Lugar(p, true); Dados.Log("área de trabalho: peças presas em " + tela.DeviceName);
     }
+    // dentro de outra janela, o que é transparente só mostra o papel de parede se ele for pintado também embaixo desta
+    void Transparente(bool sim) { long x = Nativo.GetWindowLongPtr(Handle, -20).ToInt64(); Nativo.SetWindowLongPtr(Handle, -20, (IntPtr)(sim ? x | 0x20 : x & ~0x20L)); }
     void Lugar(IntPtr p, bool sempre = false)
     {
         var o = tela.Bounds.Location; ScreenToClient(p, ref o); GetWindowRect(Handle, out var r); var q = new Rectangle(tela.Bounds.Left, tela.Bounds.Top, tela.Bounds.Width, tela.Bounds.Height - 1);
@@ -112,7 +114,7 @@ sealed class JanelaMesa : Form
     }
     void Soltar()
     {
-        long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); if (Pai(Handle) != IntPtr.Zero) SetParent(Handle, IntPtr.Zero); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~FILHA | SOLTA)); papel = IntPtr.Zero;
+        long e = Nativo.GetWindowLongPtr(Handle, -16).ToInt64(); if (Pai(Handle) != IntPtr.Zero) SetParent(Handle, IntPtr.Zero); Nativo.SetWindowLongPtr(Handle, -16, (IntPtr)(e & ~FILHA | SOLTA)); Transparente(false); papel = IntPtr.Zero;
         Nativo.SetWindowPos(Handle, new IntPtr(-1), tela.Bounds.Left, tela.Bounds.Top, tela.Bounds.Width, tela.Bounds.Height - 1, 0x0010 | 0x0020 | 0x0040);
     }
     // o Explorador reiniciou: o Windows destrói junto o que pertencia a ele
@@ -133,6 +135,7 @@ sealed class JanelaMesa : Form
     {
         if (m.Msg == 0x0112 && (m.WParam.ToInt64() & 0xFFF0) == 0xF020) { m.Result = IntPtr.Zero; return; }
         if (m.Msg == 0x21 && !editando && (Nativo.GetWindowLongPtr(Handle, -20).ToInt64() & 0x08000000) != 0) { m.Result = (IntPtr)3; return; } // clicar numa peça não a leva para a frente dos programas
+        if (m.Msg == 0x14) { m.Result = (IntPtr)1; return; } // nada de fundo: quem desenha é a página
         if (Mouse(ref m)) return; base.WndProc(ref m);
     }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); Js("mesa.saiu()"); }
