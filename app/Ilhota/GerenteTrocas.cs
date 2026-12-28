@@ -19,13 +19,15 @@ sealed partial class Gerente
             tVolume = Liga(t, "volume", true); tPrint = Liga(t, "print", true); tPrintTecla = Liga(t, "printTecla", false); tColar = Liga(t, "colar", true);
             bool enc = Liga(t, "encaixe", true); tExplorador = Liga(t, "explorador", true); bool pastas = Liga(t, "pastas", false); tJanelas = Liga(t, "janelas", true);
             if (enc != tEncaixe || !encaixeLido) { tEncaixe = enc; encaixeLido = true; Sistema.Encaixe.BarraDoWindows(!enc); }
-            if (pastas != tPastas || !pastasLidas) { tPastas = pastas; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(pastas)); }
+            // trocando a janela do Windows pela nossa, o registro atrapalha: por ele o Windows só conta a pasta, sem o arquivo a marcar
+            tPastas = pastas; bool registro = pastas && !tJanelas;
+            if (registro != comRegistro || !pastasLidas) { comRegistro = registro; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(registro)); }
             AcertarTrocas();
             AcertarMesa(d.RootElement);
         }
         catch (Exception e) { Dados.Log("trocas: " + e.Message); }
     }
-    bool encaixeLido, pastasLidas;
+    bool encaixeLido, pastasLidas, comRegistro;
     // com algo em tela cheia (jogo, filme) tudo volta a ser do Windows
     void AcertarTrocas()
     {

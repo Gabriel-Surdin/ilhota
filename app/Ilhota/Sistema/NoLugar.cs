@@ -93,13 +93,14 @@ static class NoLugar
     static void Pasta(IntPtr h)
     {
         if (!pastas() || Environment.TickCount64 < livreAte || !vistas.Add(h)) return; if (vistas.Count > 200) vistas.RemoveWhere(x => !Nativo.IsWindow(x));
-        Tapar(h);
+        Tapar(h); long ini = Environment.TickCount64;
         _ = Arquivos.Sta(() =>
         {
             string onde = null; dynamic doc = null;
             try { onde = Ler(h, out doc); } catch (Exception e) { Dados.Log("pastas (janela do Windows): " + e.Message); }
             if (onde == null) { tela.Post(_ => Destapar(h), null); return 0; }
             tela.Post(_ => { try { abrir(onde, null); } catch (Exception e) { Dados.Log("pastas (troca): " + e.Message); } }, null);
+            if (anotados < 40) { anotados++; Dados.Log($"pastas: troquei a janela do Windows em {Environment.TickCount64 - ini} ms"); }
             // "mostrar na pasta": o Windows marca o arquivo um pouco depois de a janela abrir; a nossa já está à vista
             var marcados = new List<string>(); long fim = Environment.TickCount64 + 1800;
             try { while (marcados.Count == 0 && Environment.TickCount64 < fim && Nativo.IsWindow(h)) { foreach (dynamic x in doc.SelectedItems()) marcados.Add((string)x.Path); if (marcados.Count == 0) Thread.Sleep(80); } } catch { }
