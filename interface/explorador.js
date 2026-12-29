@@ -21,7 +21,7 @@
   function A() { return abas[at]; }
   function lixo(a) { return (a || A()).caminho === 'lixeira'; } function inicio(a) { return (a || A()).caminho === 'inicio'; } function comum(a) { return !lixo(a) && !inicio(a); }
   function junta(p, n) { return p.replace(/\\$/, '') + '\\' + n; } function pai(p) { p = p.replace(/\\$/, ''); if (/^\\\\[^\\]+\\[^\\]+$/.test(p) || /^[a-z]:$/i.test(p)) return 'inicio'; var i = p.lastIndexOf('\\'); var r = p.slice(0, i); return /^[a-z]:$/i.test(r) ? r + '\\' : r; }
-  function nomeDe(p) { if (p === 'inicio') return 'Início'; if (p === 'lixeira') return 'Lixeira'; var l = lugares.pastas.concat(lugares.discos).find(function (x) { return x.caminho.toLowerCase() === p.toLowerCase(); }); return l ? l.nome : p.replace(/\\$/, '').split('\\').pop(); }
+  function nomeDe(p) { if (p === 'inicio') return 'Início'; if (p === 'lixeira') return 'Lixeira'; var l = lugares.pastas.concat(lugares.discos).find(function (x) { return x.caminho.toLowerCase() === p.toLowerCase(); }); return l ? l.nome : p.replace(/\\+$/, '').split('\\').pop() || p; }
   function raiz(p) { return p.startsWith('\\\\') ? p.split('\\').slice(0, 4).join('\\').toLowerCase() : p.slice(0, 2).toLowerCase(); }
 
   // ---------------------------------------------------------------- tipos de arquivo
@@ -61,7 +61,6 @@
       pedir('liberar', { caminho: p }).then(function (r) { a.pedindo = false; if (a.caminho !== p) return; if (r.ok) return carregar(a).then(function () { if (a.erro === 'acesso') recado('O Windows recusou a permissão para esta pasta'); }); if (a === A()) desenhar(); if (!r.desistiu) recado('O Windows recusou a permissão para esta pasta'); });
     });
   }
-  function nomeDe(p) { return p.replace(/\\+$/, '').split('\\').pop() || p; }
   function carregar(a) {
     var p = a.caminho; if (p === 'inicio') { a.carregando = false; lugaresNovos(); if (a === A()) desenhar(); return Promise.resolve(); }
     return pedir('listar', { caminho: p, ocultos: opc('ocultos', false) }).then(function (r) {

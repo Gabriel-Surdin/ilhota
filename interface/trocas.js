@@ -122,14 +122,14 @@
   // ---------------------------------------------------------------- print
   var CORES = ['#ff3b30', '#ffd60a', '#30d158', '#0a84ff', '#ffffff', '#000000'];
   var FERR = [['mover', 'mouse', 'Mudar o pedaço'], ['seta', 'seta', 'Seta'], ['ret', 'ret', 'Quadro'], ['lapis', 'lapis', 'Lápis'], ['marca', 'marca', 'Marca-texto'], ['texto', 'textoic', 'Escrever'], ['borra', 'borra', 'Esconder']];
-  var print = caixa('print', 'dialog', 'Print da tela'), foto = null, sel = null, ferr = 'mover', cor = CORES[0], tracos = [], gesto = null, alvo = null, onde = null, tela = null, longe = null, avisa = 0;
+  var print = caixa('print', 'dialog', 'Print da tela'), foto = null, sel = null, ferr = 'mover', cor = CORES[0], tracos = [], gesto = null, alvo = null, fimEm = null, tela = null, longe = null, avisa = 0;
   // 0.34: todas as telas juntas. As medidas são em pixels da área de trabalho inteira; cada tela desenha o seu pedaço e conta às outras o que mudou.
-  // onde = ponto onde o último gesto acabou (a barra aparece nessa tela); tela = a tela em que o mouse está; longe = gesto que está acontecendo em outra tela
+  // fimEm = ponto onde o último gesto acabou (a barra aparece nessa tela); tela = a tela em que o mouse está; longe = gesto que está acontecendo em outra tela
   print.innerHTML = '<img class="pr-foto" alt="" draggable="false"><canvas class="pr-risco"></canvas><div class="pr-alvo" hidden></div><div class="pr-sel" hidden><i></i><i></i><i></i><i></i><span class="pr-tam"></span></div><div class="pr-dica">Arraste para escolher um pedaço, ou clique numa janela<span>Enter: esta tela</span><span class="pr-todas">Ctrl+A: todas as telas</span><span>Esc: sair</span></div><div class="pr-barra" hidden></div>';
   var imgEl = print.querySelector('img'), risco = print.querySelector('canvas'), selEl = print.querySelector('.pr-sel'), alvoEl = print.querySelector('.pr-alvo'), barra = print.querySelector('.pr-barra'), dica = print.querySelector('.pr-dica'), rx = risco.getContext('2d');
   function abrirPrint(d) {
     if (!d) { if (print.hidden) return; print.hidden = true; imgEl.removeAttribute('src'); document.body.classList.remove('printando'); foto = null; P.reenviar(); return; }
-    P.fechar(); foto = d; sel = null; alvo = null; tracos = []; gesto = null; onde = null; longe = null; tela = null; ferr = 'mover'; var k = K(); print.querySelector('.pr-todas').hidden = d.telas.length < 2;
+    P.fechar(); foto = d; sel = null; alvo = null; tracos = []; gesto = null; fimEm = null; longe = null; tela = null; ferr = 'mover'; var k = K(); print.querySelector('.pr-todas').hidden = d.telas.length < 2;
     print.hidden = false; print.classList.add('chegando'); document.body.classList.add('printando');
     imgEl.style.width = d.w / k + 'px'; imgEl.style.height = d.h / k + 'px'; imgEl.style.top = (d.dy || 0) / k + 'px';
     imgEl.onload = function () { print.classList.remove('chegando'); }; imgEl.src = d.img;
@@ -145,16 +145,16 @@
   function todas() { var x = 1 / 0, y = 1 / 0, r = -1 / 0, b = -1 / 0; foto.telas.forEach(function (t) { x = Math.min(x, t.x); y = Math.min(y, t.y); r = Math.max(r, t.x + t.w); b = Math.max(b, t.y + t.h); }); return { x: x, y: y, w: r - x, h: b - y }; }
   function prenda() { var u = todas(); sel.x = Math.max(u.x, Math.min(u.x + u.w - sel.w, sel.x)); sel.y = Math.max(u.y, Math.min(u.y + u.h - sel.h, sel.y)); }
   function minha(p) { return p.x >= foto.x && p.x < foto.x + foto.w && p.y >= foto.y && p.y < foto.y + foto.h; }
-  function barraAqui() { if (!onde || foto.telas.length < 2) return true; var u = { x: onde.x - .01, y: onde.y - .01 }; return minha(onde) || (minha(u) && !foto.telas.some(function (t) { return onde.x >= t.x && onde.x < t.x + t.w && onde.y >= t.y && onde.y < t.y + t.h; })); }
+  function barraAqui() { if (!fimEm || foto.telas.length < 2) return true; var u = { x: fimEm.x - .01, y: fimEm.y - .01 }; return minha(fimEm) || (minha(u) && !foto.telas.some(function (t) { return fimEm.x >= t.x && fimEm.x < t.x + t.w && fimEm.y >= t.y && fimEm.y < t.y + t.h; })); }
   function avisar() {
     if (!foto || foto.telas.length < 2 || avisa) return;
     avisa = requestAnimationFrame(function () {
-      avisa = 0; if (!foto) return; var e = { sel: sel, alvo: alvo, ferr: ferr, cor: cor, onde: onde, tela: tela, gesto: gesto ? { modo: gesto.modo, a: gesto.a } : null };
+      avisa = 0; if (!foto) return; var e = { sel: sel, alvo: alvo, ferr: ferr, cor: cor, onde: fimEm, tela: tela, gesto: gesto ? { modo: gesto.modo, a: gesto.a } : null };
       if (!gesto || gesto.modo === 'traco') e.tracos = tracos.concat(gesto && gesto.t ? [gesto.t] : []); enviar({ tipo: 'printVer', e: e });
     });
   }
   function chegou(e) {
-    if (!foto || (gesto && !e.gesto)) return; gesto = null; sel = e.sel; alvo = e.alvo; ferr = e.ferr; cor = e.cor; onde = e.onde; tela = e.tela; longe = e.gesto; if (e.tracos) tracos = e.tracos; prPintar();
+    if (!foto || (gesto && !e.gesto)) return; gesto = null; sel = e.sel; alvo = e.alvo; ferr = e.ferr; cor = e.cor; fimEm = e.onde; tela = e.tela; longe = e.gesto; if (e.tracos) tracos = e.tracos; prPintar();
   }
   function prDesenhar() { prPintar(); avisar(); }
   function norma(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
@@ -211,7 +211,7 @@
   });
   print.addEventListener('pointerleave', function () { if (foto && !gesto && !longe && alvo && !sel) { alvo = null; prDesenhar(); } });
   print.addEventListener('pointerup', function (e) {
-    if (!foto || !gesto) return; var g = gesto; gesto = null; onde = pt(e);
+    if (!foto || !gesto) return; var g = gesto; gesto = null; fimEm = pt(e);
     if (g.modo === 'novo') { if (!sel && alvo) sel = alvo; else if (sel) { sel = null; tracos = []; } }
     if (g.modo === 'traco' && (g.t.p || (g.t.r && g.t.r.w > 3) || (g.t.b && g.t.b !== g.t.a))) tracos.push(g.t);
     if (sel && (sel.w < 6 || sel.h < 6)) sel = null; prDesenhar();
@@ -234,7 +234,7 @@
     if (e.key === 'Escape') { if (sel) { sel = null; tracos = []; prDesenhar(); } else prFim('cancelar'); }
     else if (e.key === 'Enter' || (c && t === 'c')) { if (!sel) sel = tela || { x: foto.x, y: foto.y, w: foto.w, h: foto.h }; prFim('copiar'); }
     else if (c && t === 's') { if (!sel) sel = tela || { x: foto.x, y: foto.y, w: foto.w, h: foto.h }; prFim('salvar'); }
-    else if (c && t === 'a') { sel = todas(); tracos = []; onde = tela ? { x: tela.x + 1, y: tela.y + 1 } : { x: foto.x + 1, y: foto.y + 1 }; prDesenhar(); }
+    else if (c && t === 'a') { sel = todas(); tracos = []; fimEm = tela ? { x: tela.x + 1, y: tela.y + 1 } : { x: foto.x + 1, y: foto.y + 1 }; prDesenhar(); }
     else if (c && t === 'z') { tracos.pop(); prDesenhar(); }
     else if (sel && /^Arrow/.test(e.key)) { var d = c ? 10 : 1; sel.x += e.key === 'ArrowRight' ? d : e.key === 'ArrowLeft' ? -d : 0; sel.y += e.key === 'ArrowDown' ? d : e.key === 'ArrowUp' ? -d : 0; prenda(); prDesenhar(); }
     else return;
