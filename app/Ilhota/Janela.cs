@@ -306,7 +306,7 @@ sealed class Janela : Form
                 painelAberto = m.GetProperty("aberto").GetBoolean();
                 if (!painelAberto) { gerente.EsconderSites(); fundoVidro?.Esconder(); }
                 if (painelAberto) fundoBlur?.Esconder();
-                if (painelAberto) { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } }
+                if (painelAberto) PuxarFoco();
                 break;
             case "salvar": gerente.ConfigMudou(this, m.GetProperty("config").GetRawText()); break;
             case "notas": gerente.NotasMudaram(this, m.Clone()); break;
@@ -882,7 +882,26 @@ sealed class Janela : Form
     public Rectangle Retangulo => tela.Bounds;
     // o espaço dos apps neste monitor (sem a ilha, a dock e a barra)
     public Rectangle Area => Screen.AllScreens.FirstOrDefault(t => t.DeviceName == tela.DeviceName)?.WorkingArea ?? tela.WorkingArea;
-    public void TomarFoco() { painelAberto = true; Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } }
+    public void TomarFoco() { painelAberto = true; PuxarFoco(); }
+    void PuxarFoco() { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } ConferirFoco(); }
+    // 0.34: às vezes o Windows recusa a frente e a tecla seguinte (Enter no Win+V, no Win+Z) vai para o app de trás. Confere logo depois e insiste, no máximo duas vezes.
+    int geracaoFoco, focosAnotados;
+    void ConferirFoco()
+    {
+        int minha = ++geracaoFoco, n = 0; var t = new System.Windows.Forms.Timer { Interval = 50 };
+        t.Tick += (s, e) =>
+        {
+            var fg = Nativo.GetForegroundWindow(); bool veio = fg == Handle;
+            if (minha != geracaoFoco || IsDisposed || !painelAberto || segurandoMenu || veio || (fg != IntPtr.Zero && EhNosso(fg)) || n >= 2)
+            {
+                t.Stop(); t.Dispose();
+                if (n > 0 && minha == geracaoFoco && focosAnotados++ < 20) Dados.Log("foco: " + (veio ? "veio na tentativa " + (n + 1) : "não veio"));
+                return;
+            }
+            n++; Sistema.Janelas.Focar(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
+        };
+        t.Start();
+    }
     public bool AreaCertaPublica() => (reserva <= 0 && reservaDock <= 0) || AreaCerta();
     bool AreaCerta()
     {
