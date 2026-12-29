@@ -2103,14 +2103,13 @@
   function abasOrdenadas() {
     var ord = config.abasOrdem || [], ids = ABAS.map(function (a) { return a[0]; }).filter(function (id) { return FIXAS.indexOf(id) < 0; });
     ids.sort(function (a, b) { var ia = ord.indexOf(a), ib = ord.indexOf(b); return (ia < 0 ? 99 + ids.indexOf(a) : ia) - (ib < 0 ? 99 + ids.indexOf(b) : ib); });
-    // Ajustes fica no fim, mas antes da Energia quando ela é a última (como sempre foi)
-    if (ids[ids.length - 1] === 'energia') return ['inicio'].concat(ids.slice(0, -1), ['personalizar', 'energia']);
-    return ['inicio'].concat(ids, ['personalizar']);
+    // 0.32.1: no pé do menu ficam sempre Energia e, embaixo dela, Ajustes; aba nova nunca entra depois delas
+    return ['inicio'].concat(ids.filter(function (id) { return id !== 'energia'; }), ['energia', 'personalizar']);
   }
   function telaAberta() {
     var linhas = abasOrdenadas().filter(function (id) { return FIXAS.indexOf(id) < 0 && (id !== 'jogos' || jgTem); }).map(function (id, i) {
       var a = ABAS.filter(function (x) { return x[0] === id; })[0], on = (config.abasOff || []).indexOf(id) < 0;
-      var h = '<div class="ordem-linha" data-i="' + i + '" data-aba-id="' + id + '"><span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span><div class="ordem-corpo">' +
+      var h = '<div class="ordem-linha' + (id === 'energia' ? ' fixa' : '') + '" data-i="' + i + '" data-aba-id="' + id + '">' + (id === 'energia' ? '' : '<span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span>') + '<div class="ordem-corpo">' +
         linhaChave(svg(a[1], 18) + '<b>' + a[2] + '</b>', 'aba', id, on);
       if (SUBS[id] && on) h += SUBS[id].map(function (x) { return linhaChave(svg(x[1], 16, true) + '<span>' + x[2] + '</span>', 'sub', x[0], subLigada(x[0]), true); }).join('');
       return h + '</div></div>';
