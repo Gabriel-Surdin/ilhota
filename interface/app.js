@@ -526,6 +526,7 @@
   function atualizarHora() {
     var d = new Date(), h = dois(d.getHours()) + ':' + dois(d.getMinutes());
     document.querySelectorAll('[data-hora]').forEach(function (e) { e.textContent = h; });
+    document.querySelectorAll('[data-hh]').forEach(function (e) { e.textContent = h.slice(0, 2); }); document.querySelectorAll('[data-mm]').forEach(function (e) { e.textContent = h.slice(3); });
     document.querySelectorAll('[data-data-num]').forEach(function (e) { e.textContent = dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '/' + d.getFullYear(); });
     document.querySelectorAll('[data-data-curta]').forEach(function (e) { e.textContent = DIAS[d.getDay()].slice(0, 3) + ', ' + d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); });
     document.querySelectorAll('[data-data-longa]').forEach(function (e) { e.textContent = DIAS[d.getDay()].charAt(0).toUpperCase() + DIAS[d.getDay()].slice(1) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; });
@@ -1228,7 +1229,7 @@
   }
   function larguraPilula() {
     // 0.14: soma exata das peças à vista + o espaço entre elas + as bordas (sem largura mínima: a pessoa monta como quiser)
-    var m = modeloVisivel(), md = medidasIlha(m), w = 0, n = 0, temApps = false;
+    var m = modeloVisivel(), md = medidasIlha(m), w = 0, n = 0, temApps = false, comHora = notchHora(); ilha.classList.toggle('hora-olhos', comHora);
     Array.prototype.forEach.call($('#pilula').children, function (x) {
       if (x.hidden || x.classList.contains('peca-off')) return;
       var cs = getComputedStyle(x); if (cs.display === 'none' || x.classList.contains('esp-barra')) return;
@@ -1247,6 +1248,7 @@
     if (formato() === 'barra') { ilha.classList.remove('so-olhos'); requestAnimationFrame(centralizarBarra); return window.innerWidth + 'px'; } // a barra ocupa a largura toda
     var soOlhos = n <= 1; // só os olhinhos: a ilha vira uma bolinha
     ilha.classList.toggle('so-olhos', soOlhos);
+    if (soOlhos && comHora) return Math.ceil(w + 28) + 'px';
     if (soOlhos) return (notch() && !mostrandoCompleta ? 58 : m.alt) + 'px';
     return Math.ceil(w + md.vao * (n - 1) + 20) + 'px';
   }
@@ -1970,7 +1972,7 @@
     var m = modeloValendo(), cs = ilha.style;
     ['--alt-pilula', '--raio-pilula', '--ico', '--max-apps'].concat(MED_VARS.map(function (x) { return x[0]; })).forEach(function (v) { alvo.style.setProperty(v, cs.getPropertyValue(v)); });
     alvo.style.width = larguraPilula();
-    alvo.classList.toggle('so-olhos', ilha.classList.contains('so-olhos'));
+    alvo.classList.toggle('so-olhos', ilha.classList.contains('so-olhos')); alvo.classList.toggle('hora-olhos', ilha.classList.contains('hora-olhos'));
     alvo.style.background = 'rgba(' + getComputedStyle(document.documentElement).getPropertyValue('--fundo-rgb') + ',' + m.fundo / 100 + ')'; alvo.style.setProperty('--fundo-previa', m.fundo / 100); c.style.opacity = m.conteudo / 100;
     alvo.dataset.conteudo = m.fundo >= 100 && temaClaro() || m.corConteudo === 'preto' && m.fundo < 100 ? 'preto' : 'branco'; alvo.dataset.olhos = ilha.dataset.olhos || '';
     var baixo = lugarAtual().casa === 'baixo', fo = formato();
@@ -1990,11 +1992,11 @@
   function telaFormato() {
     var n = config.modelo, fo = formatoEscolhido();
     return cartao('', linhaOpcoes('Formato', segsHtml('data-formato', [['ilha', 'Ilha'], ['integrada', 'Integrada'], ['notch', 'Pequena']].concat(dockLigada() ? [] : [['barra', 'Barra completa']]), fo),
-        { ilha: 'Separada da borda da tela.', integrada: 'Unida à borda da tela.', notch: 'Mostra só os olhinhos. Os outros itens aparecem com o mouse em cima.', barra: 'Ocupa toda a largura da tela.' }[fo]) +
+        { ilha: 'Separada da borda da tela.', integrada: 'Unida à borda da tela.', notch: (config.notchHora !== false ? 'Mostra os olhinhos e a hora.' : 'Mostra só os olhinhos.') + ' Os outros itens aparecem com o mouse em cima.', barra: 'Ocupa toda a largura da tela.' }[fo]) +
         (fo === 'ilha' ? linhaOpcoes('Espaço em volta', segsHtml('data-ilha-vao', [['0', 'Nenhum'], ['3', 'Pequeno'], ['8', 'Grande']], String(ilhaVao()))) : '')) +
       cartao('', linhaOpcoes('Modelo', segsHtml('data-modelo', [['compacta', 'Compacta'], ['completa', 'Completa']], n), 'Cada um tem seus próprios itens, tamanho e fundo.') +
         (n === 'compacta' && fo !== 'notch' ? linhaChave('<span><b>Mostrar a Completa com o mouse em cima</b></span>', 'mouseCompleta', '', config.mouseCompleta !== false) + linhaChave('<span><b>Mostrar a Completa com o painel aberto</b></span>', 'cliqueCompleta', '', config.cliqueCompleta !== false) : '') +
-        (fo === 'notch' ? linhaChave('<span><b>Mostrar a ilha inteira com o mouse em cima</b></span>', 'notchMouse', '', config.notchMouse !== false) + linhaChave('<span><b>Mostrar a ilha inteira com o painel aberto</b></span>', 'notchClique', '', config.notchClique !== false) : '')) +
+        (fo === 'notch' ? linhaChave('<span><b>Mostrar a hora</b></span>', 'notchHora', '', config.notchHora !== false) + linhaChave('<span><b>Mostrar a ilha inteira com o mouse em cima</b></span>', 'notchMouse', '', config.notchMouse !== false) + linhaChave('<span><b>Mostrar a ilha inteira com o painel aberto</b></span>', 'notchClique', '', config.notchClique !== false) : '')) +
       (dockLigada() ? '' : fo !== 'barra' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-ao-abrir', [['fica', 'Painel separado'], ['vira', 'Ilha se expande']], config.aoAbrir === 'vira' ? 'vira' : 'fica'), config.aoAbrir === 'vira' ? 'A ilha se transforma no painel.' : 'A ilha continua visível.')) :
         modoIlha() !== 'reservar' ? cartao('', linhaOpcoes('Ao abrir', segsHtml('data-barra-abrir', [['sai', 'Painel separado'], ['ilha', 'Ilha se expande']], config.barraAbrir === 'ilha' ? 'ilha' : 'sai'))) : '') +
       botaoPadrao('formato');
@@ -2248,7 +2250,7 @@
     if (qual === 'tamanho') copiar(['alt', 'ico', 'dist', 'max', 'raio']);
     if (qual === 'fundo') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
     if (tudo) { delete config.modelos; delete config.compacta; delete config.translucida; ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
-    if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
+    if (qual === 'formato' || tudo) { config.modelo = 'completa'; ['mouseCompleta', 'cliqueCompleta', 'notchMouse', 'notchClique', 'notchHora', 'vaoIlha', 'formato', 'barraAbrir', 'aoAbrir'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'painel' || tudo) ['inicioDestaque', 'inicioOff'].forEach(function (k) { delete config[k]; });
     if (qual === 'painel' || tudo) { config.abasOff = []; config.subOff = []; delete config.abasOrdem; }
     if (qual === 'cores' || tudo) { delete config.midiaGrad; delete config.eqCor; delete config.visual; delete config.fundoVisual; config.cor = '#FFFFFF'; aplicarVisual(); }
@@ -3462,6 +3464,8 @@
       var pc = modeloValendo().pecas[+id]; if (pc) pc.on = !pc.on;
     } else if (tipo === 'mouseCompleta') {
       config.mouseCompleta = config.mouseCompleta === false;
+    } else if (tipo === 'notchHora') {
+      config.notchHora = config.notchHora === false; salvar(); aplicarModo(); if (aberta) desenharConteudo();
     } else if (tipo === 'notchMouse' || tipo === 'notchClique') {
       config[tipo] = config[tipo] === false; mostrandoCompleta = false; completaNoClique();
     } else if (tipo === 'cliqueCompleta') {
@@ -3806,7 +3810,7 @@
     var d = dockCfg();
     function linha(x, i) { var p = DOCK_PECAS.filter(function (q) { return q[0] === x.id; })[0]; return '<div class="ordem-linha" data-i="' + i + '"><span class="alca" data-alca aria-label="Arrastar para mudar a ordem">' + svg('alca', 16) + '</span>' + linhaChave(svg(p[1], 17) + '<span>' + p[2] + '</span>', 'dockPeca', x.id, x.on) + '</div>'; }
     return cartao('', linhaChave('<span><b>Usar a dock</b><span class="fraco">Apps, notificações, relógio e lixeira ficam na parte de baixo da tela.</span></span>', 'dock', '', d.on) +
-        linhaChave('<span><b>Usar a ilha pequena</b><span class="fraco">Mostra só os olhinhos. A música aparece com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
+        linhaChave('<span><b>Usar a ilha pequena</b><span class="fraco">Mostra os olhinhos e a hora. A música aparece com o mouse em cima.</span></span>', 'notch', '', config.formato === 'notch')) +
       (!d.on ? '' : cartao('', linhaOpcoes('Espaço na tela', segsHtml('data-dock-modo', [['reservar', 'Reservar'], ['porCima', 'Sobrepor'], ['esconder', 'Ocultar']], d.modo),
           { reservar: 'As janelas maximizadas não cobrem a dock.', porCima: 'A dock fica por cima das janelas.', esconder: 'A dock aparece ao encostar o mouse na borda.' }[d.modo]) +
           '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Espaço em volta', segsHtml('data-dock-vao', [['0', 'Nenhum'], ['3', 'Pequeno'], ['8', 'Grande']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +
@@ -3817,6 +3821,8 @@
 
   // ---------- 0.28: ilha pequena ("notch"): encostada na borda, só com os olhinhos, por cima dos apps, sem guardar espaço
   function notch() { return config.formato === 'notch'; }
+  // 0.34: hora e minutos em volta dos olhinhos; com a ilha inteira à mostra, só se ela não tiver a própria hora
+  function notchHora() { return notch() && config.notchHora !== false && !(mostrandoCompleta && modeloValendo().pecas.some(function (x) { return x.id === 'hora' && x.on; })); }
   var NOTCH = { pecas: PECAS.map(function (p) { return { id: p[0], on: false }; }), alt: 20, ico: 20, max: 1, raio: 90, fundo: 100, conteudo: 100, corConteudo: 'auto', blur: 0 };
   function presa() { return formatoReal() === 'barra' || notch(); } // não arrasta
   function modoIlha() { return notch() ? 'porCima' : config.modoIlha || 'reservar'; }
