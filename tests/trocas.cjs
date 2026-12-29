@@ -22,6 +22,7 @@ const T = path.join(process.env.LOCALAPPDATA, 'Temp', 'ilhota-exp');
   if (parte === 'encaixemarca') ok(await ver(() => document.querySelectorAll('.enc-z')[1].classList.contains('sel') && !document.querySelector('#enc-prev').hidden), 'mostra onde vai ficar');
   if (parte === 'completar') { for (let i = 0; i < 20 && !(await vivo('comp')); i++) await dorme(200); const l = await ver(() => [...document.querySelectorAll('.cp-i')].map((x) => x.textContent)); console.log(JSON.stringify(l)); ok(l.length > 0, 'sugere janelas para o espaço vazio'); const i = l.findIndex((t) => /colou|Janela Um/.test(t)); ok(i >= 0, 'a outra janela está na lista'); await ver((n) => document.querySelectorAll('.cp-i')[n].click(), i); }
   if (parte === 'vazio') ok(!(await vivo('comp')), 'Esc deixa o espaço vazio');
+  if (parte === 'encaixetecla') console.log('teclado', await ver(() => [document.hasFocus(), document.activeElement && document.activeElement.id].join()));
   if (parte === 'encaixetecla') ok(await vivo('enc'), 'Win+Z abre os desenhos');
   if (parte === 'explorador') {
     fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(path.join(T, 'Destino'), { recursive: true }); fs.mkdirSync(path.join(T, 'Cheia', 'fundo'), { recursive: true });

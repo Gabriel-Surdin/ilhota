@@ -62,7 +62,7 @@
   enc.innerHTML = DESENHOS.map(function (d, g) { return '<div class="enc-d">' + d.map(function (z) { var n = encZ.push(z) - 1; encG[n] = g; return '<button class="enc-z" role="menuitem" tabindex="-1" data-z="' + n + '" aria-label="' + Math.round(z[2] * 100) + '% da largura, ' + Math.round(z[3] * 100) + '% da altura" style="left:' + z[0] * 100 + '%;top:' + z[1] * 100 + '%;width:' + z[2] * 100 + '%;height:' + z[3] * 100 + '%"><i></i></button>'; }).join('') + '</div>'; }).join('');
   function mostrarEncaixe(sim, tecla, livre) {
     if (!sim) { if (enc.hidden) return; enc.hidden = prev.hidden = true; prevAlvo = prevAntes = null; document.body.classList.remove('encaixando'); P.reenviar(); return; }
-    P.fechar(); encTecla = !!tecla; encSel = -1; var k = K(); encLivre = livre ? { x: livre.x / k, y: livre.y / k, w: livre.w / k, h: livre.h / k } : { x: 0, y: 0, w: innerWidth, h: innerHeight };
+    P.fechar(); encTecla = !!tecla; encMouse = null; encSel = -1; var k = K(); encLivre = livre ? { x: livre.x / k, y: livre.y / k, w: livre.w / k, h: livre.h / k } : { x: 0, y: 0, w: innerWidth, h: innerHeight };
     enc.hidden = false; enc.style.left = (innerWidth - enc.offsetWidth) / 2 + 'px'; enc.style.top = '10px'; document.body.classList.add('encaixando'); encMarcar(tecla ? 0 : -1); enviar({ tipo: 'topo' }); P.reenviar();
     // pela posição final: medindo o que está na tela, a animação de descida deslocava a área que sente o mouse
     var X = enc.offsetLeft, Y = enc.offsetTop, l = [].map.call(enc.querySelectorAll('.enc-z'), function (b, i) { var d = b.parentNode, z = encZ[i]; return { g: encG[i], px: Math.round((X + d.offsetLeft + b.offsetLeft) * k), py: Math.round((Y + d.offsetTop + b.offsetTop) * k), pw: Math.round(b.offsetWidth * k), ph: Math.round(b.offsetHeight * k), x: z[0], y: z[1], w: z[2], h: z[3] }; });
@@ -86,7 +86,9 @@
     if (!enc.hidden) return; if (!z) { prev.hidden = true; prevAlvo = prevAntes = null; P.reenviar(); return; }
     var k = K(), novo = prev.hidden; prev.hidden = false; porPrev(onde(z, { x: livre.x / k, y: livre.y / k, w: livre.w / k, h: livre.h / k }, P.vao())); if (novo) enviar({ tipo: 'topo' }); P.reenviar();
   }
-  enc.addEventListener('mousemove', function (e) { if (!encTecla) return; var b = e.target.closest('[data-z]'); if (b && +b.dataset.z !== encSel) encMarcar(+b.dataset.z); });
+  // mouse parado onde a caixa apareceu não escolhe nada: só vale quando ele se mexe
+  var encMouse = null;
+  enc.addEventListener('mousemove', function (e) { if (!encTecla) return; if (!encMouse) encMouse = { x: e.screenX, y: e.screenY }; if (Math.abs(e.screenX - encMouse.x) + Math.abs(e.screenY - encMouse.y) < 3) return; var b = e.target.closest('[data-z]'); if (b && +b.dataset.z !== encSel) encMarcar(+b.dataset.z); });
   function encFim(i) { mostrarEncaixe(false); enviar({ tipo: 'encaixe', i: i }); }
   enc.addEventListener('click', function (e) { var b = e.target.closest('[data-z]'); if (b && encTecla) encFim(+b.dataset.z); });
   enc.addEventListener('keydown', function (e) {

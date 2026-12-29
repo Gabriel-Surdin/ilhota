@@ -885,20 +885,28 @@ sealed class Janela : Form
     public void TomarFoco() { painelAberto = true; PuxarFoco(); }
     void PuxarFoco() { Activate(); Nativo.SetForegroundWindow(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { } ConferirFoco(); }
     // 0.34: às vezes o Windows recusa a frente e a tecla seguinte (Enter no Win+V, no Win+Z) vai para o app de trás. Confere logo depois e insiste, no máximo duas vezes.
+    // Estar na frente não basta: o teclado precisa estar dentro da página (e não na janela em volta dela).
     int geracaoFoco, focosAnotados;
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct InfoTeclado { public int tam, sinais; public IntPtr ativa, foco, captura, menu, movendo, cursor; public Nativo.RECT ret; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint fio, ref InfoTeclado i);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsChild(IntPtr pai, IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetFocus")] static extern IntPtr PorFoco(IntPtr h);
+    bool TecladoNaPagina() { var i = new InfoTeclado { tam = System.Runtime.InteropServices.Marshal.SizeOf<InfoTeclado>() }; return !GetGUIThreadInfo(0, ref i) || (i.foco != IntPtr.Zero && i.foco != Handle && IsChild(Handle, i.foco)); }
     void ConferirFoco()
     {
-        int minha = ++geracaoFoco, n = 0; var t = new System.Windows.Forms.Timer { Interval = 50 };
+        int minha = ++geracaoFoco, n = 0; string porque = ""; var t = new System.Windows.Forms.Timer { Interval = 50 };
         t.Tick += (s, e) =>
         {
-            var fg = Nativo.GetForegroundWindow(); bool veio = fg == Handle;
-            if (minha != geracaoFoco || IsDisposed || !painelAberto || segurandoMenu || veio || (fg != IntPtr.Zero && EhNosso(fg)) || n >= 2)
+            var fg = Nativo.GetForegroundWindow(); bool frente = fg == Handle, veio = frente && TecladoNaPagina();
+            if (minha != geracaoFoco || IsDisposed || !painelAberto || segurandoMenu || veio || (!frente && fg != IntPtr.Zero && EhNosso(fg)) || n >= 3)
             {
                 t.Stop(); t.Dispose();
-                if (n > 0 && minha == geracaoFoco && focosAnotados++ < 20) Dados.Log("foco: " + (veio ? "veio na tentativa " + (n + 1) : "não veio"));
+                if (n > 0 && minha == geracaoFoco && focosAnotados++ < 20) Dados.Log("foco: " + (veio ? "veio na tentativa " + (n + 1) : "não veio") + " (" + porque + ")");
                 return;
             }
-            n++; Sistema.Janelas.Focar(Handle); try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
+            n++; if (porque == "") porque = frente ? "estava fora da página" : "outra janela na frente";
+            if (frente) PorFoco(Handle); else Sistema.Janelas.Focar(Handle);
+            try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
         };
         t.Start();
     }
