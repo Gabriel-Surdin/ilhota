@@ -4166,7 +4166,7 @@
   function contaTexto(n) { return Math.abs(n) >= 1e15 || (n && Math.abs(n) < 1e-9) ? String(n).replace('.', ',') : n.toLocaleString('pt-BR', { maximumFractionDigits: 10 }); }
   function contaCrua(n) { return String(n).replace('.', ','); }
   function telaConta() {
-    $('#resultados').innerHTML = tituloModo('Calculadora') + '<div class="cal"><div class="cal-h" id="cal-h"></div><div class="cal-v"><input id="cal-i" autocomplete="off" spellcheck="false" inputmode="decimal" placeholder="0" aria-label="Conta" maxlength="120"><output id="cal-r"></output></div><div class="cal-t">' +
+    $('#resultados').innerHTML = tituloModo('Calculadora') + '<div class="calc"><div class="calc-h" id="cal-h"></div><div class="calc-v"><input id="cal-i" autocomplete="off" spellcheck="false" inputmode="decimal" placeholder="0" aria-label="Conta" maxlength="120"><output id="cal-r"></output></div><div class="calc-t">' +
       [['C', 'Limpar'], ['('], [')'], ['⌫', 'Apagar'], ['7'], ['8'], ['9'], ['÷', 'Dividir'], ['4'], ['5'], ['6'], ['×', 'Multiplicar'], ['1'], ['2'], ['3'], ['−', 'Subtrair'], ['0'], [',', 'Vírgula'], ['%', 'Porcentagem'], ['+', 'Somar']].map(function (k) { return '<button data-tc="' + k[0] + '"' + (k[1] ? ' aria-label="' + k[1] + '"' : '') + (/[\d,]/.test(k[0]) ? '' : ' class="op"') + '>' + k[0] + '</button>'; }).join('') +
       '<button data-tc="copiar" class="op larga">Copiar</button><button data-tc="=" class="igual larga" aria-label="Igual">=</button></div></div>';
     var i = $('#cal-i'); i.value = cal.v;

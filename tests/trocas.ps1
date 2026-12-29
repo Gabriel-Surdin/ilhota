@@ -22,9 +22,10 @@ $p = Get-ChildItem "$([Environment]::GetFolderPath('MyPictures'))\Capturas da Il
 
 # copiados: Win+V cola na janela em que a pessoa estava
 Clica $um; Set-Clipboard 'ilhota colou'; Start-Sleep 3; Combina 0x5B 0x56; Start-Sleep 2; Troca 'colar'; Combina 0x0D; Start-Sleep 2; Exige ((Frente) -eq 'colado: ilhota colou') "colou onde estava ($(Frente))"
+function ClicaMenu($nome) { Troca 'menuacha' $nome; $z = (Get-Content "$env:TEMP\zona.txt").Split(' '); [T.M]::SetCursorPos([int]$z[0], [int]$z[1]) | Out-Null; Start-Sleep -Milliseconds 300; Botao 2; Botao 4; Start-Sleep 2 } # clique de verdade: o Windows só entrega o teclado a quem recebeu um
 # menu da tecla Windows: conta, apps, tradução, e Copiados e Captura abertos por ele
-Clica $um; Set-Clipboard ' pelo menu'; Start-Sleep 3; Troca 'menu'; Troca 'menutraduz'; Troca 'menuconta'; Troca 'menucopiados'; Combina 0x0D; Start-Sleep 2; Exige ((Frente) -like '*pelo menu*') "Copiados pelo menu cola onde estava ($(Frente))"
-Troca 'menucaptura'; Combina 0x1B; Start-Sleep 1; Troca 'menufim'
+Clica $um; Set-Clipboard ' pelo menu'; Start-Sleep 3; Troca 'menu'; Troca 'menutraduz'; Troca 'menuconta'; ClicaMenu 'Copiados'; Troca 'menucopiados'; Combina 0x0D; Start-Sleep 2; Exige ((Frente) -like '*pelo menu*') "Copiados pelo menu cola onde estava ($(Frente))"
+ClicaMenu 'Capturar'; Troca 'menucaptura'; Combina 0x1B; Start-Sleep 1; Troca 'menufim'
 
 # encaixe: arrasta a janela pela barra de título até a ilha
 [T.M]::ShowWindow($um.MainWindowHandle, 6) | Out-Null; Start-Sleep 1; [T.M]::ShowWindow($dois.MainWindowHandle, 9) | Out-Null; Clica $dois; $r = Ret $dois.MainWindowHandle; $x = $r[0] + 200; $y = $r[1] + 14; $c = $tela.Bounds.Width / 2
