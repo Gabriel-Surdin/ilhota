@@ -6,8 +6,10 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <Compile Include="../../app/Ilhota/Sistema/Baloes.cs" Link="Baloes.cs" />
+    <Compile Include="../../app/Ilhota/Sistema/CapturaRecorte.cs" Link="CapturaRecorte.cs" />
     <Compile Include="../../app/Ilhota/Sistema/Notas.cs" Link="Notas.cs" />
     <Compile Include="../../app/Ilhota/Sistema/Faxina.cs" Link="Faxina.cs" />
     <Compile Include="../../app/Ilhota/Sistema/ContaDoSite.cs" Link="ContaDoSite.cs" />

@@ -65,6 +65,19 @@ static class Program
         File.Delete(meu); Faxina.Apagar(p); Assert(!Directory.Exists(p),"Faxina deixou a pasta vazia");
     }
 
+    // 0.34: o recorte pega duas telas, também com a segunda à esquerda (medida negativa) e de outro tamanho
+    static void TestarCaptura()
+    {
+        using var a=new System.Drawing.Bitmap(100,80); using(var g=System.Drawing.Graphics.FromImage(a)) g.Clear(System.Drawing.Color.Red);
+        using var b=new System.Drawing.Bitmap(60,50); using(var g=System.Drawing.Graphics.FromImage(b)) g.Clear(System.Drawing.Color.Blue);
+        var telas=new List<(System.Drawing.Rectangle,System.Drawing.Bitmap)>{(new(0,0,100,80),a),(new(-60,10,60,50),b)};
+        System.Drawing.Bitmap R(string j){ using var d=System.Text.Json.JsonDocument.Parse(j); return Captura.Recortar(telas,d.RootElement); }
+        bool Cor(System.Drawing.Bitmap i,int x,int y,System.Drawing.Color c)=>i.GetPixel(x,y).ToArgb()==c.ToArgb();
+        using(var r=R("{\"x\":-20,\"y\":20,\"w\":50,\"h\":30}")) Assert(r.Width==50&&r.Height==30&&Cor(r,5,5,System.Drawing.Color.Blue)&&Cor(r,30,5,System.Drawing.Color.Red),"Recorte entre as duas telas");
+        using(var r=R("{\"x\":-60,\"y\":0,\"w\":160,\"h\":80}")) Assert(r.Width==160&&r.Height==80&&Cor(r,5,3,System.Drawing.Color.Black)&&Cor(r,5,30,System.Drawing.Color.Blue)&&Cor(r,150,70,System.Drawing.Color.Red),"Todas as telas");
+        using(var r=R("{\"x\":10,\"y\":10,\"w\":20,\"h\":20}")) Assert(r.Width==20&&Cor(r,10,10,System.Drawing.Color.Red),"Recorte numa tela só");
+    }
+
     // 0.30.1: os balões do Windows voltam como estavam, mesmo se a Ilhota fechar de repente ou esconder duas vezes
     static void TestarBaloes(string pasta)
     {
@@ -112,7 +125,7 @@ static class Program
     {
         Ilhota.Dados.PastaLocal=args[0];
         Directory.CreateDirectory(args[0]);
-        TestarContas(); TestarMonitores(); TestarFaxina(args[0]); TestarBaloes(args[0]); TestarNotas();
+        TestarContas(); TestarMonitores(); TestarFaxina(args[0]); TestarBaloes(args[0]); TestarNotas(); TestarCaptura();
         await LetraTestes.Rodar(); LimpezaTestes.Rodar();
         Console.WriteLine("Testes do programa: OK");
     }

@@ -145,7 +145,7 @@ sealed partial class Gerente
 
     // ---------- print
     public static string PastaPrint => Path.Combine(Dados.PastaLocal, "print");
-    readonly Dictionary<string, Bitmap> prints = new(); IntPtr printDe;
+    readonly Dictionary<string, (Rectangle ret, Bitmap foto)> prints = new(); IntPtr printDe;
     static void LimparPrints() { try { if (Directory.Exists(PastaPrint)) foreach (var f in Directory.GetFiles(PastaPrint)) File.Delete(f); } catch { } }
     void AbrirPrint()
     {
@@ -155,27 +155,30 @@ sealed partial class Gerente
         var janelasTela = Sistema.Captura.Janelas(JanelasNossas());
         long id = DateTime.Now.Ticks; int n = 0;
         // primeiro a foto de todas as telas, depois as ilhas aparecem por cima
-        foreach (var j in janelas) if (j.Pronta) prints[j.Monitor] = Sistema.Captura.Tela(j.Retangulo);
+        foreach (var j in janelas) if (j.Pronta) prints[j.Monitor] = (j.Retangulo, Sistema.Captura.Tela(j.Retangulo));
+        // 0.34: medidas da área de trabalho inteira, para o recorte passar de uma tela para a outra
+        var telas = prints.Values.Select(p => new { x = p.ret.X, y = p.ret.Y, w = p.ret.Width, h = p.ret.Height }).ToList(); var tudo = prints.Values.Select(p => p.ret).DefaultIfEmpty().Aggregate(Rectangle.Union);
+        var l = janelasTela.Where(x => x.ret.IntersectsWith(tudo)).Select(x => { var c = Rectangle.Intersect(x.ret, tudo); return new { x = c.X, y = c.Y, w = c.Width, h = c.Height, t = x.titulo }; }).ToList();
         foreach (var j in janelas)
         {
             if (!prints.TryGetValue(j.Monitor, out var b)) continue;
-            string arq = id + "-" + n++ + ".bmp"; b.Save(Path.Combine(PastaPrint, arq), System.Drawing.Imaging.ImageFormat.Bmp);
+            string arq = id + "-" + n++ + ".bmp"; b.foto.Save(Path.Combine(PastaPrint, arq), System.Drawing.Imaging.ImageFormat.Bmp);
             var r = j.Retangulo; var o = j.Bounds.Location;
-            var l = janelasTela.Where(x => x.ret.IntersectsWith(r)).Select(x => { var c = Rectangle.Intersect(x.ret, r); return new { x = c.X - o.X, y = c.Y - o.Y, w = c.Width, h = c.Height, t = x.titulo }; });
-            j.JsDeFora("window.trocas && trocas.print(" + JsonSerializer.Serialize(new { img = "https://print.ilhota.app/" + arq, w = r.Width, h = r.Height, dy = r.Y - o.Y, janelas = l }) + ")");
+            j.JsDeFora("window.trocas && trocas.print(" + JsonSerializer.Serialize(new { img = "https://print.ilhota.app/" + arq, x = r.X, y = r.Y, w = r.Width, h = r.Height, dy = r.Y - o.Y, telas, janelas = l }) + ")");
         }
         NoMouse()?.TomarFoco();
         Dados.Log("print: aberto em " + prints.Count + " tela(s)");
     }
+    // o que mudou numa tela aparece nas outras
+    public void PrintVer(Janela de, JsonElement e) { if (prints.Count == 0) return; string s = "window.trocas && trocas.printVer(" + e.GetRawText() + ")"; foreach (var j in janelas) if (j != de) j.JsDeFora(s); }
     public async void Print(Janela de, JsonElement m)
     {
         string acao = m.GetProperty("acao").GetString();
-        prints.TryGetValue(de.Monitor, out var b);
         foreach (var j in janelas) j.JsDeFora("window.trocas && trocas.print(null)");
         try
         {
-            if (acao == "cancelar" || b == null) return;
-            using var foto = Sistema.Captura.Recortar(b, m);
+            if (acao == "cancelar" || prints.Count == 0) return;
+            using var foto = Sistema.Captura.Recortar(prints.Values.ToList(), m);
             if (acao == "texto") { string t = await Sistema.Captura.Texto(foto); if (t != "") Clipboard.SetText(t); de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(t != "" ? "Texto copiado" : "Não achei texto nesse pedaço") + ")"); return; }
             string salvo = null;
             if (acao == "salvar") salvo = Sistema.Captura.Salvar(foto);
@@ -185,7 +188,7 @@ sealed partial class Gerente
         catch (Exception e) { Dados.Log("print: " + e.Message); de.JsDeFora("window.trocas && trocas.recado('Não consegui terminar o print. Tente de novo.')"); }
         finally
         {
-            foreach (var x in prints.Values) x.Dispose(); prints.Clear();
+            foreach (var x in prints.Values) x.foto.Dispose(); prints.Clear();
             if (printDe != IntPtr.Zero && Nativo.IsWindow(printDe)) Sistema.Janelas.Focar(printDe);
             _ = Task.Delay(1500).ContinueWith(_ => LimparPrints());
         }

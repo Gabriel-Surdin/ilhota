@@ -263,6 +263,7 @@ sealed class Janela : Form
             case "printAbrir": gerente.Atalho("print"); break;
             case "copiadosAbrir": gerente.Atalho("colar"); break;
             case "eu": EmSegundoPlano(async () => Js_("ilhota.eu", await Sistema.Conta.Ler())); break;
+            case "printVer": gerente.PrintVer(this, m.GetProperty("e").Clone()); break;
             case "print": painelAberto = false; gerente.Print(this, m.Clone()); break;
             case "colar": painelAberto = false; if (m.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String) gerente.Colar(cid.GetString()); else gerente.VoltarFoco(); break;
             case "anotar": if (anotadas++ < 40) Dados.Log("ilha: " + m.GetProperty("texto").GetString()); break;

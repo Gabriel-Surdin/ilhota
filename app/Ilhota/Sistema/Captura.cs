@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace Ilhota.Sistema;
 
-static class Captura
+static partial class Captura
 {
     delegate bool EnumProc(IntPtr h, IntPtr l);
     [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
@@ -38,33 +38,6 @@ static class Captura
     {
         var b = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb);
         using var g = Graphics.FromImage(b); g.CopyFromScreen(r.Left, r.Top, 0, 0, r.Size); return b;
-    }
-
-    // recorte + borrados + desenho. As medidas vêm em pixels da foto.
-    public static Bitmap Recortar(Bitmap tela, JsonElement m)
-    {
-        int I(JsonElement e, string k) => (int)Math.Round(e.GetProperty(k).GetDouble());
-        var r = Rectangle.Intersect(new Rectangle(I(m, "x"), I(m, "y"), I(m, "w"), I(m, "h")), new Rectangle(Point.Empty, tela.Size));
-        if (r.Width < 1 || r.Height < 1) r = new Rectangle(Point.Empty, tela.Size);
-        var b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppArgb);
-        using var g = Graphics.FromImage(b);
-        g.DrawImage(tela, new Rectangle(Point.Empty, r.Size), r, GraphicsUnit.Pixel);
-        if (m.TryGetProperty("borrar", out var bs) && bs.ValueKind == JsonValueKind.Array)
-            foreach (var e in bs.EnumerateArray())
-            {
-                var q = Rectangle.Intersect(new Rectangle(I(e, "x") - r.X, I(e, "y") - r.Y, I(e, "w"), I(e, "h")), new Rectangle(Point.Empty, r.Size));
-                if (q.Width < 2 || q.Height < 2) continue;
-                // quadradões de verdade: o que estava embaixo não dá para recuperar
-                using var p = new Bitmap(Math.Max(1, q.Width / 14), Math.Max(1, q.Height / 14));
-                using (var gp = Graphics.FromImage(p)) { gp.InterpolationMode = InterpolationMode.HighQualityBilinear; gp.DrawImage(b, new Rectangle(Point.Empty, p.Size), q, GraphicsUnit.Pixel); }
-                g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half; g.DrawImage(p, q); g.InterpolationMode = InterpolationMode.Default; g.PixelOffsetMode = PixelOffsetMode.Default;
-            }
-        if (m.TryGetProperty("marcas", out var mk) && mk.ValueKind == JsonValueKind.String && mk.GetString().Length > 30)
-        {
-            using var ms = new MemoryStream(Convert.FromBase64String(mk.GetString()[(mk.GetString().IndexOf(',') + 1)..]));
-            using var d = Image.FromStream(ms); g.DrawImage(d, new Rectangle(Point.Empty, r.Size));
-        }
-        return b;
     }
 
     public static void Copiar(Bitmap b)
