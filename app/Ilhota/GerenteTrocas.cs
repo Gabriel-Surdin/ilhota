@@ -52,7 +52,7 @@ sealed partial class Gerente
     Janela NoMouse() { var t = Screen.FromPoint(Cursor.Position); return janelas.FirstOrDefault(j => j.Monitor == t.DeviceName) ?? janelas.FirstOrDefault(); }
     public IEnumerable<Janela> Ilhas => janelas;
 
-    void Atalho(string o)
+    public void Atalho(string o)
     {
         if (saindo) return;
         try

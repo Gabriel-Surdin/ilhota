@@ -59,8 +59,9 @@
 
   <!-- Busca (tecla Windows) -->
   <div id="busca" class="busca" hidden>
-    <div class="busca-campo"><button class="redondo" id="busca-recolher" aria-label="Recolher pesquisa"><span class="olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span></button><input id="q" autocomplete="off" spellcheck="false" placeholder="Buscar apps, arquivos, comandos ou fazer uma conta" aria-label="Buscar"><span class="tecla">Esc</span></div>
-    <div id="resultados" class="resultados" role="listbox" aria-label="Resultados"></div>
+    <div class="busca-campo"><button class="redondo" id="busca-recolher" aria-label="Recolher pesquisa"><span class="olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span></button><input id="q" autocomplete="off" spellcheck="false" placeholder="Pesquisar" aria-label="Pesquisar"></div>
+    <div id="resultados" class="resultados" aria-label="Resultados"></div>
+    <div class="busca-pe"><button id="busca-eu" hidden></button><button id="busca-ajustes" aria-label="Ajustes" title="Ajustes"><span data-icone="engrenagem" data-tamanho="19"></span></button><button id="busca-energia" aria-label="Energia" title="Energia" aria-haspopup="menu" aria-expanded="false"><span data-icone="power" data-tamanho="19"></span></button><div id="busca-en" role="menu" hidden></div></div>
   </div>
 
   <!-- Aberta: o painel -->

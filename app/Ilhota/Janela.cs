@@ -243,7 +243,7 @@ sealed class Janela : Form
             case "forma": Forma(m); break;
             case "jogos": { var pedido = m.Clone(); _ = Task.Run(() => Sistema.Jogos.Pedir(pedido, JsDeFora)); break; }
             case "limpeza": { var pedido = m.Clone(); EmSegundoPlano(() => Sistema.Limpeza.Pedir(pedido, JsDeFora, LimparNavegador)); break; }
-            case "traduzir": { string tq = m.GetProperty("q").GetString(), tx = m.GetProperty("texto").GetString(), tp = m.GetProperty("para").GetString(); EmSegundoPlano(async () => Js_("ilhota.traducao", await Sistema.Traducao.Pedir(tq, tx, tp))); break; }
+            case "traduzir": { string tq = m.GetProperty("q").GetString(), tx = m.GetProperty("texto").GetString(), tp = m.GetProperty("para").GetString(), td = m.TryGetProperty("de", out var tdd) ? tdd.GetString() : "auto"; EmSegundoPlano(async () => Js_("ilhota.traducao", await Sistema.Traducao.Pedir(tq, tx, tp, td))); break; }
             // 0.28: lixeira da dock. O que foi solto em cima dela vai para a Lixeira do Windows (dá para restaurar de lá)
             case "lixeira": { bool esv = m.TryGetProperty("esvaziar", out var ev) && ev.ValueKind == JsonValueKind.True; EmSegundoPlano(() => { if (esv) Sistema.Limpeza.EsvaziarLixeira(); Js_("ilhota.lixeira", Sistema.Limpeza.ItensLixeira()); return Task.CompletedTask; }); break; }
             case "lixeiraJogar": { var soltos = ultimosSoltos; ultimosSoltos = Array.Empty<string>(); EmSegundoPlano(() => { var ficou = Sistema.Limpeza.ParaLixeira(soltos); Dados.Log($"lixeira: {soltos.Length - ficou.Count} de {soltos.Length} pela dock"); Js_("ilhota.lixeira", Sistema.Limpeza.ItensLixeira()); return Task.CompletedTask; }); break; }
@@ -260,6 +260,9 @@ sealed class Janela : Form
                 break;
             // Aviso descendo: garante a ilha por cima de tudo (um app maximizado na frente não pode cobrir o aviso)
             // 0.28: no lugar do Windows (GerenteTrocas.cs)
+            case "printAbrir": gerente.Atalho("print"); break;
+            case "copiadosAbrir": gerente.Atalho("colar"); break;
+            case "eu": EmSegundoPlano(async () => Js_("ilhota.eu", await Sistema.Conta.Ler())); break;
             case "print": painelAberto = false; gerente.Print(this, m.Clone()); break;
             case "colar": painelAberto = false; if (m.TryGetProperty("id", out var cid) && cid.ValueKind == JsonValueKind.String) gerente.Colar(cid.GetString()); else gerente.VoltarFoco(); break;
             case "anotar": if (anotadas++ < 40) Dados.Log("ilha: " + m.GetProperty("texto").GetString()); break;

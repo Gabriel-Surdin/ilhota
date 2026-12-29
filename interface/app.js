@@ -393,7 +393,7 @@
   // 0.18.2: na Ilha e na Integrada, sino, pesquisa e bandeja também descem numa caixinha, com a ilha parada
   function caixaSolta() { return formato() !== 'barra' && barraSai(); }
   function espacoPainel() { var b = baseLugar(); return window.innerHeight - (b.cima ? b.ib : b.iy) - alturaPilula() - VAO_PAINEL - 8 - (dockLigada() && !b.cima ? dockCfg().alt + dockVao() + barraWin.baixo : 0); }
-  var CAIXAS = { aberta: ['#painel', null, 960], calendariando: ['#calendario-caixa', '[data-peca="data"]', 360], buscando: ['#busca', '[data-peca="olhos"]', 680], notificando: ['#notifs', '#sino', 480], bandejando: ['#bandeja', '#bandeja-btn', 360], avisando: ['#toast', '#sino', 460] };
+  var CAIXAS = { aberta: ['#painel', null, 960], calendariando: ['#calendario-caixa', '[data-peca="data"]', 360], buscando: ['#busca', '[data-peca="olhos"]', 420], notificando: ['#notifs', '#sino', 480], bandejando: ['#bandeja', '#bandeja-btn', 360], avisando: ['#toast', '#sino', 460] };
   function caixaBarraAberta() {
     if (formato() !== 'barra') { // o aviso que chega e o lembrete continuam saindo da própria ilha
       if (!barraSai()) return null;
@@ -3969,9 +3969,11 @@
     return 0;
   }
   function conta(texto) {
-    var t = texto.replace(/\s/g, '').replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**');
-    if (!/^[\d.+\-*/()%]+$/.test(texto.replace(/\s/g, '').replace(/,/g, '.').replace(/[×÷^]/g, '*')) || !/\d[+\-*/%^×÷]/.test(texto.replace(/\s/g, ''))) return null;
-    try { var r = Function('"use strict";return (' + t + ')')(); return typeof r === 'number' && isFinite(r) ? Math.round(r * 1e10) / 1e10 : null; } catch (e) { return null; }
+    var t = texto.replace(/\s/g, '').replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    if (!/^[\d.+\-*/()%^]+$/.test(t) || !/\d[)%]*[+\-*/%^]/.test(t)) return null;
+    // porcentagem como na calculadora: 200+10% = 220; 50% de algo = 50%*algo. "7%3" continua sendo o resto da divisão
+    t = t.replace(/^(.*[\d)%])([+-])(\d+(?:\.\d+)?)%$/, '($1)*(1$2$3/100)').replace(/(\d+(?:\.\d+)?)%(?![\d(.])/g, '($1/100)').replace(/\^/g, '**').replace(/(^|[^\d.])0+(?=\d)/g, '$1');
+    try { var r = Function('"use strict";return (' + t + ')')(); return typeof r === 'number' && isFinite(r) ? +r.toPrecision(12) : null; } catch (e) { return null; }
   }
   // 0.27: tradução na pesquisa. "traduzir bom dia" (português ↔ inglês sozinho) ou "bom dia em espanhol"
   var IDIOMAS = { portugues: ['pt', 'português'], ingles: ['en', 'inglês'], espanhol: ['es', 'espanhol'], frances: ['fr', 'francês'], italiano: ['it', 'italiano'], alemao: ['de', 'alemão'], japones: ['ja', 'japonês'], coreano: ['ko', 'coreano'], chines: ['zh-CN', 'chinês'], russo: ['ru', 'russo'], arabe: ['ar', 'árabe'], holandes: ['nl', 'holandês'], turco: ['tr', 'turco'], latim: ['la', 'latim'] };
@@ -4005,12 +4007,13 @@
       if (!pronta || pronta.texto) r.push({ grupo: 'TRADUÇÃO', tipo: 'traducao', nome: pronta ? pronta.texto : '…', valor: pronta ? pronta.texto : '', sub: pronta ? 'Em ' + nomeIdioma(pronta.para) + ' · Enter copia' : 'Traduzindo…', ic: 'globo' });
     }
     var apps = indiceApps.map(function (a) { return { a: a, p: pontos(a.nome, b) + (usos[a.id] || 0) * (b ? 3 : 10) }; })
-      .filter(function (x) { return b ? x.p > (usos[x.a.id] || 0) * 3 : true; }).sort(function (x, y) { return y.p - x.p; }).slice(0, b ? 6 : 8);
-    apps.forEach(function (x) { r.push({ grupo: b || !Object.keys(usos).length ? 'APPS' : 'MAIS USADOS', tipo: 'app', id: x.a.id, nome: x.a.nome, sub: 'App', icone: x.a.icone }); });
+      .filter(function (x) { return b ? x.p > (usos[x.a.id] || 0) * 3 : true; }).sort(function (x, y) { return y.p - x.p; }).slice(0, 6);
+    apps.forEach(function (x) { r.push({ grupo: 'APPS', tipo: 'app', id: x.a.id, nome: x.a.nome, sub: 'App', icone: x.a.icone }); });
     // Jogos: em cima só quando o nome combina mais que o dos apps, para o Enter não abrir o jogo errado
     var js = jgProcurar(b).map(function (x) { return { p: x.p, r: { grupo: 'JOGOS', tipo: 'jogo', id: x.j.id, nome: x.j.nome, sub: x.j.instalado ? 'Jogar' : 'Não instalado', instalado: x.j.instalado, icone: jgUrl(x.j.capa) === 'none' ? '' : x.j.capa, ic: 'jogos' } }; });
     if (js.length) r.splice.apply(r, [!apps.length || js[0].p > pontos(apps[0].a.nome, b) && js[0].r.instalado ? r.length - apps.length : r.length, 0].concat(js.map(function (x) { return x.r; })));
     if (b) {
+      FERRAMENTAS.concat(atalhosIlhota(true)).filter(function (x) { return pontos(x.nome, b) || pontos(x.mais, b); }).slice(0, 3).forEach(function (x) { r.push(Object.assign({}, x, { grupo: 'ILHOTA', sub: x.tipo === 'ferramenta' ? 'Ferramenta' : 'Ilhota' })); });
       janelasAbertas.filter(function (j) { return pontos(j.titulo, b) || pontos(j.app, b); }).slice(0, 3)
         .forEach(function (j) { r.push({ grupo: 'JANELAS ABERTAS', tipo: 'janela', id: j.id, nome: j.titulo, sub: j.app, icone: j.icone }); });
       recentes.filter(function (f) { return pontos(f.nome, b); }).slice(0, 4)
@@ -4020,40 +4023,213 @@
       r.push({ grupo: 'NA INTERNET', tipo: 'web', nome: 'Pesquisar “' + q.value.trim() + '” no Google', sub: 'Abre no navegador', ic: 'globo' });
       // depois da internet: chega com atraso e não pode trocar o que o Enter faz
       var ts = tradSozinha(); if (ts && r.length === 1 && trad && trad.q === 'auto|' + ts && trad.texto && !/^pt/.test(trad.de) && norm(trad.texto) !== norm(ts)) r.push({ grupo: 'TRADUÇÃO', tipo: 'traducao', nome: trad.texto, valor: trad.texto, sub: (nomeIdioma(trad.de) ? 'Do ' + nomeIdioma(trad.de) + ' · ' : '') + 'Copia o texto', ic: 'globo' });
-    } else {
-      recentes.slice(0, 4).forEach(function (f) { r.push({ grupo: 'RECENTES', tipo: 'arquivo', caminho: f.caminho, nome: f.nome, sub: 'Aberto recentemente', ic: 'arquivo' }); });
     }
     return r;
   }
-  function desenharBusca() {
-    resultados = montarResultados(); pedirSozinha();
-    if (sel >= resultados.length) sel = Math.max(0, resultados.length - 1);
-    var grupo = '', html = '';
-    resultados.forEach(function (x, i) {
-      if (x.grupo !== grupo) { grupo = x.grupo; html += '<div class="res-grupo">' + grupo + '</div>'; }
-      var ic = x.tipo === 'conta' ? '<span class="ic">' + svg('calc', 18) + '</span>' : x.icone ? '<span class="ic img" style="background-image:url(' + x.icone + ')"></span>' : '<span class="ic">' + svg(x.ic || 'app', 18) + '</span>';
-      html += '<button class="res' + (i === sel ? ' sel' : '') + '" role="option" aria-selected="' + (i === sel) + '" data-res="' + i + '">' + ic +
-        '<span class="txt"><b' + (x.tipo === 'conta' ? ' class="conta"' : '') + '>' + esc(x.nome) + '</b><span>' + esc(x.sub || '') + '</span></span><span class="enter">' + svg('enter', 16) + '</span></button>';
+  // ---------- 0.33: menu da tecla Windows. Sem nada digitado: ferramentas, fixados, atalhos da Ilhota, mais usados e recentes
+  var modoBusca = '', buscaHtml = ''; // '' = começo ou resultados; 'todos', 'traduzir', 'conta'
+  var FERRAMENTAS = [
+    { tipo: 'ferramenta', id: 'traduzir', nome: 'Traduzir', ic: 'globo', mais: 'tradução tradutor idioma língua' }, { tipo: 'ferramenta', id: 'conta', nome: 'Calculadora', ic: 'calc', mais: 'conta somar porcentagem' },
+    { tipo: 'ferramenta', id: 'copiados', nome: 'Copiados', ic: 'copiar', mais: 'área de transferência colar histórico' }, { tipo: 'ferramenta', id: 'print', nome: 'Capturar', ic: 'camera', mais: 'print captura de tela foto' }];
+  function atalhosIlhota(tudo) {
+    var l = ['notas', 'musica', 'whatsapp', 'controles', 'pc', 'jogos'].filter(abaLigada).map(function (id) { var a = ABAS.filter(function (x) { return x[0] === id; })[0]; return { tipo: 'aba', id: id, nome: a[2], ic: a[1], mais: '' }; });
+    if (abaLigada('pc') && (tudo || l.length < 6)) l.push({ tipo: 'limpeza', id: 'limpeza', nome: 'Limpeza', ic: 'disco', mais: 'liberar espaço temporários' });
+    return l;
+  }
+  function appItem(id, nome) { var a = indiceApps.filter(function (x) { return x.id === id; })[0]; return a || nome ? { tipo: 'app', id: id, nome: nome || a.nome, icone: a ? a.icone : '' } : null; }
+  function partesCasa() {
+    var usos = config.usos || {}, fx = fixados().map(function (f) { return appItem(f.id, f.nome); }).filter(Boolean), tem = {}, p = [{ cara: 'ferr', itens: FERRAMENTAS }];
+    fx.forEach(function (x) { tem[x.id] = 1; });
+    var mais = indiceApps.filter(function (a) { return usos[a.id] && !tem[a.id]; }).sort(function (a, b) { return usos[b.id] - usos[a.id]; }).slice(0, 8).map(function (a) { return appItem(a.id); });
+    if (!fx.length && !mais.length) mais = indiceApps.slice(0, 8).map(function (a) { return appItem(a.id); });
+    if (fx.length) p.push({ t: 'Fixados', cara: 'grade', itens: fx.slice(0, 16) });
+    p.push({ t: 'Ilhota', cara: 'chips', itens: atalhosIlhota() });
+    if (mais.length) p.push({ t: Object.keys(usos).length ? 'Mais usados' : 'Apps', cara: 'grade', itens: mais });
+    if (recentes.length) p.push({ t: 'Arquivos recentes', cara: 'lista', itens: recentes.slice(0, 4).map(function (f) { return { tipo: 'arquivo', caminho: f.caminho, nome: f.nome, ic: 'arquivo' }; }) });
+    return p;
+  }
+  function partesTodos() {
+    var g = [], u = null;
+    indiceApps.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }); }).forEach(function (a) {
+      var l = norm(a.nome).charAt(0).toUpperCase(); if (!/[A-Z]/.test(l)) l = '#';
+      if (!u || u.t !== l) { u = { t: l, cara: 'lista', itens: [] }; g.push(u); } u.itens.push(appItem(a.id));
     });
-    if (!resultados.length) html = '<div class="res-grupo" style="padding:14px">' + (indiceApps.length ? 'Nada encontrado.' : 'Montando a lista de apps… (só na primeira vez)') + '</div>';
-    $('#resultados').innerHTML = html;
-    var s = document.querySelector('.res.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
-    alturaBusca();
+    return g;
+  }
+  function icRes(x) { return x.tipo === 'conta' ? '<span class="ic">' + svg('calc', 18) + '</span>' : x.icone ? '<span class="ic img" style="background-image:url(' + x.icone + ')"></span>' : '<span class="ic">' + svg(x.ic || 'app', 18) + '</span>'; }
+  function casaHtml() {
+    var todos = modoBusca === 'todos', ps = todos ? partesTodos() : partesCasa(), n = 0, posto = false; resultados = [];
+    return ps.map(function (p, pi) {
+      var bt = (todos ? !pi : !posto && p.t && p.t !== 'Ilhota') ? '<button data-busca="' + (todos ? 'casa' : 'todos') + '">' + (todos ? 'Voltar' : 'Todos os apps') + '</button>' : ''; if (bt) posto = true;
+      return (p.t ? '<div class="bm-t"><h3>' + esc(p.t) + '</h3>' + bt + '</div>' : '') + '<div class="bm-' + p.cara + '">' + p.itens.map(function (x) {
+        resultados.push(x); var a = ' data-res="' + n + '"'; n++;
+        if (p.cara === 'lista') return '<button class="res"' + a + '>' + icRes(x) + '<span class="txt"><b>' + esc(x.nome) + '</b></span></button>';
+        return '<button class="bm-b"' + a + ' title="' + esc(x.nome) + '">' + (p.cara === 'grade' ? icRes(x) : svg(x.ic, 18)) + '<span>' + esc(x.nome) + '</span></button>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function desenharBusca() {
+    if (modoBusca === 'traduzir' || modoBusca === 'conta') return; // telas com texto da pessoa: novidade não redesenha
+    var alvo = $('#resultados'), html = '';
+    if (!q.value.trim()) { html = casaHtml(); if (sel >= resultados.length) sel = -1; }
+    else {
+      resultados = montarResultados(); pedirSozinha();
+      if (sel < 0 || sel >= resultados.length) sel = Math.max(0, Math.min(sel, resultados.length - 1));
+      var grupo = '';
+      resultados.forEach(function (x, i) {
+        if (x.grupo !== grupo) { grupo = x.grupo; html += '<div class="res-grupo">' + grupo + '</div>'; }
+        html += '<button class="res" role="option" data-res="' + i + '">' + icRes(x) +
+          '<span class="txt"><b' + (x.tipo === 'conta' ? ' class="conta"' : '') + '>' + esc(x.nome) + '</b><span>' + esc(x.sub || '') + '</span></span><span class="enter">' + svg('enter', 16) + '</span></button>';
+      });
+      if (!resultados.length) html = '<div class="res-grupo" style="padding:14px">' + (indiceApps.length ? 'Nada encontrado.' : 'Montando a lista de apps… (só na primeira vez)') + '</div>';
+    }
+    if (html !== buscaHtml) { buscaHtml = html; alvo.innerHTML = html; }
+    marcarRes(true); alturaBusca();
+  }
+  function marcarRes(rolar) {
+    document.querySelectorAll('#resultados [data-res]').forEach(function (x) { var s = +x.dataset.res === sel; x.classList.toggle('sel', s); if (x.getAttribute('role')) x.setAttribute('aria-selected', s); if (s && rolar) x.scrollIntoView({ block: 'nearest' }); });
+  }
+  // setas: na grade, para cima e para baixo vão ao item mais perto na outra linha
+  function andarRes(tecla) {
+    var l = [].slice.call(document.querySelectorAll('#resultados [data-res]')), casa = !q.value.trim(); if (!l.length) return;
+    if (!casa) sel = Math.max(0, Math.min(l.length - 1, sel + (tecla === 'ArrowDown' ? 1 : -1)));
+    else if (sel < 0) sel = tecla === 'ArrowUp' || tecla === 'ArrowLeft' ? -1 : 0;
+    else if (tecla === 'ArrowLeft' || tecla === 'ArrowRight') sel = Math.max(0, Math.min(l.length - 1, sel + (tecla === 'ArrowRight' ? 1 : -1)));
+    else {
+      var a = l[sel].getBoundingClientRect(), dz = tecla === 'ArrowDown' ? 1 : -1, melhor = null, linha = null, pos = -1;
+      for (var i = sel + dz; i >= 0 && i < l.length; i += dz) {
+        var r = l[i].getBoundingClientRect(); if (Math.abs(r.top - a.top) < 4) continue;
+        if (linha === null) linha = r.top; else if (Math.abs(r.top - linha) > 4) break;
+        var d = Math.abs(r.left + r.width / 2 - a.left - a.width / 2); if (melhor === null || d < melhor) { melhor = d; pos = i; }
+      }
+      if (pos >= 0) sel = pos; else if (dz < 0) sel = -1;
+    }
+    marcarRes(true); if (sel < 0) $('#resultados').scrollTop = 0;
   }
   function alturaBusca() {
-    var h = Math.min(Math.max(76, 12 + 52 + 6 + $('#resultados').scrollHeight + 12), Math.min(window.innerHeight - 24, 600));
-    ilha.style.height = h + 'px';
-    enviar({ tipo: 'forma', partes: [parteDe(area(680, Math.max(h, 600)), 28)] });
+    var h = Math.min(window.innerHeight - 24, 620);
+    if (ilha.style.height !== h + 'px') ilha.style.height = h + 'px';
+    enviar({ tipo: 'forma', partes: [parteDe(area(420, h), 28)] });
   }
+  // ---------- telas do menu
+  function irModo(m) {
+    modoBusca = m; buscaHtml = ''; sel = -1; if (m) q.value = ''; energiaBusca(false); $('#resultados').scrollTop = 0;
+    if (m === 'traduzir') telaTraduzir(); else if (m === 'conta') telaConta(); else { desenharBusca(); q.focus(); }
+  }
+  function tituloModo(t) { return '<div class="bm-t"><h3>' + t + '</h3><button data-busca="casa">Voltar</button></div>'; }
+  var LINGUAS = Object.keys(IDIOMAS).map(function (k) { return IDIOMAS[k]; }), tl = { texto: '', q: '', r: null, timer: null, abre: '' };
+  function nomeLingua(c) { var n = c === 'auto' ? 'Detectar idioma' : nomeIdioma(c); return n.charAt(0).toUpperCase() + n.slice(1); }
+  function tlDe() { return config.tradDe || 'auto'; } function tlPara() { return config.tradPara || 'en'; }
+  function telaTraduzir() {
+    tl.abre = '';
+    $('#resultados').innerHTML = tituloModo('Traduzir') + '<div class="tl"><div class="tl-l"><button data-tl="de" aria-haspopup="listbox" aria-expanded="false"></button><button data-tl="troca" aria-label="Trocar idiomas" title="Trocar idiomas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button><button data-tl="para" aria-haspopup="listbox" aria-expanded="false"></button><div class="tl-o" role="listbox" hidden></div></div>' +
+      '<textarea id="tl-t" maxlength="2000" spellcheck="false" placeholder="Escreva ou cole o texto" aria-label="Texto para traduzir"></textarea><div class="tl-s" id="tl-s" role="status" aria-live="polite"></div><button class="botao" data-tl="copiar">Copiar</button></div>';
+    var t = $('#tl-t'); t.value = tl.texto; t.addEventListener('input', function () { tl.texto = t.value; pedirTela(450); });
+    pintarTraduzir(); pedirTela(0); t.focus(); alturaBusca();
+  }
+  function pintarTraduzir() {
+    if (modoBusca !== 'traduzir') return; var r = tl.r, s = $('#tl-s'), tem = tl.texto.trim();
+    document.querySelector('[data-tl="de"]').textContent = tlDe() === 'auto' && tem && r && r.texto && nomeIdioma(r.de) ? nomeLingua(r.de) + ' (detectado)' : nomeLingua(tlDe());
+    document.querySelector('[data-tl="para"]').textContent = nomeLingua(tlPara());
+    s.classList.toggle('vazia', !tem || !r || !r.texto); s.textContent = !tem ? 'Tradução' : !r ? 'Traduzindo…' : r.texto || 'Não foi possível traduzir. Confira a internet e tente de novo.';
+    var c = document.querySelector('[data-tl="copiar"]'); c.disabled = !tem || !r || !r.texto; c.textContent = 'Copiar';
+  }
+  function pedirTela(espera) {
+    clearTimeout(tl.timer); var t = tl.texto.trim(), ch = 'tela|' + tlDe() + '|' + tlPara() + '|' + t;
+    if (!t) { tl.q = ''; tl.r = null; pintarTraduzir(); return; }
+    if (ch === tl.q && tl.r && tl.r.texto) { pintarTraduzir(); return; }
+    tl.q = ch; if (!espera) tl.r = null; pintarTraduzir();
+    tl.timer = setTimeout(function () { enviar({ tipo: 'traduzir', q: ch, texto: t, de: tlDe(), para: tlPara() }); }, espera);
+  }
+  function chegouTela(r) {
+    if (r.q !== tl.q) return;
+    // escreveu no idioma de destino: inverte (português → inglês; outro → português)
+    if (tlDe() === 'auto' && r.texto && String(r.de).split('-')[0] === tlPara().split('-')[0]) { config.tradPara = tlPara() === 'pt' ? 'en' : 'pt'; salvar(); pedirTela(0); return; }
+    tl.r = r; pintarTraduzir();
+  }
+  function cliqueTraduzir(b) {
+    var a = b.dataset.tl, o = document.querySelector('.tl-o');
+    if (a === 'copiar') { copiarTexto(tl.r && tl.r.texto, b); return; }
+    if (a === 'troca') {
+      var de = tlDe() === 'auto' ? (tl.r && nomeIdioma(tl.r.de) ? (LINGUAS.filter(function (l) { return l[0].split('-')[0] === tl.r.de.split('-')[0]; })[0] || [])[0] : '') || (tlPara() === 'pt' ? 'en' : 'pt') : tlDe();
+      config.tradDe = tlPara(); config.tradPara = de; salvar(); if (tl.r && tl.r.texto) { tl.texto = tl.r.texto; $('#tl-t').value = tl.texto; } tl.r = null; pedirTela(0); return;
+    }
+    if (a === 'de' || a === 'para') {
+      if (tl.abre === a) { fecharLinguas(); return; } fecharLinguas(); tl.abre = a; b.setAttribute('aria-expanded', 'true'); o.className = 'tl-o ' + a; o.hidden = false;
+      o.innerHTML = (a === 'de' ? [['auto']] : []).concat(LINGUAS).map(function (l) { var on = l[0] === (a === 'de' ? tlDe() : tlPara()); return '<button role="option" aria-selected="' + on + '" data-lingua="' + l[0] + '">' + nomeLingua(l[0]) + (on ? svg('ok', 13) : '') + '</button>'; }).join(''); return;
+    }
+  }
+  function fecharLinguas() { if (!tl.abre) return false; var b = document.querySelector('[data-tl="' + tl.abre + '"]'); tl.abre = ''; if (b) { b.setAttribute('aria-expanded', 'false'); document.querySelector('.tl-o').hidden = true; } return true; }
+  function copiarTexto(t, b) { if (!t) return; try { navigator.clipboard.writeText(t); } catch (e) { } b.textContent = 'Copiado'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar'; }, 1400); }
+  // calculadora: botões ou teclado; o histórico fica até fechar a Ilhota
+  var cal = { v: '', hist: [] };
+  function contaTexto(n) { return Math.abs(n) >= 1e15 || (n && Math.abs(n) < 1e-9) ? String(n).replace('.', ',') : n.toLocaleString('pt-BR', { maximumFractionDigits: 10 }); }
+  function contaCrua(n) { return String(n).replace('.', ','); }
+  function telaConta() {
+    $('#resultados').innerHTML = tituloModo('Calculadora') + '<div class="cal"><div class="cal-h" id="cal-h"></div><div class="cal-v"><input id="cal-i" autocomplete="off" spellcheck="false" inputmode="decimal" placeholder="0" aria-label="Conta" maxlength="120"><output id="cal-r"></output></div><div class="cal-t">' +
+      [['C', 'Limpar'], ['('], [')'], ['⌫', 'Apagar'], ['7'], ['8'], ['9'], ['÷', 'Dividir'], ['4'], ['5'], ['6'], ['×', 'Multiplicar'], ['1'], ['2'], ['3'], ['−', 'Subtrair'], ['0'], [',', 'Vírgula'], ['%', 'Porcentagem'], ['+', 'Somar']].map(function (k) { return '<button data-tc="' + k[0] + '"' + (k[1] ? ' aria-label="' + k[1] + '"' : '') + (/[\d,]/.test(k[0]) ? '' : ' class="op"') + '>' + k[0] + '</button>'; }).join('') +
+      '<button data-tc="copiar" class="op larga">Copiar</button><button data-tc="=" class="igual larga" aria-label="Igual">=</button></div></div>';
+    var i = $('#cal-i'); i.value = cal.v;
+    i.addEventListener('input', function () { var p = i.selectionStart, a = i.value; i.value = a.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−').replace(/\./g, ',').replace(/[^\d,+×÷−%^()]/g, ''); p = Math.max(0, p - (a.length - i.value.length)); i.setSelectionRange(p, p); cal.v = i.value; pintarConta(); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); teclaConta('='); } });
+    pintarConta(); i.focus(); alturaBusca();
+  }
+  function pintarConta() {
+    var r = conta(cal.v), h = $('#cal-h'); if (!h) return;
+    $('#cal-r').textContent = r === null ? '' : '= ' + contaTexto(r);
+    h.innerHTML = cal.hist.map(function (x, i) { return '<button data-hist="' + i + '"><span>' + esc(x.c) + '</span><b>' + esc(contaTexto(x.r)) + '</b></button>'; }).join(''); h.scrollTop = 1e6;
+  }
+  function teclaConta(k) {
+    var i = $('#cal-i'), v = i.value, a = i.selectionStart, b = i.selectionEnd, r = conta(v), por = function (t, p) { i.value = t; cal.v = t; i.setSelectionRange(p, p); };
+    if (k === 'copiar') { copiarTexto(r !== null ? contaCrua(r) : v, document.querySelector('[data-tc="copiar"]')); i.focus(); return; }
+    if (k === 'C') por('', 0);
+    else if (k === '⌫') { if (a === b && a) a--; por(v.slice(0, a) + v.slice(b), a); }
+    else if (k === '=') { if (r !== null) { cal.hist.push({ c: v, r: r }); if (cal.hist.length > 20) cal.hist.shift(); var t = contaCrua(r).replace('-', '−'); por(t, t.length); } }
+    else por((v.slice(0, a) + k + v.slice(b)).slice(0, 120), a + 1);
+    pintarConta(); i.focus(); i.scrollLeft = 1e6;
+  }
+  // pé: conta do Windows, Ajustes e Energia
+  var eu = null, enConfirma = '';
+  function pintarEu() { var n = eu && eu.nome || '', p = n.split(/\s+/)[0]; $('#busca-eu').hidden = !n; $('#busca-eu').innerHTML = '<i' + (eu && eu.foto ? ' style="background-image:url(' + eu.foto + ')"' : '') + '>' + (eu && eu.foto ? '' : esc(p.charAt(0).toUpperCase())) + '</i><span>' + esc(p) + '</span>'; $('#busca-eu').title = n; }
+  function energiaBusca(v) {
+    var m = $('#busca-en'); if (!v && m.hidden) return false; if (v !== 'de novo') enConfirma = ''; m.hidden = !v; $('#busca-energia').setAttribute('aria-expanded', !!v);
+    if (v) m.innerHTML = ENERGIA.map(function (e) { var c = enConfirma === e[0]; return '<button role="menuitem" data-en="' + e[0] + '"' + (c ? ' class="confirmar"' : '') + '>' + svg(e[1], 18) + (c ? 'Clique de novo' : e[2]) + '</button>'; }).join('');
+    var f = v && m.querySelector('.confirmar'); if (f) f.focus();
+    return true;
+  }
+  busca.addEventListener('click', function (e) {
+    var b = e.target.closest('button'), d = b ? b.dataset : {};
+    if (!e.target.closest('#busca-en, #busca-energia')) energiaBusca(false);
+    if (!e.target.closest('[data-tl], .tl-o')) fecharLinguas();
+    if (!b) return;
+    if (d.busca) irModo(d.busca === 'casa' ? '' : d.busca);
+    else if (d.tl) cliqueTraduzir(b);
+    else if (d.lingua) { var de = tl.abre === 'de'; if (de && d.lingua === tlPara()) config.tradPara = tlDe() === 'auto' ? (tlPara() === 'pt' ? 'en' : 'pt') : tlDe(); if (!de && d.lingua === tlDe()) config.tradDe = 'auto'; config[de ? 'tradDe' : 'tradPara'] = d.lingua; salvar(); fecharLinguas(); tl.r = null; pedirTela(0); $('#tl-t').focus(); }
+    else if (d.tc) teclaConta(d.tc);
+    else if (d.hist) { var t = contaCrua(cal.hist[+d.hist].r).replace('-', '−'); $('#cal-i').value = cal.v = t; pintarConta(); $('#cal-i').focus(); }
+    else if (b.id === 'busca-energia') energiaBusca($('#busca-en').hidden);
+    else if (b.id === 'busca-ajustes') abrir('personalizar');
+    else if (b.id === 'busca-eu') { enviar({ tipo: 'abrir', url: 'ms-settings:yourinfo' }); fecharBusca(); }
+    else if (d.en) { if ((d.en === 'reiniciar' || d.en === 'desligar') && enConfirma !== d.en) { enConfirma = d.en; energiaBusca('de novo'); return; } fecharBusca(); enviar({ tipo: 'energia', acao: d.en }); }
+  });
+  document.addEventListener('keydown', function (e) { // no documento: vale também quando o botão em foco sumiu ao redesenhar
+    if (!buscando) return;
+    if (e.key === 'Escape') {
+      if (!$('#menu-ctx').hidden) fecharMenu(); else if (energiaBusca(false)) $('#busca-energia').focus(); else if (fecharLinguas()) { } else if (modoBusca) irModo(''); else fecharBusca();
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    // letra digitada com um botão em foco vai para o campo da tela
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) ($('#cal-i') || $('#tl-t') || q).focus();
+  }, true);
   function abrirBusca() {
     if (autoEscondida) mostrarAuto();
     var jaAberta = aberta; // vindo do painel o programa já está com o foco aqui: pedir de novo poderia engolir uma letra
     prepararCaixa('buscando');
-    buscando = true; $('[data-peca="olhos"]').setAttribute('aria-expanded', 'true'); sel = 0; q.value = '';
+    buscando = true; $('[data-peca="olhos"]').setAttribute('aria-expanded', 'true'); sel = -1; q.value = ''; modoBusca = ''; buscaHtml = ''; energiaBusca(false);
     busca.hidden = false; ilha.classList.remove('fechada'); ilha.classList.add('buscando');
-    if (!jaAberta) enviar({ tipo: 'painel', aberto: true }); enviar({ tipo: 'recentes' });
-    desenharBusca();
-    setTimeout(function () { if (buscando) q.focus(); }, 30);
+    if (!jaAberta) enviar({ tipo: 'painel', aberto: true }); enviar({ tipo: 'recentes' }); if (!eu) enviar({ tipo: 'eu' });
+    desenharBusca(); $('#resultados').scrollTop = 0;
+    setTimeout(function () { if (buscando && !modoBusca) q.focus(); }, 30);
   }
   // 0.25: com o painel aberto e nenhum campo escolhido, começar a digitar já é pesquisar (como no Iniciar).
   // Música e Conversas são apps: ali digitar é com eles.
@@ -4080,6 +4256,8 @@
   }
   function executar(x) {
     if (!x) return;
+    if (x.tipo === 'aba' || x.tipo === 'limpeza') { if (x.tipo === 'limpeza') { config.pcSub = 'limpeza'; salvar(); } abrir(x.tipo === 'limpeza' ? 'pc' : x.id); return; }
+    if (x.tipo === 'ferramenta') { if (x.id === 'traduzir' || x.id === 'conta') { irModo(x.id); return; } fecharBusca(); setTimeout(function () { enviar({ tipo: x.id === 'print' ? 'printAbrir' : 'copiadosAbrir' }); }, 560); return; }
     var usos = config.usos || (config.usos = {});
     if (x.tipo === 'app') { enviar({ tipo: 'abrirApp', id: x.id }); usos[x.id] = (usos[x.id] || 0) + 1; salvar(); }
     else if (x.tipo === 'jogo') { if (x.instalado) jgAbrir('jogar', x.id); else jgPedir('abrir', { tela: 'jogo', jogo: x.id }); }
@@ -4092,18 +4270,14 @@
     fecharBusca();
   }
   $('#busca-recolher').addEventListener('click', function () { fecharBusca(); });
-  q.addEventListener('input', function () { sel = 0; pedirTraducao(); desenharBusca(); if (jg && q.value.trim().length > 1) jgPedir('buscar', { q: q.value.trim() }); });
+  q.addEventListener('input', function () { if (modoBusca) { modoBusca = ''; buscaHtml = ''; } sel = q.value.trim() ? 0 : -1; pedirTraducao(); desenharBusca(); if (jg && q.value.trim().length > 1) jgPedir('buscar', { q: q.value.trim() }); });
   q.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(resultados.length - 1, sel + 1); desenharBusca(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); desenharBusca(); }
-    else if (e.key === 'Enter') { e.preventDefault(); executar(resultados[sel]); }
-    else if (e.key === 'Escape') { e.preventDefault(); if (!$('#menu-ctx').hidden) fecharMenu(); else fecharBusca(); }
+    var casa = !q.value.trim();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (casa && sel >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))) { if (modoBusca === 'traduzir' || modoBusca === 'conta') return; e.preventDefault(); andarRes(e.key); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (sel >= 0 && (!modoBusca || modoBusca === 'todos')) executar(resultados[sel]); }
   });
-  $('#resultados').addEventListener('click', function (e) { var b = e.target.closest('[data-res]'); if (b) executar(resultados[+b.dataset.res]); });
-  $('#resultados').addEventListener('mousemove', function (e) {
-    var b = e.target.closest('[data-res]'); if (!b || +b.dataset.res === sel) return;
-    sel = +b.dataset.res; document.querySelectorAll('.res').forEach(function (x, i) { x.classList.toggle('sel', i === sel); x.setAttribute('aria-selected', i === sel); });
-  });
+  $('#resultados').addEventListener('click', function (e) { var b = e.target.closest('[data-res]'); if (b) { sel = +b.dataset.res; marcarRes(); executar(resultados[sel]); } });
+  $('#resultados').addEventListener('mousemove', function (e) { var b = e.target.closest('[data-res]'); if (!b || +b.dataset.res === sel) return; sel = +b.dataset.res; marcarRes(); });
 
   // ---------- seletor de cor (nosso): quadrado de tom/brilho + faixa de matiz + código
   var seletorAberto = false, hsv = null;
@@ -4584,7 +4758,8 @@
     pcPartes: function (l) { pcPartes = l || []; },
     limpeza: lzReceber,
     trocar: function (l, i) { trocaMouse = null; trocar(l, i); }, trocaSel: trocaSel, trocaLinha: trocaLinha,
-    traducao: function (r) { if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
+    eu: function (r) { eu = r || {}; pintarEu(); },
+    traducao: function (r) { if (r && String(r.q).indexOf('tela|') === 0) { chegouTela(r); return; } if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
     // ---------- 0.9
     lixeira: function (n) { lixo = +n || 0; dockLixeiraIcone(); if (menuAlvo && menuAlvo.lixo && !$('#menu-ctx').hidden && !lixo) fecharMenu(); },
     arrastando: function (x, y) { $('#dock-lixeira').classList.toggle('alvo', x !== null && sobreLixeira(x, y)); soltaOnde(); },
