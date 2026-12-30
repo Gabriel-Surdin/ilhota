@@ -3834,15 +3834,13 @@
     if (!configCarregada) return;
     var q = ['bateria', 'rede', 'volume', 'uso'].filter(pecaAVista); if (q.length) enviar({ tipo: 'estado', quer: q });
   }
-  function batNivel(b) { return typeof b.v === 'number' ? b.v : [5, 20, 55, 100][b.nivel] || 0; }
-  function batTexto(b) { return typeof b.v === 'number' ? b.v + '%' : ['Vazia', 'Baixa', 'Média', 'Cheia'][b.nivel] || ''; }
-  function batIcone(b) { var v = batNivel(b); return b.tipo === 'notebook' ? (b.carga ? 'bat-carga' : v <= 10 ? 'bat0' : v <= 35 ? 'bat1' : v <= 75 ? 'bat2' : 'bat3') : BAT_TIPOS[b.tipo] ? b.tipo : 'bt'; }
+  function batIcone(b) { var v = b.v; return b.tipo === 'notebook' ? (b.carga ? 'bat-carga' : v <= 10 ? 'bat0' : v <= 35 ? 'bat1' : v <= 75 ? 'bat2' : 'bat3') : BAT_TIPOS[b.tipo] ? b.tipo : 'bt'; }
   function batLista() { return (est.baterias || []).slice().sort(function (a, b) { var t = function (x) { return BAT_TIPOS[x.tipo] === undefined ? 9 : BAT_TIPOS[x.tipo]; }; return t(a) - t(b) || a.nome.localeCompare(b.nome); }); }
   function batSem() { return config.bateriaSem || []; }
   function bateriasHtml() {
     return batLista().filter(function (b) { return batSem().indexOf(b.id) < 0; }).map(function (b) {
-      var v = batNivel(b), d = b.nome + ': ' + batTexto(b) + (b.carga ? ', carregando' : '');
-      return '<span class="est-i' + (b.carga ? '' : v <= 10 ? ' fim' : v <= 25 ? ' baixa' : '') + '" data-tipo="' + esc(b.tipo) + '" data-dica="' + esc(d) + '" aria-label="' + esc(d) + '">' + svg(batIcone(b), 18) + (config.bateriaNum === false ? '' : '<em>' + batTexto(b) + '</em>') + '</span>';
+      var v = b.v, d = b.nome + ': ' + (b.aprox ? 'cerca de ' : '') + v + '%' + (b.carga ? ', carregando' : '');
+      return '<span class="est-i' + (b.carga ? '' : v <= 10 ? ' fim' : v <= 25 ? ' baixa' : '') + '" data-tipo="' + esc(b.tipo) + '" data-dica="' + esc(d) + '" aria-label="' + esc(d) + '">' + svg(batIcone(b), 18) + (config.bateriaNum === false ? '' : '<em>' + v + '%</em>') + '</span>';
     }).join('');
   }
   function redeIcone(r) { return r.tipo === 'wifi' ? (r.sinal >= 0 ? ['wifi0', 'wifi1', 'wifi2', 'wifi', 'wifi', 'wifi'][Math.min(5, r.sinal)] : 'wifi') : r.tipo === 'cabo' ? 'cabo' : 'semrede'; }
@@ -3861,7 +3859,7 @@
     var u = est.uso || {}, mic = u.mic || [], cam = u.cam || [];
     por('uso', (cam.length ? svg('webcam', 18, true) : '') + (mic.length ? svg('microfone', 18, true) : ''), [mic.length ? 'Microfone: ' + mic.join(', ') : '', cam.length ? 'Câmera: ' + cam.join(', ') : ''].filter(Boolean).join(' · ') || 'Microfone e câmera', !mic.length && !cam.length);
     dockVolumeIcone();
-    if (mudou) ajustarPilula();
+    if (mudou) { ajustarPilula(); document.fonts.ready.then(ajustarPilula); } // a letra pode chegar depois da primeira medida
   }
   function receberEstado(d) {
     var antes = JSON.stringify((est.baterias || []).map(function (b) { return [b.id, b.nome]; }));

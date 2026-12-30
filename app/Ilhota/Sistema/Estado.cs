@@ -120,13 +120,13 @@ static class Baterias
             l.Add(new() { ["id"] = end, ["nome"] = a.nome != "" ? a.nome : nome ?? "Bluetooth", ["tipo"] = tipo, ["v"] = a.v, ["carga"] = false });
         }
 
-        // controle do Xbox pelo receptor sem fio: o Windows só diz o nível
+        // controle do Xbox pelo receptor sem fio: o Windows só diz um de quatro níveis; vira a porcentagem aproximada
         if (!l.Any(x => (string)x["tipo"] == "controle"))
             try
             {
                 for (uint i = 0; i < 4; i++)
                     if (XInputGetBatteryInformation(i, 0, out var x) == 0 && x.tipo is 2 or 3 && x.nivel <= 3)
-                        l.Add(new() { ["id"] = "xbox" + i, ["nome"] = i == 0 ? "Controle" : "Controle " + (i + 1), ["tipo"] = "controle", ["v"] = null, ["nivel"] = (int)x.nivel, ["carga"] = false });
+                        l.Add(new() { ["id"] = "xbox" + i, ["nome"] = i == 0 ? "Controle" : "Controle " + (i + 1), ["tipo"] = "controle", ["v"] = new[] { 10, 40, 70, 100 }[x.nivel], ["aprox"] = true, ["carga"] = false });
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { }
 

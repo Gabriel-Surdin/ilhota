@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const js=fs.readFileSync(path.join(__dirname,'../interface/app.js'),'utf8').replace(/\r\n/g,'\n'),corte=(a,b)=>{const i=js.indexOf(a),f=js.indexOf(b,i);assert(i>=0&&f>i,a);return js.slice(i,f);};
 function amb(config){
   const ctx=vm.createContext({config,configCarregada:true,atalhoSub:id=>/^atalho-/.test(id)?{id}:null,ATALHOS_SUB:[{id:'atalho-discord',icone:'discord',nome:'Discord'}],salvar(){},esc:x=>x,svg:n=>'<'+n+'>',est:{baterias:null}});
-  vm.runInContext(corte('  var PECAS =','  // ---------- 0.14.5')+corte('  var DOCK_PECAS =','  function dockBase()')+corte('  function dockNasce(','  function naDock(')+corte('  function dockLeva(','  function dockNasce(')+corte('  var BAT_TIPOS','  function pecaAVista(')+corte('  function batNivel(','  function redeIcone(')+
+  vm.runInContext(corte('  var PECAS =','  // ---------- 0.14.5')+corte('  var DOCK_PECAS =','  function dockBase()')+corte('  function dockNasce(','  function naDock(')+corte('  function dockLeva(','  function dockNasce(')+corte('  var BAT_TIPOS','  function pecaAVista(')+corte('  function batIcone(','  function redeIcone(')+
     'var dockExtra={midia:1,jogo:1,solta:1,"atalho-discord":1};',ctx);return ctx;
 }
 const P=(c,id)=>c.modelos().completa.pecas.find(x=>x.id===id);
@@ -26,7 +26,7 @@ test('ligar na ilha tira da dock só o que é um elemento único; ligar na dock 
 });
 test('restaurar os itens da ilha devolve os apps à dock',()=>{const c=amb({dock:{on:true}});c.trocarPecaIlha(P(c,'apps'));assert(!c.dockTem('apps'));c.devolverADock();assert(c.dockTem('apps'));});
 test('uma bateria por aparelho, na ordem, com aviso de cor e sem os escondidos',()=>{
-  const c=amb({bateriaSem:['t']});c.est.baterias=[{id:'m',nome:'Mouse',tipo:'mouse',v:24},{id:'t',nome:'Teclado',tipo:'teclado',v:90},{id:'f',nome:'Fone',tipo:'fone',v:80},{id:'x',nome:'Controle',tipo:'controle',nivel:3}];
-  const h=c.bateriasHtml();assert(h.indexOf('80%')<h.indexOf('24%'));assert.match(h,/baixa" data-tipo="mouse"/);assert(!h.includes('90%'));assert(h.includes('Cheia'));
+  const c=amb({bateriaSem:['t']});c.est.baterias=[{id:'m',nome:'Mouse',tipo:'mouse',v:24},{id:'t',nome:'Teclado',tipo:'teclado',v:90},{id:'f',nome:'Fone',tipo:'fone',v:80},{id:'x',nome:'Controle',tipo:'controle',v:100,aprox:true}];
+  const h=c.bateriasHtml();assert(h.indexOf('80%')<h.indexOf('24%'));assert.match(h,/baixa" data-tipo="mouse"/);assert(!h.includes('90%'));assert(h.includes('<em>100%</em>')&&h.includes('Controle: cerca de 100%'));
   c.config.bateriaNum=false;assert(!c.bateriasHtml().includes('<em>'));
 });
