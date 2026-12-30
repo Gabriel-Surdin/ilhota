@@ -84,18 +84,18 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
   if (parte === 'itens') {
     const K = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged\\C:#Windows#explorer.exe', agora = (BigInt(Date.now()) + 11644473600000n) * 10000n;
     cp.execSync(`reg add "${K}" /v LastUsedTimeStart /t REG_QWORD /d ${agora} /f`); cp.execSync(`reg add "${K}" /v LastUsedTimeStop /t REG_QWORD /d 0 /f`);
-    await ver(() => { window.ilhota.foraDeFoco(); window.__e = null; const f = window.ilhota.estado; window.ilhota.estado = (d) => { window.__e = d; f(d); };
+    await ver(() => { window.ilhota.foraDeFoco(); window.__e = null; const f = window.ilhota.estado; window.ilhota.estado = (d) => { window.__e = d; if (window.__bat) d = { ...d, baterias: window.__bat }; f(d); };
       window.ilhota.config({ dock: { on: false }, formato: 'ilha', modelo: 'completa', modelos: { completa: { pecas: ['hora', 'bateria', 'uso', 'rede', 'volume', 'sino', 'data', 'lixeira'].map((id) => ({ id, on: true })) } } }); });
     await dorme(6500); const e = await ver(() => window.__e); console.log(JSON.stringify(e));
     ok(e && Array.isArray(e.baterias) && e.rede && e.rede.tipo === 'cabo', 'o Windows respondeu bateria e rede');
     ok(e.uso.mic.includes('explorer') && await ver(() => !document.querySelector('#ilha-uso').hidden), 'mostra quem usa o microfone');
     cp.execSync(`reg add "${K}" /v LastUsedTimeStop /t REG_QWORD /d ${agora + 1n} /f`); await dorme(8000); ok(await ver(() => document.querySelector('#ilha-uso').hidden), 'parou de usar, o ícone some'); cp.execSync(`reg delete "${K}" /f`);
-    await ver(() => window.ilhota.estado({ baterias: [{ id: 'f', nome: 'Fone', tipo: 'fone', v: 80 }, { id: 'm', nome: 'Mouse', tipo: 'mouse', v: 24 }] })); await dorme(900);
+    await ver(() => { window.__bat = [{ id: 'f', nome: 'Fone', tipo: 'fone', v: 80 }, { id: 'm', nome: 'Mouse', tipo: 'mouse', v: 24 }]; window.ilhota.estado({}); }); // os aparelhos são de mentira: a máquina de teste não tem nenhum await dorme(900);
     ok(await ver(() => document.querySelectorAll('#ilha-bateria .est-i').length === 2), 'uma bateria por aparelho');
-    await mouse('#ilha-volume'); ok(await ver(() => !document.querySelector('#ilha-vol').hidden), 'o clique de verdade abre o volume na ilha');
+    await mouse('#ilha-volume'); console.log(await ver(() => JSON.stringify([document.querySelector('#ilha').className, document.querySelector('#ilha-volume').getBoundingClientRect(), document.querySelector('#ilha-vol').hidden])));
+    ok(await ver(() => !document.querySelector('#ilha-vol').hidden), 'o clique de verdade abre o volume na ilha');
     await mouse('#ilha-vol [data-dv=mais]'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o clique dentro da caixinha chega'); await ver(() => window.ilhota.foraDeFoco()); await dorme(900);
     await mouse('#ilha-lixeira', 'dir'); ok(/Lixeira/.test(await ver(() => document.querySelector('#menu-ctx').textContent)), 'o menu da lixeira abre na ilha');
-    await ver(() => window.ilhota.estado({ baterias: [{ id: 'f', nome: 'Fone', tipo: 'fone', v: 80 }, { id: 'm', nome: 'Mouse', tipo: 'mouse', v: 24 }] }));
   }
   // esconder sozinha: com um app maximizado some; o mouse na última linha da tela traz de volta; sem app na borda, fica
   if (parte === 'esconde') {
@@ -105,6 +105,10 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     const t0 = await ver(() => { window.__t = 0; const o = new MutationObserver(() => { if (!document.querySelector('#dock').classList.contains('fora') && !window.__t) window.__t = Date.now(); }); o.observe(document.querySelector('#dock'), { attributes: true }); return 1; });
     ps('[W.M]::SetCursorPos($b.Width / 2, $b.Height - 1)'); await dorme(700); ok(t0 && !(await fora()), 'o mouse na última linha traz a dock');
     ps('[W.M]::SetCursorPos(300, 300)'); await dorme(1500); ok(await fora(), 'some de novo'); jan(9); await dorme(2500); ok(!(await fora()), 'sem app embaixo a dock fica');
+    // 0.37: só some quando a janela encosta nela, por menor que seja o espaço
+    const topo = await ver(() => Math.round((document.querySelector('#dock').getBoundingClientRect().top) * devicePixelRatio)), poe = (fim) => ps(`Add-Type -Namespace W -Name P -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h,int x,int y,int w,int a,bool r);'; Get-Process jan | ForEach-Object { [W.P]::MoveWindow($_.MainWindowHandle, 200, 150, 700, ${fim - 150}, $true) }`);
+    poe(topo - 6); await dorme(3000); ok(!(await fora()), 'janela 6 px acima da dock: ela continua');
+    poe(topo + 25); await dorme(3000); ok(await fora(), 'janela encostou: ela some'); poe(topo - 200); await dorme(2500); ok(!(await fora()), 'afastou: ela volta');
   }
   if (parte === 'troca') { const t = await ver(() => [...document.querySelectorAll('#troca:not([hidden]) .tr-item')].map((x) => (x.classList.contains('sel') ? '*' : '') + x.getAttribute('aria-label'))); console.log(JSON.stringify(t)); ok(t[0] === 'Janela Dois' && t[1] === '*Janela Um', 'segurando o Alt, mostra as janelas na ordem de uso'); const g = await ver(() => [...document.querySelectorAll('.ta-app')].map((x) => x.querySelector('b').textContent + ':' + x.querySelectorAll('.tr-item').length)); console.log(JSON.stringify(g)); ok(/:2$/.test(g[0]) && new Set(g.map((x) => x.toLowerCase())).size === g.length, 'as duas do mesmo app no mesmo cartão'); ok(await ver(() => document.querySelectorAll('.tr-item.viva').length >= 2), 'com a imagem viva'); }
   if (parte === 'trocamin' || parte === 'trocaconfig') {

@@ -101,15 +101,11 @@ static class TelaCheia
         return l;
     }
 
-    // "Esconder sozinha": monitores onde algum app chega no topo, no meio (onde a ilha fica). Sem nada ali, a ilha
-    // continua visível; com um app maximizado (ou encostado no topo), ela se esconde.
-    public static HashSet<string> Cobertos(ICollection<IntPtr> nossas) => Cobertos(nossas, out _);
-
-    // embaixo: monitores onde algum app chega na borda de baixo, no meio (para a ilha que mora embaixo)
-    public static HashSet<string> Cobertos(ICollection<IntPtr> nossas, out HashSet<string> embaixo)
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out Nativo.RECT r, int size);
+    // "Esconder sozinha": onde estão os apps à vista. A ilha e a dock só somem quando um deles encosta no lugar delas.
+    public static List<Rectangle> Apps(ICollection<IntPtr> nossas)
     {
-        var cobertos = new HashSet<string>();
-        var baixo = new HashSet<string>(); embaixo = baixo;
+        var l = new List<Rectangle>();
         var cls = new StringBuilder(128);
         EnumWindows((h, _) =>
         {
@@ -121,12 +117,11 @@ static class TelaCheia
             if (IGNORAR.Contains(cls.ToString())) return true;
             if (!GetWindowRect(h, out var r) || r.R - r.L < 200 || r.B - r.T < 120) return true;
             if (Ignorar(h)) return true;
-            var tela = Screen.FromHandle(h); var b = tela.Bounds;
-            int meio = b.Left + b.Width / 2;
-            if (r.T < b.Top + 80 && r.L < meio + 300 && r.R > meio - 300) cobertos.Add(tela.DeviceName);
-            if (r.B > b.Bottom - 80 && r.L < meio + 300 && r.R > meio - 300) baixo.Add(tela.DeviceName);
+            // o que se vê da janela: a borda invisível de redimensionar (uns 7 px) não conta
+            if (DwmGetWindowAttribute(h, 9, out Nativo.RECT v, Marshal.SizeOf<Nativo.RECT>()) == 0 && v.R > v.L) r = v;
+            l.Add(Rectangle.FromLTRB(r.L, r.T, r.R, r.B));
             return true;
         }, IntPtr.Zero);
-        return cobertos;
+        return l;
     }
 }

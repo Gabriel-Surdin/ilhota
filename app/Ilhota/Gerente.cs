@@ -639,10 +639,10 @@ sealed partial class Gerente : ApplicationContext
         if (++conferidas % 3 == 0) foreach (var j in janelas) j.ConferirReserva();
         try
         {
-            var cobTopo = TelaCheia.Cobertos(nossas, out var cobBaixo);
-            // cada ilha olha a borda onde mora (topo ou embaixo)
-            var cob = janelas.Where(j => (j.Embaixo ? cobBaixo : cobTopo).Contains(j.Monitor)).Select(j => j.Monitor).ToHashSet();
-            var cobDock = cobBaixo; cob.UnionWith(cobDock.Select(x => x + "|baixo")); // a dock mora sempre embaixo
+            // cada ilha e cada dock olham só o lugar que ocupam
+            var apps = TelaCheia.Apps(nossas); bool Encosta(Rectangle r) => !r.IsEmpty && apps.Any(a => a.IntersectsWith(r));
+            var cobDock = janelas.Where(j => Encosta(j.LugarDock)).Select(j => j.Monitor).ToHashSet();
+            var cob = janelas.Where(j => Encosta(j.LugarIlha)).Select(j => j.Monitor).ToHashSet(); cob.UnionWith(cobDock.Select(x => x + "|baixo"));
             if (!cob.SetEquals(cobertosAntes))
             {
                 cobertosAntes.Clear(); cobertosAntes.UnionWith(cob);

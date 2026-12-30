@@ -3737,7 +3737,17 @@
   }
   // os apps cabem no que sobra da tela; passou disso, a fileira rola
   var dockForma = '';
+  // o programa compara estes lugares com as janelas abertas para saber quando esconder a ilha e a dock
+  var lugaresTimer = null, lugaresMandados = '';
+  function mandarLugares() {
+    lugaresTimer = null; if (!configCarregada) return;
+    var v = function (a) { var p = parteDe(a, 0); return [p.x, p.y, p.w, p.h]; }, w = parseFloat(ilha.style.getPropertyValue('--larg-pilula')) || 0;
+    var o = { tipo: 'lugares', ilha: w ? v(area(w, alturaPilula())) : null, dock: dockLigada() && dockEl.offsetWidth ? v(dockArea()) : null };
+    if (mostrandoCompleta) return; // crescida pelo mouse: vale o lugar de quando está parada
+    var s = JSON.stringify(o); if (s !== lugaresMandados) { lugaresMandados = s; enviar(o); }
+  }
   function medirDock() {
+    if (!lugaresTimer) lugaresTimer = setTimeout(mandarLugares, 60);
     if (!dockLigada()) return;
     var l = $('#apps-lista'), passo = dockCfg().alt - 14, outras = 0;
     [].forEach.call(dockEl.children, function (x) { if (x.id !== 'apps' && x.id !== 'dock-vol' && x.offsetWidth) outras += x.offsetWidth + 4; });

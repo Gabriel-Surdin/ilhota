@@ -457,6 +457,11 @@ sealed class Janela : Form
             case "appVolume": { string id = m.GetProperty("id").GetString(); int v = m.GetProperty("v").GetInt32(); EmSegundoPlano(() => { Sistema.Som.AppVolume(id, v); return Task.CompletedTask; }); break; }
             case "appMudo": { string id = m.GetProperty("id").GetString(); EmSegundoPlano(() => { Sistema.Som.AppMudo(id); Js_("ilhota.somApps", Sistema.Som.Apps()); return Task.CompletedTask; }); break; }
             case "brilho": Brilho(m.GetProperty("i").GetInt32(), m.GetProperty("v").GetInt32()); break;
+            case "lugares":
+                {
+                    Rectangle Lugar(string k) { if (!m.TryGetProperty(k, out var v) || v.ValueKind != JsonValueKind.Array) return Rectangle.Empty; var n = v.EnumerateArray().Select(x => x.GetInt32()).ToArray(); return new Rectangle(n[0], n[1], n[2], n[3]); }
+                    lugarIlha = Lugar("ilha"); lugarDock = Lugar("dock"); break;
+                }
             case "estado": { var quer = m.GetProperty("quer").EnumerateArray().Select(x => x.GetString()).ToArray(); EmSegundoPlano(() => { Js_("ilhota.estado", Sistema.Estado.Ler(quer)); return Task.CompletedTask; }); break; }
             case "wifiLista": EmSegundoPlano(async () => Js_("ilhota.wifiLista", await Sistema.WifiRedes.Lista())); break;
             case "wifiConectar":
@@ -551,6 +556,12 @@ sealed class Janela : Form
             case "sair": gerente.Sair(); break;
         }
     }
+
+    // onde a ilha e a dock ficam quando estão à mostra, na tela inteira. Sem nada ainda: a borda de cima e a de baixo
+    Rectangle? lugarIlha, lugarDock;
+    Rectangle NaTela(Rectangle? r, bool embaixo) { if (r == null) { var b = tela.Bounds; return new Rectangle(b.Left + b.Width / 4, embaixo ? b.Bottom - 50 : b.Top, b.Width / 2, 50); } var x = r.Value; if (!x.IsEmpty) x.Offset(Left, Top); return x; }
+    public Rectangle LugarIlha => NaTela(lugarIlha, Embaixo);
+    public Rectangle LugarDock => NaTela(lugarDock, true);
 
     // ---------------------------------------------------------------- controles e PC (tudo fora da linha da interface)
     static void EmSegundoPlano(Func<Task> f) => Task.Run(async () => { try { await f(); } catch (Exception e) { Dados.Log("sistema: " + e.Message); } });
