@@ -1124,9 +1124,7 @@ sealed class Janela : Form
     public void AbrirBusca()
     {
         if (!pronta) return; Visitar(); if (!Visible) return;
-        painelAberto = true;
-        Activate(); Nativo.SetForegroundWindow(Handle);
-        try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
+        TomarFoco();
         Js("window.ilhota && ilhota.busca()");
     }
 
