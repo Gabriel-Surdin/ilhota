@@ -68,7 +68,7 @@ test('migração preserva escolha, ordem e medidas; atalhos novos desligados nos
   const antes={pecas:[{id:'sino',on:false},{id:'hora',on:true},{id:'apps',on:true}],alt:51,ico:36};
   const {ctx}=ambiente({modelo:'completa',modelos:{completa:json(antes),compacta:{pecas:[{id:'data',on:true}]}}});
   const m=ctx.modelos();assert.equal(m.completa.alt,51);assert.equal(m.completa.ico,36);
-  assert.deepEqual(json(m.completa.pecas.slice(0,3)),antes.pecas);
+  assert.deepEqual(json(m.completa.pecas.filter(p=>antes.pecas.some(x=>x.id===p.id))),antes.pecas);
   for(const modelo of [m.compacta,m.completa,ctx.modeloPadrao('compacta'),ctx.modeloPadrao('completa')]) {
     const atalhos=modelo.pecas.filter(p=>p.id.startsWith('atalho-'));
     assert.equal(atalhos.length,Object.keys(fontes).length);assert(atalhos.every(p=>!p.on));

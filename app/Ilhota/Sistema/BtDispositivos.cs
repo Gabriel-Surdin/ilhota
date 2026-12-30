@@ -271,6 +271,14 @@ static class BtDispositivos
         return l;
     }
 
+    // Está ligado agora? Nome e tipo pelo endereço (para a bateria). Aparelho que o Bluetooth comum não conhece: nome nulo
+    public static (bool ligado, string nome, string tipo) Resumo(string endereco, string nome)
+    {
+        var info = new BLUETOOTH_DEVICE_INFO { dwSize = Marshal.SizeOf<BLUETOOTH_DEVICE_INFO>(), Address = Convert.ToUInt64(endereco, 16) };
+        if (BluetoothGetDeviceInfo(IntPtr.Zero, ref info) != 0) return (false, null, Tipo("", nome));
+        string n = (info.szName ?? "").Trim(); return (info.fConnected != 0, n, TipoPelaClasse(info.ulClassofDevice, nome != "" ? nome : n));
+    }
+
     static string TipoPelaClasse(uint cod, string nome)
     {
         uint maior = (cod >> 8) & 0x1F, menor = cod & 0xFC;

@@ -33,7 +33,7 @@ test('arrastar a barra e voltar ao começo ficam dentro da faixa',()=>{
 function abrirCom(aba,aberta,pedida){
   const nada=()=>{},c=vm.createContext({config:{aba},aberta,autoEscondida:false,miniAberta:null,fecharPainelTimer:null,buscando:false,calendariando:false,popAberto:false,bandejando:false,notificando:false,avisando:false,lembrando:false,
     escolhendoFixado:true,tempoAberto:true,ilha:{style:{},classList:{add:nada,remove:nada}},painel:{},barraSai:()=>true});
-  for(const n of ['ocultarCaixasInativas','aplicarLugar','marcarAnimando','completaNoClique','formaAberta','alturaAberta','enviar','desenharAbas','desenharConteudo','pedirDados','marcarConversaAtualVista','astAtualizarFixa'])c[n]=nada;
+  for(const n of ['ilhaFecharVol','ocultarCaixasInativas','aplicarLugar','marcarAnimando','completaNoClique','formaAberta','alturaAberta','enviar','desenharAbas','desenharConteudo','pedirDados','marcarConversaAtualVista','astAtualizarFixa'])c[n]=nada;
   const i=js.indexOf('  function abrir(aba) {'); vm.runInContext(js.slice(i,js.indexOf('  function fechar() {',i)),c); c.abrir(pedida); return c;
 }
 test('abre sempre no Início, menos quando a música, um atalho ou um aviso pede outra aba',()=>{

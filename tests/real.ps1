@@ -50,7 +50,7 @@ try {
   Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; $sh.AppActivate('Janela Dois') | Out-Null; Start-Sleep 1
   Parte 'dock'; Exige ((node "$PSScriptRoot/area.cjs") -eq 'ok') 'o Windows guardou o espaço da dock'
   Parte 'esconde'
-  Parte 'dockfim'
+  Parte 'dockfim'; Parte 'itens'
   . "$PSScriptRoot/trocas.ps1"
 } finally {
   Foto 'fim'; Get-ChildItem "$env:APPDATA\Ilhota" -Filter log.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 60 }

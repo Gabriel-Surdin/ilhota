@@ -1258,7 +1258,7 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .dock .pilula-sino b { box-shadow: 0 0 0 2px var(--card); } .dock .qtd-janelas { box-shadow: 0 0 0 2px var(--card); }
 .dock #apps { margin: 0; position: relative; } .dock #apps-lista { padding: 4px 0; margin: 0; overflow-x: hidden; overflow-y: visible; height: var(--dock-alt); align-items: center; }
 .dock .dock-hora { width: auto; padding: 0 10px; flex-direction: column; gap: 2px; line-height: 1.1; border-radius: 12px; } .dock-hora b { font: 700 14px 'Space Grotesk', sans-serif; } .dock-hora span { font-size: 11.5px; color: var(--fraco); white-space: nowrap; }
-.dock #dock-lixeira.alvo { background: #e5484d; color: #fff; }
+.lixeira-bt.alvo { background: #e5484d; color: #fff; }
 .dock-vol { position: absolute; bottom: calc(100% + 8px); width: 300px; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border-radius: 20px; background: var(--painel-bg); animation: caixa-solta-abre .28s var(--mola); } .dock-vol[hidden] { display: none; } .dock-vol .deslizante { flex: 1; }
 .dock-vol { --sai: 14px; }
 .mc-perigo { color: var(--erro); } .mc-item:disabled { opacity: .5; cursor: default; background: transparent; }
@@ -1377,3 +1377,17 @@ html:not(.teclado) :focus-visible { outline: none; }
 /* 0.35: menu e painel pedidos com algo em tela cheia */
 body.visita .ilha.escondida:is(.buscando, .aberta, .fechando) { transform: translate(-50%, 0); opacity: 1; }
 body.visita .ilha.escondida:not(.fechando) { transition: none; } /* a área de clique é medida já no lugar certo */
+
+/* ---------- 0.37: bateria (um item que se divide por aparelho), rede, volume e microfone na ilha e na dock */
+.est { flex: none; display: flex; align-items: center; gap: 12px; height: var(--cxh, 32px); padding: 0 4px; border: 0; background: transparent; color: var(--c-cont, var(--texto)); cursor: pointer; transition: color .35s ease; }
+.dock .est { height: var(--ico); padding: 0 8px; color: var(--texto); }
+.est-i { display: flex; align-items: center; gap: 6px; transition: transform .18s var(--mola); } .est-i:hover { transform: scale(1.06); } .est:active { transform: scale(.97); }
+.est-i svg { flex: none; width: var(--ico-g, 18px); height: var(--ico-g, 18px); }
+.est-i em { font: 700 clamp(12px, calc(var(--ico-g, 17px) * .78), 16px)/1 Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.est-i.baixa { color: #ffa726; } .est-i.fim { color: #ff6b61; }
+html.v-clara .est-i.baixa, .ilha[data-conteudo="preto"]:not(.sob-mouse) .est-i.baixa, .prev-ilha[data-conteudo="preto"] .est-i.baixa { color: #a85300; }
+html.v-clara .est-i.fim, .ilha[data-conteudo="preto"]:not(.sob-mouse) .est-i.fim, .prev-ilha[data-conteudo="preto"] .est-i.fim { color: #c4261d; }
+.sem-net svg { opacity: .5; }
+:is(#pilula, .pilula-previa) > [data-peca="uso"], .dock #dock-uso { width: auto; min-width: var(--cx, 32px); gap: 6px; }
+.ilha-vol { position: fixed; z-index: 40; bottom: auto; }
+@media (prefers-reduced-motion: reduce) { .est-i:hover, .est:active { transform: none; } }

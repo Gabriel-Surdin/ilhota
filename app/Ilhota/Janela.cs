@@ -457,6 +457,7 @@ sealed class Janela : Form
             case "appVolume": { string id = m.GetProperty("id").GetString(); int v = m.GetProperty("v").GetInt32(); EmSegundoPlano(() => { Sistema.Som.AppVolume(id, v); return Task.CompletedTask; }); break; }
             case "appMudo": { string id = m.GetProperty("id").GetString(); EmSegundoPlano(() => { Sistema.Som.AppMudo(id); Js_("ilhota.somApps", Sistema.Som.Apps()); return Task.CompletedTask; }); break; }
             case "brilho": Brilho(m.GetProperty("i").GetInt32(), m.GetProperty("v").GetInt32()); break;
+            case "estado": { var quer = m.GetProperty("quer").EnumerateArray().Select(x => x.GetString()).ToArray(); EmSegundoPlano(() => { Js_("ilhota.estado", Sistema.Estado.Ler(quer)); return Task.CompletedTask; }); break; }
             case "wifiLista": EmSegundoPlano(async () => Js_("ilhota.wifiLista", await Sistema.WifiRedes.Lista())); break;
             case "wifiConectar":
                 {

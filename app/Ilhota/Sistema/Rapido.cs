@@ -72,7 +72,7 @@ static class Rapido
             if (p == null) return new() { ["tipo"] = "nada", ["nome"] = "Sem conexão", ["internet"] = false, ["temWifi"] = placa };
             bool wifi = p.IsWlanConnectionProfile;
             bool internet = p.GetNetworkConnectivityLevel() == NetworkConnectivityLevel.InternetAccess;
-            return new() { ["tipo"] = wifi ? "wifi" : "cabo", ["nome"] = wifi ? p.ProfileName : "Cabo", ["internet"] = internet, ["temWifi"] = placa || wifi };
+            return new() { ["tipo"] = wifi ? "wifi" : "cabo", ["sinal"] = wifi ? p.GetSignalBars() ?? -1 : -1, ["nome"] = wifi ? p.ProfileName : "Cabo", ["internet"] = internet, ["temWifi"] = placa || wifi };
         }
         catch (Exception e) { Dados.Log("rede: " + e.Message); return new() { ["tipo"] = "nada", ["nome"] = "", ["internet"] = false }; }
     }

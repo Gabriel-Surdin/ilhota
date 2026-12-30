@@ -80,6 +80,23 @@ const reg = (c, v) => { try { return cp.execSync(`reg query "${c}" /v "${v}"`, {
     ok(/vazia/.test(await ver(() => document.querySelector('#dock-lixeira').dataset.dica)), 'esvaziou');
     await mouse('#dock-hora'); ok(await ver(() => !document.querySelector('#calendario-caixa').hidden), 'a data abre o calendário');
   }
+  // 0.37: bateria, rede, volume, microfone e lixeira na ilha, com a resposta do próprio Windows
+  if (parte === 'itens') {
+    const K = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone\\NonPackaged\\C:#Windows#explorer.exe', agora = (BigInt(Date.now()) + 11644473600000n) * 10000n;
+    cp.execSync(`reg add "${K}" /v LastUsedTimeStart /t REG_QWORD /d ${agora} /f`); cp.execSync(`reg add "${K}" /v LastUsedTimeStop /t REG_QWORD /d 0 /f`);
+    await ver(() => { window.ilhota.foraDeFoco(); window.__e = null; const f = window.ilhota.estado; window.ilhota.estado = (d) => { window.__e = d; f(d); };
+      window.ilhota.config({ dock: { on: false }, formato: 'ilha', modelo: 'completa', modelos: { completa: { pecas: ['hora', 'bateria', 'uso', 'rede', 'volume', 'sino', 'data', 'lixeira'].map((id) => ({ id, on: true })) } } }); });
+    await dorme(6500); const e = await ver(() => window.__e); console.log(JSON.stringify(e));
+    ok(e && Array.isArray(e.baterias) && e.rede && e.rede.tipo === 'cabo', 'o Windows respondeu bateria e rede');
+    ok(e.uso.mic.includes('explorer') && await ver(() => !document.querySelector('#ilha-uso').hidden), 'mostra quem usa o microfone');
+    cp.execSync(`reg add "${K}" /v LastUsedTimeStop /t REG_QWORD /d ${agora + 1n} /f`); await dorme(8000); ok(await ver(() => document.querySelector('#ilha-uso').hidden), 'parou de usar, o ícone some'); cp.execSync(`reg delete "${K}" /f`);
+    await ver(() => window.ilhota.estado({ baterias: [{ id: 'f', nome: 'Fone', tipo: 'fone', v: 80 }, { id: 'm', nome: 'Mouse', tipo: 'mouse', v: 24 }] })); await dorme(900);
+    ok(await ver(() => document.querySelectorAll('#ilha-bateria .est-i').length === 2), 'uma bateria por aparelho');
+    await mouse('#ilha-volume'); ok(await ver(() => !document.querySelector('#ilha-vol').hidden), 'o clique de verdade abre o volume na ilha');
+    await mouse('#ilha-vol [data-dv=mais]'); ok(await ver(() => !document.querySelector('#painel').hidden), 'o clique dentro da caixinha chega'); await ver(() => window.ilhota.foraDeFoco()); await dorme(900);
+    await mouse('#ilha-lixeira', 'dir'); ok(/Lixeira/.test(await ver(() => document.querySelector('#menu-ctx').textContent)), 'o menu da lixeira abre na ilha');
+    await ver(() => window.ilhota.estado({ baterias: [{ id: 'f', nome: 'Fone', tipo: 'fone', v: 80 }, { id: 'm', nome: 'Mouse', tipo: 'mouse', v: 24 }] }));
+  }
   // esconder sozinha: com um app maximizado some; o mouse na última linha da tela traz de volta; sem app na borda, fica
   if (parte === 'esconde') {
     const ps = (t) => cp.execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms; Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);'; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; ${t}`]);

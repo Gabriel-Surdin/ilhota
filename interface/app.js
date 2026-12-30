@@ -280,12 +280,24 @@
   // ---------- 0.14: modelos da ilha fechada (Compacta e Completa), cada um com as suas peças e tamanhos.
   // Os olhinhos não são peça: sempre ficam (é por eles que a ilha abre), sempre na frente.
   var PECAS = [['hora', 'relogio', 'Hora'], ['apps', 'app', 'Apps fixados e abertos'], ['midia', 'musica', 'Música tocando'], ['jogo', 'jogos', 'Jogo aberto ou baixando'], ['solta', 'pip', 'Janela solta'],
-    ['bandeja', 'bandeja', 'Apps em segundo plano'], ['sino', 'sino', 'Sino'], ['data', 'agenda', 'Data'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
+    ['bateria', 'bat3', 'Bateria'], ['uso', 'microfone', 'Microfone e câmera em uso'], ['bandeja', 'bandeja', 'Apps em segundo plano'], ['rede', 'wifi', 'Rede'], ['volume', 'som', 'Volume'],
+    ['sino', 'sino', 'Sino'], ['data', 'agenda', 'Data'], ['lixeira', 'lixeira', 'Lixeira'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
     .concat(ATALHOS_SUB.map(function (a) { return [a.id, a.icone, 'Atalho: ' + a.nome]; }));
+  // 0.37: tudo que existe na ilha existe na dock e o contrário. Estes nascem desligados.
+  var NASCE_OFF = ['uso', 'rede', 'volume', 'lixeira'];
+  // item novo numa versão futura: entra logo depois do vizinho da lista de fábrica
+  function encaixarPecas(pecas, fabrica, liga) {
+    fabrica.forEach(function (p, i) {
+      if (pecas.some(function (x) { return x.id === p[0]; })) return;
+      var antes = i ? pecas.findIndex(function (x) { return x.id === fabrica[i - 1][0]; }) + 1 : 0;
+      pecas.splice(antes || pecas.length, 0, { id: p[0], on: liga(p[0]) });
+    });
+    return pecas.filter(function (x) { return fabrica.some(function (p) { return p[0] === x.id; }); });
+  }
   var MEDIDAS = { alt: [32, 60, 'px'], ico: [20, 40, 'px'], dist: [14, 40, 'px'], max: [1, 20, ''], raio: [0, 100, '%'], fundo: [0, 100, '%'], blur: [0, 100, '%'], conteudo: [0, 100, '%'] };
   var MED_VARS = [['--ico-g', 'g'], ['--ico-i', 'im'], ['--cx', 'caixa'], ['--vao-p', 'vao'], ['--cxa', 'caixaApp'], ['--vao-a', 'vaoApp'], ['--cxh', 'h'], ['--num', 'num'], ['--num-x', 'nx'], ['--num-y', 'ny'], ['--num-ax', 'ax'], ['--num-ay', 'ay']];
   function modeloPadrao(n) {
-    var liga = n === 'compacta' ? ['hora', 'midia', 'jogo', 'data'] : PECAS.filter(function (p) { return !atalhoSub(p[0]); }).map(function (p) { return p[0]; });
+    var liga = n === 'compacta' ? ['hora', 'midia', 'jogo', 'data'] : PECAS.filter(function (p) { return !atalhoSub(p[0]) && NASCE_OFF.indexOf(p[0]) < 0; }).map(function (p) { return p[0]; });
     return { pecas: PECAS.map(function (p) { return { id: p[0], on: liga.indexOf(p[0]) >= 0 }; }), alt: 44, ico: 32, dist: 21, max: n === 'compacta' ? 6 : 12, raio: 100, fundo: 100, conteudo: 100, corConteudo: 'auto', blur: 0 };
   }
   // garante config.modelos completo (e converte os ajustes antigos: "compacta" e "translúcida")
@@ -305,8 +317,7 @@
       Object.keys(MEDIDAS).forEach(function (k) { if (typeof m[k] !== 'number') m[k] = d[k]; });
       if (['auto', 'branco', 'preto'].indexOf(m.corConteudo) < 0) m.corConteudo = 'auto'; // 'destaque' (0.14.3) virou automática
       if (!Array.isArray(m.pecas)) m.pecas = d.pecas;
-      PECAS.forEach(function (p) { if (!m.pecas.some(function (x) { return x.id === p[0]; })) m.pecas.splice(p[0] === 'jogo' ? m.pecas.findIndex(function (x) { return x.id === 'midia'; }) + 1 || m.pecas.length : m.pecas.length, 0, { id: p[0], on: !atalhoSub(p[0]) }); }); // peça nova numa versão futura
-      m.pecas = m.pecas.filter(function (x) { return PECAS.some(function (p) { return p[0] === x.id; }); });
+      m.pecas = encaixarPecas(m.pecas, PECAS, function (id) { return id === 'bateria' ? n === 'completa' : !atalhoSub(id) && NASCE_OFF.indexOf(id) < 0; });
     });
     // 0.14.6: o "Branco" que veio como padrão na 0.14.3 vira Automática uma vez (quem escolher Branco depois, fica)
     if (configCarregada && !config.tomMigrou) { config.tomMigrou = true; salvar(); ['compacta', 'completa'].forEach(function (n) { if (config.modelos[n].corConteudo === 'branco') config.modelos[n].corConteudo = 'auto'; }); }
@@ -589,7 +600,7 @@
 
   function medirEnviar(soSeMudou) {
     if (autoEscondida) return; // escondida sozinha: a área de clique é só a faixa do topo
-    if (performance.now() < cresceAte && fechadaParada() && !popAberto && !miniAberta && $('#menu-ctx').hidden && $('#dica').hidden) return; // no meio da mola: a área de clique já cobre o antes e o depois
+    if (performance.now() < cresceAte && fechadaParada() && !popAberto && !ilhaVol && !miniAberta && $('#menu-ctx').hidden && $('#dica').hidden) return; // no meio da mola: a área de clique já cobre o antes e o depois
     var r = ilha.getBoundingClientRect(), k = window.devicePixelRatio || 1;
     var raio = parseFloat(getComputedStyle(ilha).borderTopLeftRadius) || 0;
     var o = { tipo: 'forma', partes: [{ x: Math.floor(r.left * k), y: Math.floor(r.top * k), w: Math.ceil(r.width * k), h: Math.ceil(r.height * k), r: raio * k }] };
@@ -603,6 +614,7 @@
       var d = el.getBoundingClientRect(); if (!d.width) return;
       o.partes.push({ x: Math.floor(d.left * k), y: Math.floor(d.top * k), w: Math.ceil(d.width * k), h: Math.ceil(d.height * k), r: 14 * k });
     });
+    if (ilhaVol) { o.partes.push(parteDe({ x: ilhaVolEl.offsetLeft, y: ilhaVolEl.offsetTop, w: ilhaVolEl.offsetWidth, h: ilhaVolEl.offsetHeight }, 20)); }
     if (aberta && miniAberta) { var dq = $('#mini-pop').getBoundingClientRect(); if (dq.width) o.partes.push({ x: Math.floor(dq.left * k), y: Math.floor(dq.top * k), w: Math.ceil(dq.width * k), h: Math.ceil(dq.height * k), r: 16 * k }); }
     // 0.17.1: o nome da aba aparece do lado de fora do painel (os sites ficam por cima de tudo que é desenhado dentro)
     var dk = document.getElementById('dica');
@@ -692,6 +704,7 @@
     if (!calendariando) $('#calendario-caixa').hidden = true;
   }
   function prepararCaixa(tipo) {
+    ilhaFecharVol();
     clearTimeout(dicaTimer); if (!dica.hidden) esconderDica();
     if (aberta || ilha.classList.contains('aberta') || fecharPainelTimer !== null) { desmontarPainel(); enviar({ tipo: 'site', site: null }); }
     if (buscando && tipo !== 'buscando') fecharBusca(true);
@@ -714,6 +727,7 @@
     mostrandoCompleta = quer; aplicarPecas(); ilha.style.setProperty('--larg-pilula', larguraPilula());
   }
   function abrir(aba) {
+    ilhaFecharVol();
     if (autoEscondida) mostrarAuto();
     // 0.22.7: abre sempre no Início; só a música, os atalhos e os avisos dizem outra aba
     if (!aberta) { aba = aba || 'inicio'; if (aba === 'inicio') { escolhendoFixado = false; tempoAberto = false; } }
@@ -939,7 +953,7 @@
     if (!mostrandoCompleta) return;
     completaTimer = setTimeout(function voltar() {
       // com menu, miniaturas ou a janelinha da música abertos, espera (são parte da ilha)
-      if (!fechadaParada() || voo || !$('#menu-ctx').hidden || miniAberta || popAberto) { completaTimer = setTimeout(voltar, 400); return; }
+      if (!fechadaParada() || voo || !$('#menu-ctx').hidden || miniAberta || popAberto || ilhaVol) { completaTimer = setTimeout(voltar, 400); return; }
       if (mouseSobreIlha(ultimoPonteiro)) { ilha.classList.add('sob-mouse'); return; } // voltou para cima
       trocarVisivel(false);
     }, 350);
@@ -957,6 +971,7 @@
     if (e.target.closest('[data-item]')) return; // apps: tratados juntos com os do Início (mais abaixo)
     var at = e.target.closest('[data-atalho-sub]');
     if (at) { e.stopPropagation(); abrirAtalhoSub(at.dataset.atalhoSub); return; }
+    var es = e.target.closest('[data-est]'); if (es) { e.stopPropagation(); estClique(es, e); return; }
     if (e.target.closest('#pilula-midia') && !e.target.closest('[data-pm]')) { abrirMusicaPelaPilula(); return; }
     if ((olhosPesquisam() || buscando) && e.target.closest('[data-peca="olhos"]')) { if (buscando) fecharBusca(); else abrirBusca(); return; } // os olhinhos como o botão de pesquisa do Windows (Ajustes > Pesquisa e teclado)
     if (formato() === 'barra' && e.target.closest('[data-peca="data"]')) { if (calendariando) fecharCalendario(); else abrirCalendario(); return; }
@@ -1110,7 +1125,7 @@
   document.addEventListener('contextmenu', function (e) {
     var b = e.target.closest('[data-item]');
     e.preventDefault();
-    if (e.target.closest('#dock-lixeira')) { menuLixeira(); return; }
+    var lx = e.target.closest('#dock-lixeira, #ilha-lixeira'); if (lx) { menuLixeira(false, lx); return; }
     var rb = e.target.closest('[data-res]');
     if (!b && rb && buscando) {
       var x = resultados[+rb.dataset.res];
@@ -1124,7 +1139,7 @@
     abrirMenu(b, e.clientX, e.clientY);
   });
   function abrirMenu(b, x, y) {
-    if (!menuRepetindo) { esconderPop(); if (miniAberta) fecharMiniaturas(true); esconderDica(); }
+    if (!menuRepetindo) { ilhaFecharVol(); esconderPop(); if (miniAberta) fecharMiniaturas(true); esconderDica(); }
     menuAlvo = b.dataset ? { app: b.dataset.app, nome: b.dataset.nome, janela: b.dataset.janela, janelas: b.dataset.janelas, exe: b.dataset.exe } : b;
     menuOnde = { b: b, x: x, y: y };
     var f = fixados().filter(function (z) { return z.id === menuAlvo.app; })[0] || {};
@@ -2006,7 +2021,7 @@
   }
   // Peças (0.17.1): um lugar só para ligar, ordenar e, na Barra completa, escolher o lado de cada uma
   function telaPecas() {
-    var barra = formatoEscolhido() === 'barra', todas = modeloValendo().pecas.map(function (x, i) { return { id: x.id, on: x.on, i: i }; }).filter(function (x) { return (x.id !== 'jogo' || jgTem) && !(dockLigada() && DOCK_LEVA[x.id] !== undefined); });
+    var barra = formatoEscolhido() === 'barra', todas = modeloValendo().pecas.map(function (x, i) { return { id: x.id, on: pecaNaIlha(x), i: i }; }).filter(function (x) { return x.id !== 'jogo' || jgTem; });
     function lado(id) { return barra ? segsHtml('data-zona-peca="' + id + '" data-zona', [['e', 'Esquerda'], ['m', 'Meio'], ['d', 'Direita']], zonaDe(id)) : ''; }
     function linha(x) {
       var p = PECAS.filter(function (q) { return q[0] === x.id; })[0];
@@ -2020,9 +2035,10 @@
           (l.length ? '<div class="ordem" data-ordem="pecas">' + l.map(linha).join('') + '</div>' : olhos ? '' : '<span class="fraco aj-ajuda">Nenhum item deste lado.</span>'));
       }).join('') +
       cartao('', linhaChave('<span><b>Hora e data juntas</b></span>', 'barraHd', '', barraHdJunto()) + (olhosQuer() ? linhaChave('<span><b>Mostrar “Pesquisar” ao lado dos olhinhos</b></span>', 'barraPesquisar', '', barraPesquisar()) : '')) :
-      cartao('Itens do modelo ' + nomeModelo(), '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.</span><div class="ordem" data-ordem="pecas">' + ligadas.map(linha).join('') + '</div>');
+      cartao('Itens do modelo ' + nomeModelo(), '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.' + (dockLigada() ? ' Apps, segundo plano, sino, música, jogo e atalhos ficam em um lugar por vez: ligados aqui, saem da dock.' : '') + '</span><div class="ordem" data-ordem="pecas">' + ligadas.map(linha).join('') + '</div>');
     return html +
       (ligadas.some(function (x) { return x.id === 'desktop'; }) ? cartao('', cartaoIconeDesktop()) : '') +
+      (ligadas.some(function (x) { return x.id === 'bateria'; }) ? cartaoBateria() : '') +
       (fora.length ? cartao('Desligados', '<div class="ordem">' + fora.map(linha).join('') + '</div>') : '') +
       botaoPadrao('pecas');
   }
@@ -2159,7 +2175,7 @@
   var AJ_TAMBEM = { 'Formato': 'pílula notch barra completa integrada pequena', 'Visual do Alt+Tab': 'agrupar miniaturas por app destaque palco', 'Encaixe de janelas': 'dividir tela lado a lado metade snap espaço entre janelas sugerir', 'Captura de tela': 'print foto lightshot printscreen',
     'Histórico de copiados': 'área de transferência colar ctrl', 'Abrir a pesquisa ao clicar nos olhinhos': 'olhos clique iniciar buscar', 'Posição das notas adesivas novas': 'nota lembrete post-it', 'Tradução automática na pesquisa': 'traduzir idioma língua', 'Abrir a pesquisa com a tecla Windows': 'buscar iniciar win', 'Volume e brilho': 'som monitor',
     'Desfoque': 'blur borrado', 'Desfocar o fundo com janela maximizada': 'blur borrado borrar', 'Opacidade do fundo': 'transparência transparente', 'Tema': 'visual claro escuro vidro ilha viva cor aparência', 'Perfil': 'configuração pronta essencial completo dock', 'Barra de tarefas do Windows': 'esconder barra',
-    'Apps em segundo plano': 'bandeja relógio', 'Widgets na área de trabalho': 'peças relógio calendário mesa', 'Cidade': 'tempo previsão clima', 'Lembrete': 'água alarme intervalo imagem',
+    'Apps em segundo plano': 'bandeja relógio', 'Bateria': 'fone mouse teclado notebook porcentagem carga', 'Rede': 'wifi internet cabo', 'Microfone e câmera em uso': 'privacidade webcam', 'Widgets na área de trabalho': 'peças relógio calendário mesa', 'Cidade': 'tempo previsão clima', 'Lembrete': 'água alarme intervalo imagem',
     'Alt+Tab da Ilhota': 'miniaturas trocar janela', 'Espaço na tela': 'reservar esconder ocultar sobrepor maximizar', 'Usar a dock': 'barra embaixo', 'Restaurar o padrão': 'resetar voltar', 'Atualizações': 'versão', 'Iniciar com o Windows': 'ligar abrir', 'Ajudante de administrador': 'limpeza memória ram permissão' };
   function ajNorm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function ajNomeDe(el) { var n = el.matches('.rotulo') ? el : el.querySelector('.aj-nome > b, .lc-rotulo b') || el.querySelector('.lc-rotulo, b, span'); return n ? n.textContent.trim() : ''; }
@@ -2248,7 +2264,7 @@
     padraoConfirmando = false;
     var mv = modeloValendo(), mp = modeloPadrao(config.modelo);
     function copiar(l) { l.forEach(function (k) { mv[k] = mp[k]; }); }
-    if (qual === 'pecas') { copiar(['pecas']); ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
+    if (qual === 'pecas') { copiar(['pecas']); devolverADock(); ['iconeDesktop', 'barraZonas', 'barraHd', 'barraPesquisar', 'barraLayout'].forEach(function (k) { delete config[k]; }); }
     if (qual === 'dock' || tudo) config.dock = { on: qual === 'dock' };
     if (qual === 'tamanho') copiar(['alt', 'ico', 'dist', 'max', 'raio']);
     if (qual === 'fundo') copiar(['fundo', 'blur', 'conteudo', 'corConteudo']);
@@ -2533,7 +2549,7 @@
     }
     if (chave === 'faixa') { config.faixaBlur = Math.max(1, v); mandarFaixa(); if (final) salvar(); else mostrarNasOutras(); return; }
     if (chave === 'dock') { var da = Math.round(36 + v / 100 * 44); if (dockCfg().alt !== da) { dockCfg().alt = da; aplicarDock(); } if (final) { salvar(); aplicarModo(); } else mostrarNasOutras(); return; }
-    if (chave === 'volume') { if (ctrl && ctrl.som) ctrl.som.v = v; enviar({ tipo: 'volume', v: v }); if (dockLigada()) dockVolumeIcone(); }
+    if (chave === 'volume') { if (ctrl && ctrl.som) ctrl.som.v = v; enviar({ tipo: 'volume', v: v }); if (est.som) est.som.v = v; volMexeu = Date.now(); dockVolumeIcone(); }
     else if (chave.indexOf('app:') === 0) enviar({ tipo: 'appVolume', id: chave.slice(4), v: v });
     else if (chave.indexOf('brilho:') === 0) enviar({ tipo: 'brilho', i: parseInt(chave.slice(7), 10), v: v });
   }
@@ -3396,7 +3412,7 @@
   function mostrarPop() {
     popTimer = null;
     if (!midia || !midia.tem || !fechadaParada() || voo) return;
-    if (!$('#menu-ctx').hidden || miniAberta || bandejando || notificando) return; // uma janelinha por vez
+    if (!$('#menu-ctx').hidden || miniAberta || ilhaVol || bandejando || notificando) return; // uma janelinha por vez
     var g = $('#pilula-midia').getBoundingClientRect(), p = $('#midia-pop'), i0 = ilha.getBoundingClientRect();
     $('#mp-tit').textContent = midia.titulo; $('#mp-art').textContent = midia.artista || midia.fonte || '';
     $('#mp-dur').textContent = midia.dur ? mmss(midia.dur) : '';
@@ -3463,9 +3479,11 @@
     } else if (tipo === 'notch') {
       config.formato = notch() ? 'ilha' : 'notch'; mostrandoCompleta = false; completaNoClique();
     } else if (tipo === 'dockPeca') {
-      dockCfg().pecas.forEach(function (x) { if (x.id === id) x.on = !x.on; });
+      trocarPecaDock(id);
     } else if (tipo === 'peca') {
-      var pc = modeloValendo().pecas[+id]; if (pc) pc.on = !pc.on;
+      var pc = modeloValendo().pecas[+id]; if (pc) trocarPecaIlha(pc);
+    } else if (tipo === 'bateriaNum') { config.bateriaNum = config.bateriaNum === false;
+    } else if (tipo === 'bateriaDe') { var bs = config.bateriaSem || (config.bateriaSem = []), bi = bs.indexOf(id); if (bi >= 0) bs.splice(bi, 1); else bs.push(id);
     } else if (tipo === 'mouseCompleta') {
       config.mouseCompleta = config.mouseCompleta === false;
     } else if (tipo === 'notchHora') {
@@ -3485,6 +3503,7 @@
       config.barraPesquisar = !barraPesquisar(); aplicarModo(); ajustarPilula();
     }
     aplicarModo(); // o programa só avisa as outras telas: esta aqui aplica sozinha
+    if (/^(peca|dockPeca|dock|bateria)/.test(tipo)) { pintarEstado(); pedirEstado(); if (/^(volume|lixeira)$/.test(id) || tipo === 'peca') enviar({ tipo: 'lixeira' }); if (naDock($('#apps-lista')) || tipo === 'dockPeca' || tipo === 'peca') ajustarPilula(); }
     var sc = document.querySelector('.secao'), topo = sc ? sc.scrollTop : 0;
     salvar(); desenharAbas(); desenharConteudo();
     var sc2 = document.querySelector('.secao'); if (sc2) sc2.scrollTop = topo; // não volta para o começo da lista
@@ -3530,7 +3549,7 @@
     autoTimer = setTimeout(function () {
       if (!coberta) return; // nenhum app chegando no topo: a ilha fica à mostra
       if (mouseNoTopo()) { agendarAutoEsconder(500); return; }
-      if (!modoEsconder() || !fechadaParada() || popAberto || !$('#dica').hidden || ilha.classList.contains('escondida')) { if (modoEsconder() && !ilha.classList.contains('escondida')) agendarAutoEsconder(1000); return; }
+      if (!modoEsconder() || !fechadaParada() || popAberto || ilhaVol || !$('#dica').hidden || ilha.classList.contains('escondida')) { if (modoEsconder() && !ilha.classList.contains('escondida')) agendarAutoEsconder(1000); return; }
       autoEscondida = true;
       ilha.classList.add('auto-escondida');
       var k = window.devicePixelRatio || 1, r = ilha.getBoundingClientRect(), larg = Math.max(r.width + 160, 480), x = (window.innerWidth - larg) / 2;
@@ -3636,34 +3655,49 @@
 
   // ---------- 0.28: dock. Uma fileira solta embaixo com os apps, a bandeja, o volume, o sino, o relógio e a lixeira.
   // As peças da ilha que vão para ela são os mesmos elementos (mudam de lugar): nada aparece duas vezes.
-  var DOCK_PECAS = [['busca', 'busca', 'Pesquisa'], ['apps', 'app', 'Apps fixados e abertos'], ['bandeja', 'bandeja', 'Apps em segundo plano'], ['volume', 'som', 'Volume'],
+  var DOCK_PECAS = [['busca', 'busca', 'Pesquisa'], ['apps', 'app', 'Apps fixados e abertos'], ['bateria', 'bat3', 'Bateria'], ['uso', 'microfone', 'Microfone e câmera em uso'], ['bandeja', 'bandeja', 'Apps em segundo plano'], ['rede', 'wifi', 'Rede'], ['volume', 'som', 'Volume'],
     ['sino', 'sino', 'Sino'], ['relogio', 'relogio', 'Hora e data'], ['lixeira', 'lixeira', 'Lixeira'], ['desktop', 'desktop2', 'Mostrar área de trabalho']]
     .concat(PECAS.filter(function (p) { return ['midia', 'jogo', 'solta'].indexOf(p[0]) >= 0 || atalhoSub(p[0]); }));
-  var DOCK_LEVA = { hora: 0, data: 0, desktop: 0, apps: 1, bandeja: 1, sino: 1 }; // da ilha: 1 = o elemento muda para a dock; 0 = a dock tem o dela
+  var DOCK_LEVA = { hora: 0, data: 0, desktop: 0, bateria: 0, uso: 0, rede: 0, volume: 0, lixeira: 0, apps: 1, bandeja: 1, sino: 1 }; // 1 = o elemento é um só e muda de lugar; 0 = a dock tem o dela
+  // com a dock ligada estes saem da ilha; config.dock.naIlha guarda os que a pessoa quis na ilha (2 = antes estava desligado nela)
+  function naIlha(id) { return !!(config.dock && config.dock.naIlha && config.dock.naIlha[id]); }
+  function pecaNaIlha(x) { return x.on && !dockLeva(x.id); }
+  function dockPeca(id) { return dockCfg().pecas.filter(function (x) { return x.id === id; })[0]; }
+  function trocarPecaIlha(p) {
+    if (!dockLigada()) { p.on = !p.on; return; }
+    var tem = DOCK_LEVA[p.id] !== undefined, d = dockCfg(), n = d.naIlha || (d.naIlha = {}), dp = dockPeca(p.id);
+    if (pecaNaIlha(p)) { if (tem) { if (n[p.id] === 2) p.on = false; delete n[p.id]; } else p.on = false; return; }
+    if (tem) n[p.id] = p.on ? 1 : 2;
+    p.on = true; if (DOCK_LEVA[p.id] !== 0 && dp) dp.on = false; // um elemento só: sai da dock
+  }
+  function trocarPecaDock(id) { var p = dockPeca(id); if (!p) return; p.on = !p.on; if (p.on && DOCK_LEVA[id] === 1 && config.dock.naIlha) delete config.dock.naIlha[id]; }
+  // "Restaurar o padrão" dos itens da ilha: o que tinha saído da dock volta para ela
+  function devolverADock() { if (!config.dock || !config.dock.naIlha) return; Object.keys(config.dock.naIlha).forEach(function (id) { var p = DOCK_LEVA[id] === 1 && dockPeca(id); if (p) p.on = true; }); delete config.dock.naIlha; }
   function dockBase() { return Math.max(0, dockVao() - falta()); }
   function dockVao() { var v = config.dock && config.dock.vao; return typeof v === 'number' ? Math.max(0, Math.min(16, v)) : 3; } // folga embaixo e entre a dock e os apps
   var dockForaTimer = null, dockVol = false, lixo = 0, dockCoberta = true; // dockCoberta: algum app chega na borda de baixo
   var dockEl = document.createElement('div'); dockEl.id = 'dock'; dockEl.className = 'dock'; dockEl.hidden = true; dockEl.setAttribute('role', 'toolbar'); dockEl.setAttribute('aria-label', 'Dock');
   dockEl.innerHTML = '<button class="dock-bt" id="dock-busca" data-dica="Pesquisar" aria-label="Pesquisar"><span class="olhos" aria-hidden="true"><i class="olho"></i><i class="olho"></i></span></button>' +
+    '<button class="est" id="dock-bateria" data-est="bateria" aria-label="Bateria" hidden></button><button class="dock-bt" id="dock-uso" data-est="uso" hidden></button><button class="dock-bt" id="dock-rede" data-est="rede" aria-label="Rede"></button>' +
     '<button class="dock-bt" id="dock-volume" data-dica="Volume" aria-label="Volume" aria-expanded="false"></button>' +
     '<button class="dock-bt dock-hora" id="dock-hora" aria-label="Calendário"><b data-hora></b><span data-data-curta></span></button>' +
-    '<button class="dock-bt" id="dock-lixeira" data-dica="Lixeira" aria-label="Lixeira"></button>' +
+    '<button class="dock-bt lixeira-bt" id="dock-lixeira" data-dica="Lixeira" aria-label="Lixeira"></button>' +
     '<button class="dock-bt" id="dock-desktop" data-dica="Mostrar área de trabalho" aria-label="Mostrar área de trabalho"><span class="ic-desk-tela">' + svg('desktop2', 19) + '</span><span class="ic-desk-anel"></span></button>' +
     '<div id="dock-vol" class="dock-vol" role="dialog" aria-label="Volume" hidden></div>';
   ilha.parentNode.insertBefore(dockEl, ilha.nextSibling);
-  var DOCK_EL = { busca: '#dock-busca', apps: '#apps', bandeja: '#bandeja-btn', volume: '#dock-volume', sino: '#sino', relogio: '#dock-hora', lixeira: '#dock-lixeira', desktop: '#dock-desktop' };
+  var DOCK_EL = { busca: '#dock-busca', apps: '#apps', bandeja: '#bandeja-btn', bateria: '#dock-bateria', uso: '#dock-uso', rede: '#dock-rede', volume: '#dock-volume', sino: '#sino', relogio: '#dock-hora', lixeira: '#dock-lixeira', desktop: '#dock-desktop' };
   // música, jogo, janela solta e os atalhos das conversas moram na ilha; ligados na dock, mudam para ela
   var dockExtra = {};
   DOCK_PECAS.forEach(function (p) { if (DOCK_EL[p[0]]) return; var el = $('#pilula > [data-peca="' + p[0] + '"]'); if (el) dockExtra[p[0]] = el; });
   function dockEl1(id) { return dockExtra[id] || $(DOCK_EL[id]); }
-  function dockLeva(id) { return dockLigada() && (DOCK_LEVA[id] !== undefined || (!!dockExtra[id] && dockTem(id))); }
+  function dockLeva(id) { return dockLigada() && (DOCK_LEVA[id] !== undefined ? !naIlha(id) : !!dockExtra[id] && dockTem(id)); }
+  function dockNasce(id) { return !dockExtra[id] && (id === 'volume' || id === 'lixeira' || NASCE_OFF.indexOf(id) < 0); }
   function dockCfg() {
     var d = config.dock && typeof config.dock === 'object' ? config.dock : (config.dock = { on: false });
     if (['reservar', 'porCima', 'esconder'].indexOf(d.modo) < 0) d.modo = 'reservar';
     if (typeof d.alt !== 'number') d.alt = 56;
-    if (!Array.isArray(d.pecas)) d.pecas = DOCK_PECAS.map(function (p) { return { id: p[0], on: p[0] !== 'desktop' && !dockExtra[p[0]] }; });
-    DOCK_PECAS.forEach(function (p) { if (!d.pecas.some(function (x) { return x.id === p[0]; })) d.pecas.push({ id: p[0], on: !dockExtra[p[0]] }); });
-    d.pecas = d.pecas.filter(function (x) { return DOCK_PECAS.some(function (p) { return p[0] === x.id; }); });
+    if (!Array.isArray(d.pecas)) d.pecas = DOCK_PECAS.map(function (p) { return { id: p[0], on: p[0] !== 'desktop' && dockNasce(p[0]) }; });
+    d.pecas = encaixarPecas(d.pecas, DOCK_PECAS, dockNasce);
     return d;
   }
   function dockLigada() { return configCarregada && !!(config.dock && config.dock.on); }
@@ -3695,9 +3729,9 @@
     var nova = dockEl.hidden; dockEl.hidden = false;
     dockEl.dataset.icdesk = config.iconeDesktop || 'tela';
     st.setProperty('--dock-alt', d.alt + 'px'); st.setProperty('--ico', (d.alt - 18) + 'px'); var dm = medidasDock(d.alt); Object.keys(dm).forEach(function (k) { st.setProperty(k, dm[k] + 'px'); }); st.setProperty('--dock-base', (barraWin.baixo + dockBase()) + 'px');
-    d.pecas.forEach(function (x, i) { var el = dockEl1(x.id); if (!el) return; if (dockExtra[x.id]) { if (!x.on) { if (el.parentNode === dockEl) pil.appendChild(el); return; } var at = atalhoSub(x.id); if (at) el.hidden = !atalhoDisponivel(at); } if (el.parentNode !== dockEl) dockEl.appendChild(el); el.style.setProperty('--o', i + 1); el.classList.toggle('peca-off', !x.on); });
+    d.pecas.forEach(function (x, i) { var el = dockEl1(x.id); if (!el) return; if (DOCK_LEVA[x.id] === 1 && naIlha(x.id)) { if (el.parentNode === dockEl) pil.appendChild(el); return; } if (dockExtra[x.id]) { if (!x.on) { if (el.parentNode === dockEl) pil.appendChild(el); return; } var at = atalhoSub(x.id); if (at) el.hidden = !atalhoDisponivel(at); } if (el.parentNode !== dockEl) dockEl.appendChild(el); el.style.setProperty('--o', i + 1); el.classList.toggle('peca-off', !x.on); });
     dockVolumeIcone(); dockLixeiraIcone();
-    if (nova) { atualizarHora(); enviar({ tipo: 'controles' }); enviar({ tipo: 'lixeira' }); }
+    if (nova) { atualizarHora(); enviar({ tipo: 'controles' }); enviar({ tipo: 'lixeira' }); pedirEstado(); }
     dockEl.classList.toggle('fora', d.modo === 'esconder' && dockCoberta && !dockVol && !dockMouse(ultimoPonteiro));
     medirDock();
   }
@@ -3707,7 +3741,7 @@
     if (!dockLigada()) return;
     var l = $('#apps-lista'), passo = dockCfg().alt - 14, outras = 0;
     [].forEach.call(dockEl.children, function (x) { if (x.id !== 'apps' && x.id !== 'dock-vol' && x.offsetWidth) outras += x.offsetWidth + 4; });
-    l.style.maxWidth = Math.max(2, Math.floor((window.innerWidth - 80 - outras) / passo)) * passo + 'px';
+    if (naDock(l)) l.style.maxWidth = Math.max(2, Math.floor((window.innerWidth - 80 - outras) / passo)) * passo + 'px';
     var f = JSON.stringify(dockPartes()); if (f !== dockForma) { dockForma = f; reenviarForma(); }
   }
   new ResizeObserver(function () { medirDock(); if (caixaNaDock()) posicionarCaixaBarra(); }).observe(dockEl);
@@ -3736,13 +3770,14 @@
     var h = Math.min(parseFloat(ilha.style.height) || parseFloat(ilha.style.getPropertyValue('--caixa-h')) || 300, a.y - 24);
     return { x: Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, cx - w / 2))), base: a.y - 8, w: w, h: h };
   }
-  function dockVolumeIcone() { var m = ctrl && ctrl.som && (ctrl.som.mudo || !ctrl.som.v); $('#dock-volume').innerHTML = svg(m ? 'mudo' : 'som', 19); }
-  function dockLixeiraIcone() { var b = $('#dock-lixeira'); b.innerHTML = svg('lixeira', 19, lixo > 0); b.dataset.dica = lixo ? 'Lixeira: ' + lixo + (lixo === 1 ? ' item' : ' itens') : 'Lixeira vazia'; b.setAttribute('aria-label', b.dataset.dica); }
-  function dockDesenharVol() {
-    var s = (ctrl && ctrl.som) || { v: 0, mudo: false };
-    $('#dock-vol').innerHTML = '<button class="cal-btn" data-dv="mudo" aria-label="' + (s.mudo ? 'Ligar o som' : 'Mudo') + '">' + svg(s.mudo ? 'mudo' : 'som', 17) + '</button>' + deslizanteHtml('volume', s.v, false, s.mudo, 'Volume') + '<span class="num-peq" data-num="volume">' + s.v + '</span>' +
+  function somAgora() { return (ctrl && ctrl.som) || est.som || { v: 0, mudo: false }; }
+  function dockVolumeIcone() { var s = somAgora(), h = svg((ctrl && ctrl.som || est.som) && (s.mudo || !s.v) ? 'mudo' : 'som', 19); ['#dock-volume', '#ilha-volume'].forEach(function (q) { var b = $(q); if (b._h !== h) { b._h = h; b.innerHTML = h; } }); }
+  function dockLixeiraIcone() { ['#dock-lixeira', '#ilha-lixeira'].forEach(function (q) { var b = $(q); b.innerHTML = svg('lixeira', 19, lixo > 0); b.dataset.dica = lixo ? 'Lixeira: ' + lixo + (lixo === 1 ? ' item' : ' itens') : 'Lixeira vazia'; b.setAttribute('aria-label', b.dataset.dica); }); }
+  function dockDesenharVol(p) {
+    var s = somAgora(); p = p || $('#dock-vol');
+    p.innerHTML = '<button class="cal-btn" data-dv="mudo" aria-label="' + (s.mudo ? 'Ligar o som' : 'Mudo') + '">' + svg(s.mudo ? 'mudo' : 'som', 17) + '</button>' + deslizanteHtml('volume', s.v, false, s.mudo, 'Volume') + '<span class="num-peq" data-num="volume">' + s.v + '</span>' +
       '<button class="cal-btn" data-dv="mais" aria-label="Volume por app e saída de som" data-dica="Volume por app e saída">' + svg('controles', 16) + '</button>';
-    ligarDeslizantes($('#dock-vol'));
+    ligarDeslizantes(p);
   }
   function dockAbrirVol() {
     if (buscando || notificando || bandejando || aberta) fechar();
@@ -3753,17 +3788,113 @@
     enviar({ tipo: 'controles' }); enviar({ tipo: 'painel', aberto: true }); medirDock();
   }
   function dockFecharVol() {
-    if (!dockVol) return; dockVol = false; $('#dock-vol').hidden = true; $('#dock-volume').setAttribute('aria-expanded', 'false');
+    ilhaFecharVol(); if (!dockVol) return; dockVol = false; $('#dock-vol').hidden = true; $('#dock-vol').innerHTML = ''; $('#dock-volume').setAttribute('aria-expanded', 'false');
     if (!aberta && !buscando && !notificando && !bandejando) enviar({ tipo: 'painel', aberto: false });
     medirDock();
   }
-  function dockControles() { if (!dockLigada()) return; dockVolumeIcone(); if (dockVol && !arrastando) dockDesenharVol(); }
+  function dockControles() { dockVolumeIcone(); if (arrastando) return; if (dockVol) dockDesenharVol(); if (ilhaVol) dockDesenharVol(ilhaVolEl); }
+  // o mesmo volume, aberto pelo ícone da ilha
+  var ilhaVol = false, ilhaVolEl = document.createElement('div'); ilhaVolEl.id = 'ilha-vol'; ilhaVolEl.className = 'dock-vol ilha-vol'; ilhaVolEl.hidden = true; ilhaVolEl.setAttribute('role', 'dialog'); ilhaVolEl.setAttribute('aria-label', 'Volume');
+  ilha.parentNode.appendChild(ilhaVolEl);
+  function foraDaIlha(el, b) { // do lado de fora da ilha, centrado no ícone
+    var r = b.getBoundingClientRect(), i = ilha.getBoundingClientRect(), t = el.offsetWidth, a = area(i.width, alturaPilula()), alto = aberta && !barraSai() ? i : { top: a.y, bottom: a.y + a.h };
+    el.style.left = Math.max(8, Math.min(window.innerWidth - t - 8, r.left + r.width / 2 - t / 2)) + 'px'; el.style.top = (paraCima() ? alto.top - el.offsetHeight - 8 : alto.bottom + 8) + 'px';
+  }
+  function ilhaAbrirVol() {
+    if (buscando || notificando || bandejando || calendariando || aberta) fechar();
+    esconderDica(); esconderPop(); if (miniAberta) fecharMiniaturas(true); fecharMenu(); dockFecharVol();
+    ilhaVol = true; $('#ilha-volume').setAttribute('aria-expanded', 'true'); dockDesenharVol(ilhaVolEl); ilhaVolEl.hidden = false; foraDaIlha(ilhaVolEl, $('#ilha-volume'));
+    enviar({ tipo: 'controles' }); enviar({ tipo: 'painel', aberto: true }); medirEnviar();
+  }
+  function ilhaFecharVol() {
+    if (!ilhaVol) return; ilhaVol = false; ilhaVolEl.hidden = true; ilhaVolEl.innerHTML = ''; $('#ilha-volume').setAttribute('aria-expanded', 'false');
+    if (!aberta && !buscando && !notificando && !bandejando && !calendariando) enviar({ tipo: 'painel', aberto: false });
+    medirEnviar();
+  }
+  ilhaVolEl.addEventListener('click', function (e) { var b = e.target.closest('[data-dv]'); if (!b) return; if (b.dataset.dv === 'mudo') enviar({ tipo: 'mudo' }); else { ilhaFecharVol(); abrir('controles'); } });
+  document.addEventListener('mousedown', function (e) { if (ilhaVol && !e.target.closest('#ilha-vol, #ilha-volume')) ilhaFecharVol(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ilhaVol) { ilhaFecharVol(); e.stopImmediatePropagation(); } }, true);
+  function rodarVolume(e) {
+    var s = ctrl && ctrl.som || est.som; if (!s) return;
+    e.preventDefault(); s.v = Math.max(0, Math.min(100, s.v + (e.deltaY < 0 ? 2 : -2))); if (ctrl && ctrl.som) ctrl.som.v = s.v; volMexeu = Date.now(); enviar({ tipo: 'volume', v: s.v }); dockVolumeIcone();
+    [dockVol && $('#dock-vol'), ilhaVol && ilhaVolEl].forEach(function (p) { if (p) pintarDeslizante(p.querySelector('.deslizante'), s.v); });
+  }
+  $('#ilha-volume').addEventListener('wheel', rodarVolume, { passive: false });
+
+  // ---------- 0.37: o que a barra do Windows mostra: bateria de cada aparelho, rede, volume e microfone ou câmera em uso.
+  // Um item só para todas as baterias: ele se divide num desenho por aparelho.
+  var est = { baterias: null, rede: null, som: null, uso: null }, volMexeu = 0;
+  var BAT_TIPOS = { notebook: 0, fone: 1, mouse: 2, teclado: 3, controle: 4, celular: 5 };
+  function pecaAVista(id) {
+    if (dockTem(id) && !dockEl.classList.contains('cheia')) return true;
+    if (dockLeva(id) || ilha.classList.contains('escondida')) return false;
+    return ['compacta', 'completa'].some(function (n) { return modelos()[n].pecas.some(function (x) { return x.id === id && x.on; }); });
+  }
+  function pedirEstado() {
+    if (!configCarregada) return;
+    var q = ['bateria', 'rede', 'volume', 'uso'].filter(pecaAVista); if (q.length) enviar({ tipo: 'estado', quer: q });
+  }
+  function batNivel(b) { return typeof b.v === 'number' ? b.v : [5, 20, 55, 100][b.nivel] || 0; }
+  function batTexto(b) { return typeof b.v === 'number' ? b.v + '%' : ['Vazia', 'Baixa', 'Média', 'Cheia'][b.nivel] || ''; }
+  function batIcone(b) { var v = batNivel(b); return b.tipo === 'notebook' ? (b.carga ? 'bat-carga' : v <= 10 ? 'bat0' : v <= 35 ? 'bat1' : v <= 75 ? 'bat2' : 'bat3') : BAT_TIPOS[b.tipo] ? b.tipo : 'bt'; }
+  function batLista() { return (est.baterias || []).slice().sort(function (a, b) { var t = function (x) { return BAT_TIPOS[x.tipo] === undefined ? 9 : BAT_TIPOS[x.tipo]; }; return t(a) - t(b) || a.nome.localeCompare(b.nome); }); }
+  function batSem() { return config.bateriaSem || []; }
+  function bateriasHtml() {
+    return batLista().filter(function (b) { return batSem().indexOf(b.id) < 0; }).map(function (b) {
+      var v = batNivel(b), d = b.nome + ': ' + batTexto(b) + (b.carga ? ', carregando' : '');
+      return '<span class="est-i' + (b.carga ? '' : v <= 10 ? ' fim' : v <= 25 ? ' baixa' : '') + '" data-tipo="' + esc(b.tipo) + '" data-dica="' + esc(d) + '" aria-label="' + esc(d) + '">' + svg(batIcone(b), 18) + (config.bateriaNum === false ? '' : '<em>' + batTexto(b) + '</em>') + '</span>';
+    }).join('');
+  }
+  function redeIcone(r) { return r.tipo === 'wifi' ? (r.sinal >= 0 ? ['wifi0', 'wifi1', 'wifi2', 'wifi', 'wifi', 'wifi'][Math.min(5, r.sinal)] : 'wifi') : r.tipo === 'cabo' ? 'cabo' : 'semrede'; }
+  function pintarEstado() {
+    var mudou = false;
+    function por(id, html, dica, some) {
+      ['#ilha-' + id, '#dock-' + id].forEach(function (q) {
+        var b = $(q); if (b._h !== html) { b._h = html; b.innerHTML = html; mudou = true; } if (b.hidden !== !!some) { b.hidden = !!some; mudou = true; }
+        if (dica) { b.dataset.dica = dica; b.setAttribute('aria-label', dica); }
+      });
+    }
+    var bh = bateriasHtml(); por('bateria', bh, '', !bh);
+    var r = est.rede || {}, nome = r.tipo === 'wifi' ? r.nome || 'Wi-Fi' : r.tipo === 'cabo' ? 'Rede cabeada' : est.rede ? 'Sem conexão' : 'Rede';
+    por('rede', svg(est.rede ? redeIcone(r) : 'wifi', 18), nome + (r.tipo && r.tipo !== 'nada' && !r.internet ? ', sem internet' : ''));
+    ['#ilha-rede', '#dock-rede'].forEach(function (q) { $(q).classList.toggle('sem-net', !!est.rede && !r.internet); });
+    var u = est.uso || {}, mic = u.mic || [], cam = u.cam || [];
+    por('uso', (cam.length ? svg('webcam', 18, true) : '') + (mic.length ? svg('microfone', 18, true) : ''), [mic.length ? 'Microfone: ' + mic.join(', ') : '', cam.length ? 'Câmera: ' + cam.join(', ') : ''].filter(Boolean).join(' · ') || 'Microfone e câmera', !mic.length && !cam.length);
+    dockVolumeIcone();
+    if (mudou) ajustarPilula();
+  }
+  function receberEstado(d) {
+    var antes = JSON.stringify((est.baterias || []).map(function (b) { return [b.id, b.nome]; }));
+    ['baterias', 'rede', 'uso'].forEach(function (k) { if (d && d[k] !== undefined) est[k] = d[k]; });
+    if (d && d.som && !arrastando && Date.now() - volMexeu > 1500) { var s = somAgora(), igual = s.v === d.som.v && s.mudo === d.som.mudo; est.som = d.som; if (ctrl) ctrl.som = d.som; if (!igual) dockControles(); }
+    pintarEstado();
+    if (aberta && config.aba === 'personalizar' && antes !== JSON.stringify((est.baterias || []).map(function (b) { return [b.id, b.nome]; })) && document.querySelector('[data-bat-cartao]')) manterRolagem(desenharConteudo);
+  }
+  function estClique(b, e) {
+    var id = b.dataset.est, i = e.target.closest('.est-i');
+    if (id === 'volume') { if (ilhaVol) ilhaFecharVol(); else ilhaAbrirVol(); return; }
+    dockFecharVol();
+    if (id === 'lixeira') { fechar(); enviar({ tipo: 'comando', nome: 'lixeira' }); }
+    else if (id === 'uso') { if (aberta) fechar(); enviar({ tipo: 'abrir', url: (est.uso && est.uso.mic || []).length ? 'ms-settings:privacy-microphone' : 'ms-settings:privacy-webcam' }); }
+    else if (id === 'bateria' && i && i.dataset.tipo === 'notebook') { if (aberta) fechar(); enviar({ tipo: 'abrir', url: 'ms-settings:batterysaver' }); }
+    else if (aberta && config.aba === 'controles') fechar();
+    else { abrir('controles'); if (id === 'bateria' ? !btAberto : est.rede && est.rede.temWifi && !wifiAberto) alternarPainel(id === 'bateria' ? 'bt' : 'wifi'); }
+  }
+  function cartaoBateria() {
+    var l = batLista();
+    return cartao('Bateria', '<div data-bat-cartao hidden></div>' + linhaChave('<span><b>Mostrar a porcentagem</b></span>', 'bateriaNum', '', config.bateriaNum !== false) +
+      l.map(function (b) { return linhaChave(svg(batIcone(b), 17) + '<span>' + esc(b.nome) + '</span>', 'bateriaDe', esc(b.id), batSem().indexOf(b.id) < 0); }).join('') +
+      '<span class="fraco aj-ajuda">' + (l.length ? 'Aparecem os aparelhos conectados que informam a bateria ao Windows.' : 'Nenhum aparelho conectado informa a bateria ao Windows.') + '</span>');
+  }
+  setInterval(pedirEstado, 4000);
+  pintarEstado();
   dockEl.addEventListener('click', function (e) {
     var dv = e.target.closest('[data-dv]');
     if (dv) { if (dv.dataset.dv === 'mudo') enviar({ tipo: 'mudo' }); else { dockFecharVol(); abrir('controles'); } return; }
     if (e.target.closest('#dock-vol')) return;
     var as = e.target.closest('[data-atalho-sub]'); if (as) { dockFecharVol(); if (aberta) fechar(); else abrirAtalhoSub(as.dataset.atalhoSub); return; }
     if (e.target.closest('#pilula-midia')) { if (!e.target.closest('[data-pm]')) { dockFecharVol(); abrirMusicaPelaPilula(); } return; }
+    var es = e.target.closest('[data-est]'); if (es) { estClique(es, e); return; }
     var b = e.target.closest('.dock-bt'); if (!b) return;
     if (b.id === 'dock-volume') { if (dockVol) dockFecharVol(); else dockAbrirVol(); return; }
     dockFecharVol();
@@ -3773,20 +3904,20 @@
     else if (b.id === 'dock-desktop') { fechar(); enviar({ tipo: 'mostrarDesktop' }); }
   });
   dockEl.addEventListener('wheel', function (e) {
-    if (!e.target.closest('#dock-volume') || !ctrl || !ctrl.som) return;
-    e.preventDefault(); ctrl.som.v = Math.max(0, Math.min(100, ctrl.som.v + (e.deltaY < 0 ? 2 : -2))); enviar({ tipo: 'volume', v: ctrl.som.v }); dockVolumeIcone();
-    if (dockVol) { var d = $('#dock-vol .deslizante'); pintarDeslizante(d, ctrl.som.v); }
+    if (e.target.closest('#dock-volume')) rodarVolume(e);
   }, { passive: false });
   document.addEventListener('mousedown', function (e) { if (dockVol && !e.target.closest('#dock-vol, #dock-volume')) dockFecharVol(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dockVol) { dockFecharVol(); e.stopImmediatePropagation(); } }, true);
-  setInterval(function () { if (dockTem('lixeira') && !dockEl.classList.contains('cheia')) enviar({ tipo: 'lixeira' }); }, 30000);
+  setInterval(function () { if (pecaAVista('lixeira')) enviar({ tipo: 'lixeira' }); }, 30000);
   // botão direito na lixeira: esvaziar pede um segundo clique, porque não tem volta
-  function menuLixeira(certeza) {
+  var lixoOnde = null;
+  function menuLixeira(certeza, onde) {
+    if (onde) lixoOnde = onde;
     if (miniAberta) fecharMiniaturas(true); esconderDica(); dockFecharVol();
     menuAlvo = { lixo: true }; var m = $('#menu-ctx');
     m.innerHTML = '<b class="mc-titulo">Lixeira</b>' + (certeza ? '<button class="mc-item mc-perigo" data-menu="lixoSim" role="menuitem"><i class="mc-marca">' + svg('lixo', 13) + '</i>Apagar de vez ' + (lixo === 1 ? '1 item' : lixo + ' itens') + '</button>'
       : '<button class="mc-item" data-menu="lixoAbrir" role="menuitem"><i class="mc-marca">' + svg('pasta', 13) + '</i>Abrir</button><button class="mc-item" data-menu="lixo" role="menuitem"' + (lixo ? '' : ' disabled') + '><i class="mc-marca">' + svg('lixo', 13) + '</i>' + (lixo ? 'Esvaziar a Lixeira' : 'A Lixeira está vazia') + '</button>');
-    m.hidden = false; menuNaDock($('#dock-lixeira'));
+    m.hidden = false; if (naDock(lixoOnde)) menuNaDock(lixoOnde); else { foraDaIlha(m, lixoOnde); if (!aberta && !buscando) { menuSegurando = true; enviar({ tipo: 'painel', aberto: true }); } medirEnviar(); }
   }
   function menuNaDock(b) {
     var m = $('#menu-ctx'), r = m.getBoundingClientRect(), a = dockArea(), x = a.x + b.getBoundingClientRect().left - dockEl.getBoundingClientRect().left + b.offsetWidth / 2 - r.width / 2;
@@ -3804,10 +3935,16 @@
   function noLembrete() { return aberta && config.aba === 'personalizar' && config.secaoAjustes === 'notificacoes'; }
   function soltaOnde() {
     ilha.classList.toggle('recebendo', recebendo && noLembrete());
-    var v = $('#dock-lixeira').classList.contains('alvo') || recebendo && noLembrete();
+    var v = !!document.querySelector('.lixeira-bt.alvo') || recebendo && noLembrete();
     if (v !== soltaAntes) { soltaAntes = v; enviar({ tipo: 'aceitaSoltar', v: v }); }
   }
-  function sobreLixeira(x, y) { if (!dockTem('lixeira') || dockEscondida()) return false; var r = $('#dock-lixeira').getBoundingClientRect(), k = window.devicePixelRatio || 1; x /= k; y /= k; return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 14; }
+  // a lixeira debaixo do que está sendo arrastado: a da dock ou a da ilha
+  function sobreLixeira(x, y) {
+    var k = window.devicePixelRatio || 1; x /= k; y /= k;
+    return [dockTem('lixeira') && !dockEscondida() && $('#dock-lixeira'), !ilha.classList.contains('escondida') && $('#ilha-lixeira')].filter(function (b) {
+      if (!b || !b.offsetWidth) return false; var r = b.getBoundingClientRect(); return x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 10 && y <= r.bottom + 14;
+    })[0] || null;
+  }
 
   function cartaoIconeDesktop() { return linhaOpcoes('Ícone da área de trabalho', segsHtml('data-icdesk', [['tela', svg('desktop2', 16) + ' Tela'], ['anel', '<i class="anel-mini"></i> Anel']], config.iconeDesktop || 'tela')); }
   function telaDock() {
@@ -3819,7 +3956,7 @@
           { reservar: 'As janelas maximizadas não cobrem a dock.', porCima: 'A dock fica por cima das janelas.', esconder: 'A dock aparece ao encostar o mouse na borda.' }[d.modo]) +
           '<div class="aj-medida"><span>Tamanho</span>' + deslizanteHtml('dock', (d.alt - 36) / 44 * 100, false, false, 'Tamanho da dock') + '<span class="num-peq" data-num="dock">' + d.alt + ' px</span></div>' + linhaOpcoes('Espaço em volta', segsHtml('data-dock-vao', [['0', 'Nenhum'], ['3', 'Pequeno'], ['8', 'Grande']], String(dockVao()))) + (d.modo === 'reservar' ? faixaHtml() : '')) +
         cartao('Itens da dock', '<span class="fraco aj-ajuda">Arraste pela alça para mudar a ordem.' + (config.bandeja !== true ? ' Para usar os apps em segundo plano, ligue-os em Janelas.' : '') + '</span><div class="ordem" data-ordem="dock">' + d.pecas.map(linha).join('') + '</div>') +
-        (dockTem('desktop') ? cartao('', cartaoIconeDesktop()) : '')) +
+        (dockTem('desktop') ? cartao('', cartaoIconeDesktop()) : '') + (dockTem('bateria') ? cartaoBateria() : '')) +
       (d.on ? botaoPadrao('dock') : '');
   }
 
@@ -4487,6 +4624,7 @@
     if (!$('#menu-ctx').hidden || miniAberta) return; // menu/miniaturas abertos: sem dica por cima
     if ((buscando || notificando || bandejando || calendariando) && el.closest('#pilula')) { esconderDica(); return; } // a caixinha está logo embaixo do ícone
     if (naDock(el) && (dockVol || caixaNaDock())) { esconderDica(); return; }
+    if (ilhaVol) return;
     dicaTimer = setTimeout(function () {
       if (naDock(el)) {
         if (dockEscondida()) return;
@@ -4746,6 +4884,7 @@
       // Reserva o topo: janelas maximizadas começam abaixo da ilha (10 em cima + 44 da pílula + 10 embaixo).
       setTimeout(medirEnviar, 50);
       aplicarModo();
+      pedirEstado(); if (pecaAVista('lixeira')) enviar({ tipo: 'lixeira' });
       if (config.teclaWin === false) enviar({ tipo: 'teclaWin', ligada: false });
       if (config.altTab === false) enviar({ tipo: 'altTab', ligada: false });
       enviar({ tipo: 'baloes', so: config.baloes !== 'windows' });
@@ -4792,6 +4931,7 @@
     faixaFalhou: function () { faixaSem = true; if (aberta && config.aba === 'personalizar') manterRolagem(desenharConteudo); },
     coberta: function (b, embaixo) { if (embaixo !== undefined) dockCobrir(!!embaixo); coberta = !!b; if (!modoEsconder()) return; if (coberta) { if (!mouseNaIlha) agendarAutoEsconder(800); } else mostrarAuto(); },
     bandeja: receberBandeja,
+    estado: receberEstado,
     visita: function () { document.body.classList.add('visita'); reenviarForma(); },
     emUso: function () { return !!(aberta || buscando || ilha.classList.contains('fechando') || !trocaEl.hidden || !$('#menu-ctx').hidden || (window.trocas && trocas.emUso())); },
     esconder: function (sim) {
@@ -4817,10 +4957,10 @@
     traducao: function (r) { if (r && String(r.q).indexOf('tela|') === 0) { chegouTela(r); return; } if (!r || r.q !== tradPedida) return; trad = r; if (buscando) desenharBusca(); },
     // ---------- 0.9
     lixeira: function (n) { lixo = +n || 0; dockLixeiraIcone(); if (menuAlvo && menuAlvo.lixo && !$('#menu-ctx').hidden && !lixo) fecharMenu(); },
-    arrastando: function (x, y) { $('#dock-lixeira').classList.toggle('alvo', x !== null && sobreLixeira(x, y)); soltaOnde(); },
+    arrastando: function (x, y) { var lx = x !== null ? sobreLixeira(x, y) : null; document.querySelectorAll('.lixeira-bt').forEach(function (b) { b.classList.toggle('alvo', b === lx); }); soltaOnde(); },
     recebendo: function (sim) { recebendo = !!sim; soltaOnde(); },
     arquivosSoltos: function (l, x, y) {
-      $('#dock-lixeira').classList.remove('alvo');
+      document.querySelectorAll('.lixeira-bt').forEach(function (b) { b.classList.remove('alvo'); });
       if (!l || !l.length) return;
       if (x !== undefined && sobreLixeira(x, y)) { enviar({ tipo: 'lixeiraJogar' }); return; }
       if (noLembrete() && /\.(png|jpe?g|gif|bmp|webp)$/i.test(l[0].nome)) enviar({ tipo: 'imagemDoArquivo', caminho: l[0].caminho });
