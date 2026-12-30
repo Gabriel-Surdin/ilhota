@@ -1364,3 +1364,6 @@ html:not(.teclado) :focus-visible { outline: none; }
 /* 0.34: hora na ilha pequena, com os olhinhos no lugar dos dois-pontos */
 .h-olhos { display: none; } :is(.ilha, .prev-ilha).hora-olhos .h-olhos { display: block; font-variant-numeric: tabular-nums; }
 :is(#pilula, .hora-olhos .pilula-previa) > [data-peca="olhos"]:has(.h-olhos) { gap: 8px; } .ilha.so-olhos.hora-olhos #pilula > [data-peca="olhos"] { flex: none; }
+/* 0.35: menu e painel pedidos com algo em tela cheia */
+body.visita .ilha.escondida:is(.buscando, .aberta, .fechando) { transform: translate(-50%, 0); opacity: 1; }
+body.visita .ilha.escondida:not(.fechando) { transition: none; } /* a área de clique é medida já no lugar certo */

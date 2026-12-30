@@ -6,7 +6,7 @@
   function caixa(id, papel, nome) { var e = document.createElement('div'); e.id = id; e.className = 'tc ' + id; e.hidden = true; if (papel) e.setAttribute('role', papel); e.setAttribute('aria-label', nome); document.body.appendChild(e); return e; }
   function parte(e, r) { return P.parteDe({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }, r); }
   // logo abaixo da ilha (ou acima, se ela mora embaixo)
-  function junto(e, vao) { var l = P.lugar(), h = P.alturaIlha(); e.style.left = Math.max(8, Math.min(innerWidth - e.offsetWidth - 8, l.cx - e.offsetWidth / 2)) + 'px'; e.style.top = Math.round(l.cima ? innerHeight - l.ib - h - vao - e.offsetHeight : l.iy + h + vao) + 'px'; }
+  function junto(e, vao) { var l = P.lugar(), h = document.body.classList.contains('visita') ? 0 : P.alturaIlha(); e.style.left = Math.max(8, Math.min(innerWidth - e.offsetWidth - 8, l.cx - e.offsetWidth / 2)) + 'px'; e.style.top = Math.round(l.cima ? innerHeight - l.ib - h - vao - e.offsetHeight : l.iy + h + vao) + 'px'; }
 
   // ---------------------------------------------------------------- volume e brilho
   var osd = caixa('osd', 'status', 'Volume'), osdFim = null;
@@ -260,6 +260,6 @@
     osd: mostrarOsd, recado: recado, colar: abrirColar, copiados: copiados, print: abrirPrint, printVer: chegou, encaixe: mostrarEncaixe, encaixeSobre: encMarcar, encaixeBorda: encaixeBorda, completar: completar,
     // clicou fora: a caixa de copiados e a do encaixe fecham; o print também, para não prender a tela
     fora: function () { if (!colar.hidden || !enc.hidden || !print.hidden) P.enviar({ tipo: 'anotar', texto: 'clicou fora: ' + [!colar.hidden && 'copiados', !enc.hidden && 'encaixe', !print.hidden && 'print'].filter(Boolean).join(' ') }); fecharColar(false); if (!enc.hidden && encTecla) encFim(-1); cpFim(-1); if (!print.hidden) prFim('cancelar'); },
-    guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }
+    guardar: function (k, v) { P.guardar(k, v); }, aberta: function () { return !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }, emUso: function () { return !osd.hidden || !colar.hidden || !print.hidden || !enc.hidden || !comp.hidden; }
   };
 })();

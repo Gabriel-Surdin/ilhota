@@ -28,10 +28,10 @@ sealed partial class Gerente
         catch (Exception e) { Dados.Log("trocas: " + e.Message); }
     }
     bool encaixeLido, pastasLidas, comRegistro;
-    // com algo em tela cheia (jogo, filme) tudo volta a ser do Windows
+    // 0.35: com filme ou jogo em tela cheia continua valendo (Janela.Visitar); só na tela cheia exclusiva tudo volta a ser do Windows
     void AcertarTrocas()
     {
-        bool pode = !saindo && cheiosAntes.Count == 0;
+        bool pode = !saindo && !Exclusivo();
         Sistema.Tecla.PodeVolume = pode && tVolume; Sistema.Tecla.PodePrint = pode && tPrint; Sistema.Tecla.PodePrintTecla = pode && tPrint && tPrintTecla;
         Sistema.Tecla.PodeColar = pode && tColar; Sistema.Tecla.PodeEncaixe = pode && tEncaixe; Sistema.Tecla.PodeExplorador = pode && tExplorador;
         Sistema.Encaixe.BeirasNossas(pode && tEncaixe);
@@ -85,7 +85,7 @@ sealed partial class Gerente
     {
         var s = Sistema.Som.Estado(); if (s == null) return;
         string som = JsonSerializer.Serialize(s);
-        var onde = NoMouse();
+        var onde = NoMouse(); onde?.Visitar();
         foreach (var j in janelas) j.JsDeFora("window.ilhota && ilhota.som(" + som + ")" + (j == onde ? ";window.trocas && trocas.osd({tipo:'volume',v:" + Convert.ToInt32(s["v"]) + ",mudo:" + (s.TryGetValue("mudo", out var m) && m is true ? "true" : "false") + "})" : ""));
     }
     int brilhoAlvo = -1, brilhoDe = -1; bool brilhoAndando; DateTime brilhoEm;
@@ -100,7 +100,7 @@ sealed partial class Gerente
         if (brilhoAlvo >= 0) { brilhoAlvo = Math.Clamp(brilhoAlvo + mais, 0, 100); Mostra(brilhoAlvo); }
         if (brilhoAndando) return;
         brilhoAndando = true;
-        void Mostra(int v) => onde?.JsDeFora("window.trocas && trocas.osd({tipo:'brilho',v:" + v + "})");
+        void Mostra(int v) { onde?.Visitar(); onde?.JsDeFora("window.trocas && trocas.osd({tipo:'brilho',v:" + v + "})"); }
         Task.Run(() =>
         {
             try
@@ -125,7 +125,7 @@ sealed partial class Gerente
     void AbrirColar()
     {
         var j = NoMouse(); if (j == null) return;
-        colarEm = DeFora();
+        colarEm = DeFora(); j.Visitar();
         j.TomarFoco();
         j.JsDeFora("window.trocas && trocas.colar(" + JsonSerializer.Serialize(Sistema.Copiados.Lista()) + ")");
     }
@@ -155,7 +155,7 @@ sealed partial class Gerente
         var janelasTela = Sistema.Captura.Janelas(JanelasNossas());
         long id = DateTime.Now.Ticks; int n = 0;
         // primeiro a foto de todas as telas, depois as ilhas aparecem por cima
-        foreach (var j in janelas) if (j.Pronta) prints[j.Monitor] = (j.Retangulo, Sistema.Captura.Tela(j.Retangulo));
+        foreach (var j in janelas) if (j.Ligada) prints[j.Monitor] = (j.Retangulo, Sistema.Captura.Tela(j.Retangulo));
         // 0.34: medidas da área de trabalho inteira, para o recorte passar de uma tela para a outra
         var telas = prints.Values.Select(p => new { x = p.ret.X, y = p.ret.Y, w = p.ret.Width, h = p.ret.Height }).ToList(); var tudo = prints.Values.Select(p => p.ret).DefaultIfEmpty().Aggregate(Rectangle.Union);
         var l = janelasTela.Where(x => x.ret.IntersectsWith(tudo)).Select(x => { var c = Rectangle.Intersect(x.ret, tudo); return new { x = c.X, y = c.Y, w = c.Width, h = c.Height, t = x.titulo }; }).ToList();
@@ -163,7 +163,7 @@ sealed partial class Gerente
         {
             if (!prints.TryGetValue(j.Monitor, out var b)) continue;
             string arq = id + "-" + n++ + ".bmp"; b.foto.Save(Path.Combine(PastaPrint, arq), System.Drawing.Imaging.ImageFormat.Bmp);
-            var r = j.Retangulo; var o = j.Bounds.Location;
+            var r = j.Retangulo; var o = j.Bounds.Location; j.Visitar();
             j.JsDeFora("window.trocas && trocas.print(" + JsonSerializer.Serialize(new { img = "https://print.ilhota.app/" + arq, x = r.X, y = r.Y, w = r.Width, h = r.Height, dy = r.Y - o.Y, telas, janelas = l }) + ")");
         }
         NoMouse()?.TomarFoco();
@@ -179,13 +179,13 @@ sealed partial class Gerente
         {
             if (acao == "cancelar" || prints.Count == 0) return;
             using var foto = Sistema.Captura.Recortar(prints.Values.ToList(), m);
-            if (acao == "texto") { string t = await Sistema.Captura.Texto(foto); if (t != "") Clipboard.SetText(t); de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(t != "" ? "Texto copiado" : "Não achei texto nesse pedaço") + ")"); return; }
+            if (acao == "texto") { string t = await Sistema.Captura.Texto(foto); if (t != "") Clipboard.SetText(t); de.Visitar(); de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(t != "" ? "Texto copiado" : "Não achei texto nesse pedaço") + ")"); return; }
             string salvo = null;
             if (acao == "salvar") salvo = Sistema.Captura.Salvar(foto);
             Sistema.Captura.Copiar(foto);
-            de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(salvo != null ? "Salvo em Imagens, Capturas da Ilhota" : "Print copiado") + ")");
+            de.Visitar(); de.JsDeFora("window.trocas && trocas.recado(" + JsonSerializer.Serialize(salvo != null ? "Salvo em Imagens, Capturas da Ilhota" : "Print copiado") + ")");
         }
-        catch (Exception e) { Dados.Log("print: " + e.Message); de.JsDeFora("window.trocas && trocas.recado('Não consegui terminar o print. Tente de novo.')"); }
+        catch (Exception e) { Dados.Log("print: " + e.Message); de.Visitar(); de.JsDeFora("window.trocas && trocas.recado('Não consegui terminar o print. Tente de novo.')"); }
         finally
         {
             foreach (var x in prints.Values) x.foto.Dispose(); prints.Clear();

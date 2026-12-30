@@ -31,8 +31,10 @@
   var formaDaIlha = null;
   function mandarForma(o) {
     if (!o.voo) formaDaIlha = o;
-    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: o.partes.concat(dockPartes(), trocaPartes(), window.trocasPartes ? window.trocasPartes() : []) }));
+    window.chrome.webview.postMessage(JSON.stringify(o.voo || typeof dockPartes !== 'function' || !dockEl ? o : { tipo: 'forma', partes: (soVisita() ? [] : o.partes.concat(dockPartes())).concat(trocaPartes(), window.trocasPartes ? window.trocasPartes() : []) }));
   }
+  // 0.35: com um vídeo ou jogo em tela cheia a ilha fica escondida, e só o que a pessoa pediu aparece por cima (volume, captura, menu…)
+  function soVisita() { return document.body.classList.contains('visita') && ilha.classList.contains('escondida') && !aberta && !buscando && !ilha.classList.contains('fechando'); }
   function reenviarForma() { if (dentroDoApp && formaDaIlha && !(voo && voo.moveu)) mandarForma(formaDaIlha); }
 
   var $ = function (s) { return document.querySelector(s); };
@@ -4746,7 +4748,10 @@
     faixaFalhou: function () { faixaSem = true; if (aberta && config.aba === 'personalizar') manterRolagem(desenharConteudo); },
     coberta: function (b, embaixo) { if (embaixo !== undefined) dockCobrir(!!embaixo); coberta = !!b; if (!modoEsconder()) return; if (coberta) { if (!mouseNaIlha) agendarAutoEsconder(800); } else mostrarAuto(); },
     bandeja: receberBandeja,
+    visita: function () { document.body.classList.add('visita'); reenviarForma(); },
+    emUso: function () { return !!(aberta || buscando || ilha.classList.contains('fechando') || !trocaEl.hidden || !$('#menu-ctx').hidden || (window.trocas && trocas.emUso())); },
     esconder: function (sim) {
+      document.body.classList.remove('visita');
       dockFecharVol(); dockEl.classList.toggle('cheia', !!sim); if (!sim) setTimeout(medirDock, 50);
       if (sim) { fechar(); tirarToast(true); ilha.classList.remove('voltando'); ilha.classList.add('escondida'); }
       else {

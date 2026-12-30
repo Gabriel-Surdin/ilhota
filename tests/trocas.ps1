@@ -56,6 +56,16 @@ Leva $dois 60 0 'altolado'; $r = Ret $dois.MainWindowHandle; Exige ($r[0] -le $a
 Combina 0x5B 0x5A; Start-Sleep 2; Combina 0x0D; Start-Sleep 3; Foto 'larga'; $r = Ret $lg.MainWindowHandle; $u = Ret $um.MainWindowHandle; Write-Host "larga $r, outra $u"
 Exige ($r[2] -le $a.Right + 10 -and $r[0] -ge $a.Left - 10 -and $r[2] - $r[0] -ge 638) 'a larga ficou dentro da tela'; Exige ($u[2] -le $a.Right + 10 -and $u[0] -ge $r[2] - 22) 'e a outra cedeu, sem passar por cima'; $lg.Kill(); Start-Sleep 1
 
+# filme em tela cheia: a ilha some, mas volume, captura, copiados e menu aparecem por cima e somem de novo
+[IO.File]::WriteAllText("$env:TEMP\filme.cs", 'class J { [System.STAThread] static void Main() { System.Windows.Forms.Application.Run(new System.Windows.Forms.Form { Text = "Filme", BackColor = System.Drawing.Color.Indigo, FormBorderStyle = System.Windows.Forms.FormBorderStyle.None, StartPosition = System.Windows.Forms.FormStartPosition.Manual, Bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds }); } }')
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\filme.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:TEMP\filme.cs"; $fi = Start-Process "$env:TEMP\filme.exe" -PassThru; Start-Sleep 5; $fi.Refresh()
+function Roxa($n) { $b = New-Object Drawing.Bitmap 400, 60; $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen([int]($tela.Bounds.Width / 2 - 200), 0, 0, 0, $b.Size); $s = $true; for ($x = 0; $x -lt 400; $x += 10) { for ($y = 2; $y -lt 60; $y += 6) { $c = $b.GetPixel($x, $y); if ([Math]::Abs($c.R - 75) + $c.G + [Math]::Abs($c.B - 130) -gt 24) { $s = $false } } }; $g.Dispose(); $b.Dispose(); Write-Host "${n}: so o filme = $s"; $s }
+Exige (Roxa 'comeco') 'com o filme a ilha some'; [T.M]::SetCursorPos(300, 500) | Out-Null
+Combina 0x10 0xAF; Start-Sleep -Milliseconds 900; Foto 'cheiaaviso'; Exige (-not (Roxa 'aviso')) 'o aviso de volume e brilho aparece por cima do filme'; Exige ((Frente) -eq 'Filme') "o volume nao tira o foco do filme ($(Frente))"; Start-Sleep 4; Exige (Roxa 'volume') 'o aviso de volume some sozinho'
+Combina 0x5B 0x10 0x53; Start-Sleep 2; Troca 'print'; [T.M]::SetCursorPos(200, 200) | Out-Null; Botao 2; Vai 500 400 @(200, 200); Botao 4; Start-Sleep 1; Combina 0x0D; Start-Sleep 1; Foto 'cheiaprint'; Start-Sleep 5; Exige (Roxa 'captura') 'depois da captura so fica o filme'; Exige ((Frente) -eq 'Filme') "e o filme volta para a frente ($(Frente))"
+Combina 0x5B 0x56; Start-Sleep 2; Troca 'colar'; Combina 0x1B; Start-Sleep 3; Exige (Roxa 'copiados') 'depois dos copiados so fica o filme'
+Troca 'menu'; Troca 'cheiamenufim'; Start-Sleep 3; Exige (Roxa 'menu') 'depois do menu so fica o filme'; $fi.Kill(); Start-Sleep 3; Troca 'cheiafim'
+
 # explorador com arquivos de verdade
 Combina 0x5B 0x45; Troca 'explorador' $p.FullName; $m = (Get-Content "$env:TEMP\arrasto.txt").Split(' ') | ForEach-Object { [int]$_ }
 for ($i = 0; $i -lt 2 -and (Test-Path "$env:LOCALAPPDATA\Temp\ilhota-exp\chegou.txt"); $i++) { [T.M]::SetCursorPos($m[0], $m[1]) | Out-Null; Start-Sleep -Milliseconds 400; Botao 2; Vai ($m[0] + 24) ($m[1] - 10) @($m[0], $m[1]); Start-Sleep -Milliseconds 700; Vai $m[2] $m[3] @(($m[0] + 24), ($m[1] - 10)); Start-Sleep -Milliseconds 700; Botao 4; Start-Sleep 3 }; Troca 'arrastou'

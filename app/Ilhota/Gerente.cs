@@ -536,7 +536,9 @@ sealed partial class Gerente : ApplicationContext
     // ---------- 0.28: Alt+Tab com miniaturas. Toque rápido troca direto; segurando o Alt, mostra as janelas.
     bool altTabLigado = true;
     public bool AltTabLigado { get => altTabLigado; set { altTabLigado = value; AcertarTroca(); } }
-    void AcertarTroca() { Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && cheiosAntes.Count == 0; AcertarTrocas(); }
+    void AcertarTroca() { Sistema.Tecla.PodeTrocar = altTabLigado && !saindo && !Exclusivo(); AcertarTrocas(); }
+    // jogo em tela cheia exclusiva: nada pode ficar por cima dele sem derrubar a tela, então as teclas continuam do Windows
+    bool Exclusivo() { try { return cheiosAntes.Count > 0 && Nativo.SHQueryUserNotificationState(out int s) == 0 && s == 3; } catch { return false; } }
     List<Sistema.Janelas.Info> trocaLista; int trocaSel, trocasNoLog; Janela trocaOnde; bool trocaVista; System.Windows.Forms.Timer trocaTimer;
     void Trocar(string o)
     {
@@ -578,7 +580,7 @@ sealed partial class Gerente : ApplicationContext
     public List<Sistema.Janelas.Info> JanelasParaEncaixe() { var o = Sistema.Janelas.Recentes; return Sistema.Janelas.Listar(JanelasNossas()).Select((x, i) => (x, i, r: o.IndexOf((IntPtr)x.Id))).OrderBy(t => t.r < 0 ? 1000 + t.i : t.r).Select(t => t.x).ToList(); }
     void MostrarTroca()
     {
-        if (trocaOnde == null || !trocaOnde.Pronta) return;
+        if (trocaOnde == null || !trocaOnde.Ligada) return; trocaOnde.Visitar();
         trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, foto = x.Minimizada ? Sistema.Retratos.De((IntPtr)x.Id) : "", icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
     }
     // o mouse passou ou clicou numa miniatura
@@ -654,7 +656,7 @@ sealed partial class Gerente : ApplicationContext
         }
         cheiaPendente = null;
         cheiosAntes.Clear(); cheiosAntes.UnionWith(cheios);
-        AplicarTelaCheia();
+        AplicarTelaCheia(); AcertarTroca();
         if (mudancaGuardada && cheios.Count == 0) ConferirMonitoresLogo(); // saiu do jogo: agora sim confere os monitores
         telaCheia = cheios.Count == janelas.Count && janelas.Count > 0;
         // entrar/sair de tela cheia faz o Windows recalcular a área livre de TODAS as telas e apagar a nossa reserva:

@@ -1058,17 +1058,45 @@ sealed class Janela : Form
     }
 
     bool escondendo;
+    // 0.35: algo em tela cheia aqui e a pessoa pediu uma função da Ilhota (volume, captura, copiados, menu): a janela volta só com
+    // o que foi pedido, por cima do vídeo e sem tirar o foco dele, e some de novo quando não há mais nada aberto.
+    System.Windows.Forms.Timer visitando; int semUso;
+    public bool Ligada => pronta;
+    public void Visitar()
+    {
+        if (InvokeRequired) { try { BeginInvoke(Visitar); } catch { } return; }
+        if (!pronta || !escondendo) return; semUso = 0;
+        Js("window.ilhota && ilhota.visita()");
+        if (!Visible)
+        {
+            var velha = Region; Region = new Region(new Rectangle(0, 0, 1, 1)); velha?.Dispose(); // nada aparece antes de a página dizer o que é
+            try { web.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
+            Visible = true;
+        }
+        Nativo.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        if (visitando != null) return;
+        visitando = new System.Windows.Forms.Timer { Interval = 350 }; visitando.Tick += async (_, _) =>
+        {
+            string usa = "true"; try { usa = await web.ExecuteScriptAsync("!!(window.ilhota && ilhota.emUso())"); } catch { }
+            if (visitando == null) return;
+            if (usa == "true") { semUso = 0; return; }
+            if (++semUso < 2) return;
+            FimDaVisita(); if (escondendo) { painelAberto = false; Visible = false; try { web.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { } }
+        };
+        visitando.Start();
+    }
+    void FimDaVisita() { visitando?.Stop(); visitando?.Dispose(); visitando = null; }
     public void TelaCheia(bool cheia)
     {
         if (cheia == escondendo) return;
-        escondendo = cheia;
+        escondendo = cheia; FimDaVisita();
         if (cheia)
         {
             EsconderBlur();
             Js("window.ilhota && ilhota.esconder(true)");
             // espera a ilha subir (0,3 s) e some com a janela: nada nosso fica por cima do jogo
             var t = new System.Windows.Forms.Timer { Interval = 320 };
-            t.Tick += (s, e) => { t.Stop(); t.Dispose(); if (escondendo) { Visible = false; try { web.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { } } };
+            t.Tick += (s, e) => { t.Stop(); t.Dispose(); if (escondendo && visitando == null) { Visible = false; try { web.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { } } };
             t.Start();
         }
         else
@@ -1095,7 +1123,7 @@ sealed class Janela : Form
     // ---------------------------------------------------------------- busca
     public void AbrirBusca()
     {
-        if (!Visible || !pronta) return; // tela cheia neste monitor: a tecla Windows não abre nada
+        if (!pronta) return; Visitar(); if (!Visible) return;
         painelAberto = true;
         Activate(); Nativo.SetForegroundWindow(Handle);
         try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
