@@ -554,8 +554,12 @@ sealed partial class Gerente : ApplicationContext
                 var ordem = Sistema.Janelas.Recentes;
                 trocaLista = Sistema.Janelas.Listar(nossas).Select((x, i) => (x, i, r: ordem.IndexOf((IntPtr)x.Id))).OrderBy(t => t.r < 0 ? 1000 + t.i : t.r).Select(t => t.x).Take(24).ToList();
                 if (trocaLista.Count == 0) { trocaLista = null; Sistema.Tecla.PararTroca(); return; }
-                bool naFrente = trocaLista[0].Id == Nativo.GetForegroundWindow().ToInt64(); // da área de trabalho ou da ilha, o primeiro é a volta
-                trocaSel = o == "anterior" ? trocaLista.Count - 1 : naFrente && trocaLista.Count > 1 ? 1 : 0;
+                long volta = trocaLista[0].Id, antes = trocaLista.Count > 1 ? trocaLista[1].Id : volta, ultima = trocaLista[^1].Id;
+                bool naFrente = volta == Nativo.GetForegroundWindow().ToInt64(); // da área de trabalho ou da ilha, o primeiro é a volta
+                // "Por app": as janelas do mesmo app ficam lado a lado, e os apps na ordem de uso. A primeira escolhida continua sendo a usada antes desta.
+                if (tPorApp) trocaLista = trocaLista.GroupBy(x => x.App ?? "", StringComparer.OrdinalIgnoreCase).SelectMany(g => g).ToList();
+                long escolhida = o == "anterior" ? (tPorApp ? trocaLista[^1].Id : ultima) : naFrente ? antes : volta;
+                trocaSel = Math.Max(0, trocaLista.FindIndex(x => x.Id == escolhida));
                 if (trocasNoLog++ < 5) Dados.Log($"alt+tab: {trocaLista.Count} janela(s), escolhida a {trocaSel + 1}ª");
                 trocaVista = false; trocaOnde = janelas.FirstOrDefault(j => j.Monitor == Screen.FromPoint(Cursor.Position).DeviceName) ?? janelas.FirstOrDefault();
                 int passos = 0;
@@ -581,7 +585,7 @@ sealed partial class Gerente : ApplicationContext
     void MostrarTroca()
     {
         if (trocaOnde == null || !trocaOnde.Ligada) return; trocaOnde.Visitar();
-        trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, foto = x.Minimizada ? Sistema.Retratos.De((IntPtr)x.Id) : "", icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
+        trocaOnde.JsDeFora("window.ilhota && ilhota.trocar(" + JsonSerializer.Serialize(trocaLista.Select(x => new { id = x.Id.ToString(), titulo = x.Titulo, app = x.App, min = x.Minimizada, forma = tPorApp ? Sistema.Encaixe.Forma((IntPtr)x.Id) : 0, foto = x.Minimizada ? Sistema.Retratos.De((IntPtr)x.Id) : "", icone = IconeDaJanela(x) })) + "," + trocaSel + ")");
     }
     // o mouse passou ou clicou numa miniatura
     public void TrocaIr(int i, bool escolher)

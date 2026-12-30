@@ -252,6 +252,22 @@ static class Encaixe
     }
 
     [StructLayout(LayoutKind.Sequential)] struct LUGAR { public int tam, f, mostra; public Point min, max; public Nativo.RECT normal; }
+    // largura dividida pela altura, também com a janela minimizada (0 = não deu para saber)
+    public static double Forma(IntPtr h)
+    {
+        try
+        {
+            var v = Captura.Visivel(h); double a = v.Width, b = v.Height;
+            if (Nativo.IsIconic(h))
+            {
+                var l = new LUGAR { tam = Marshal.SizeOf<LUGAR>() }; if (!GetWindowPlacement(h, ref l)) return 0;
+                a = l.normal.R - l.normal.L; b = l.normal.B - l.normal.T;
+                if ((l.f & 2) != 0) { var t = Screen.FromHandle(h).WorkingArea; a = t.Width; b = t.Height; } // volta maximizada
+            }
+            return a > 0 && b > 0 ? Math.Round(a / b, 3) : 0;
+        }
+        catch { return 0; }
+    }
     [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr h, ref LUGAR l); [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr h, ref LUGAR l);
     // há programas que guardam eles mesmos o lugar de antes: quando a janela volta, confere e desce se o título ficou atrás da ilha
     static readonly HashSet<IntPtr> voltam = new();

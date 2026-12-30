@@ -1274,6 +1274,16 @@ body.caixa-solta.caixa-dock .ilha:is(.buscando, .notificando, .bandejando, .cale
 .troca.de-baixo { transform-origin: var(--tr-ox, 50%) 100%; } .troca[hidden] { display: none; }
 @keyframes troca-cresce { from { transform: scale(.4, .12); opacity: .4; } }
 body.trocando .ilha { visibility: hidden; }
+.troca.por-app { padding: 16px; transform-origin: 50% 50%; } .troca.por-app { animation-name: troca-surge; } @keyframes troca-surge { from { transform: scale(.92); opacity: 0; } }
+.ta-grupos { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ta-app { min-width: 116px; max-width: 100%; box-sizing: border-box; padding: 10px; border-radius: 18px; background: var(--card); transition: background .12s; } .ta-app.sel { background: var(--card3); }
+/* largura zero com mínimo de 100%: o nome comprido não alarga o cartão */
+.ta-cab { display: flex; align-items: center; gap: 8px; width: 0; min-width: 100%; height: 22px; margin-bottom: 8px; white-space: nowrap; font-size: 13px; }
+.ta-cab i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; background: center / contain no-repeat; font: 700 13px 'Space Grotesk', sans-serif; } .ta-cab b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .ta-cab span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fraco); }
+.ta-jans { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.troca.por-app .tr-item { flex: none; height: var(--ta-h); width: calc(var(--ta-h) * var(--r)); padding: 0; border-radius: 4px; background: var(--card2) center / 40px no-repeat; }
+.troca.por-app .tr-item.foto { background-size: contain; } .troca.por-app .tr-item.viva { background-image: none !important; }
+.troca.por-app .tr-item.sel { box-shadow: 0 0 0 3px var(--cor); }
 .tr-cab { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 14px; height: 24px; } .tr-olhos { animation: none; transition: transform .2s var(--mola); justify-self: start; margin-left: 6px; }
 .tr-tit { font: 600 15px Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tr-app { justify-self: end; max-width: 100%; font-size: 13px; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-quadro { width: var(--tr-w); height: var(--tr-h); margin: 10px 0 12px; border-radius: 10px; background: var(--card) center / 72px no-repeat; } .tr-quadro.min { background-size: 96px; } .tr-quadro.foto { background-size: contain; }

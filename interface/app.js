@@ -1906,6 +1906,7 @@
     return cartao('', trocaLinhaAj('encaixe', 'Encaixe de janelas', 'Arraste até a ilha, um lado ou um canto da tela, ou use Win+Z.') +
         (trocaOn('encaixe') ? '<div class="aj-filha">' + linhaOpcoes('Espaço entre as janelas', segsHtml('data-vao', [['0', 'Nenhum'], ['8', 'Pequeno'], ['16', 'Grande']], String(vao))) + '</div>' + trocaLinhaAj('completar', 'Sugerir janela para o espaço livre', '', true) : '')) +
       comEngrenagem(cartao('', linhaChave('<span><b>Alt+Tab da Ilhota</b><span class="fraco">Em jogos de tela cheia, continua o do Windows.</span></span>', 'altTab', '', config.altTab !== false) +
+        (config.altTab !== false ? '<div class="aj-filha">' + linhaOpcoes('Visual do Alt+Tab', segsHtml('data-alttab-visual', [['app', 'Por app'], ['palco', 'Em destaque']], trocaPorApp() ? 'app' : 'palco'), trocaPorApp() ? 'Mostra todas as janelas, agrupadas por app.' : 'Mostra a janela escolhida em tamanho grande.') + '</div>' : '') +
         linhaOpcoes('Barra de tarefas do Windows', segsHtml('data-barra-win', [['esconder', 'Ocultar'], ['manter', 'Manter']], config.barraWin === 'manter' ? 'manter' : 'esconder'), config.barraWin === 'manter' ? '' : 'Manter muda a ilha para o modelo Compacta.') +
         linhaChave('<span><b>Apps em segundo plano</b><span class="fraco">Os ícones ao lado do relógio do Windows. Em teste.</span></span>', 'bandejaAj', '', config.bandeja === true)), 'ms-settings:taskbar', 'Barra de tarefas') + botaoPadrao('janelas');
   }
@@ -2155,7 +2156,7 @@
   }
   // ---------- 0.30: Procurar nos ajustes. A lista sai das próprias telas; aqui só as palavras que a pessoa pode usar no lugar do nome.
   var ajBusca = '', ajAchados = [];
-  var AJ_TAMBEM = { 'Formato': 'pílula notch barra completa integrada pequena', 'Encaixe de janelas': 'dividir tela lado a lado metade snap espaço entre janelas sugerir', 'Captura de tela': 'print foto lightshot printscreen',
+  var AJ_TAMBEM = { 'Formato': 'pílula notch barra completa integrada pequena', 'Visual do Alt+Tab': 'agrupar miniaturas por app destaque palco', 'Encaixe de janelas': 'dividir tela lado a lado metade snap espaço entre janelas sugerir', 'Captura de tela': 'print foto lightshot printscreen',
     'Histórico de copiados': 'área de transferência colar ctrl', 'Abrir a pesquisa ao clicar nos olhinhos': 'olhos clique iniciar buscar', 'Posição das notas adesivas novas': 'nota lembrete post-it', 'Tradução automática na pesquisa': 'traduzir idioma língua', 'Abrir a pesquisa com a tecla Windows': 'buscar iniciar win', 'Volume e brilho': 'som monitor',
     'Desfoque': 'blur borrado', 'Desfocar o fundo com janela maximizada': 'blur borrado borrar', 'Opacidade do fundo': 'transparência transparente', 'Tema': 'visual claro escuro vidro ilha viva cor aparência', 'Perfil': 'configuração pronta essencial completo dock', 'Barra de tarefas do Windows': 'esconder barra',
     'Apps em segundo plano': 'bandeja relógio', 'Widgets na área de trabalho': 'peças relógio calendário mesa', 'Cidade': 'tempo previsão clima', 'Lembrete': 'água alarme intervalo imagem',
@@ -2263,7 +2264,7 @@
     if (qual === 'arquivos') { trocasPadrao(['explorador', 'pastas', 'janelas']); delete config.notaPos; if (config.mesa) delete config.mesa.semIcones; } // os widgets da pessoa ficam
     if (tudo) { delete config.trocas; config.mesa = {}; }
     if (qual === 'teclado' || tudo) { delete config.tradAuto; delete config.olhosPesquisa; config.teclaWin = true; enviar({ tipo: 'teclaWin', ligada: true }); }
-    if (qual === 'janelas' || tudo) { config.barraWin = 'esconder'; delete config.altTab; enviar({ tipo: 'altTab', ligada: true }); }
+    if (qual === 'janelas' || tudo) { config.barraWin = 'esconder'; delete config.altTab; delete config.altTabVisual; enviar({ tipo: 'altTab', ligada: true }); }
     if (qual === 'janelas') { delete config.bandeja; atualizarVisibilidadeBandeja(); }
     if (qual === 'tela' || tudo) { config.modoIlha = 'reservar'; delete config.semArrastar; delete config.faixaOn; delete config.faixaBlur; config.casaIlha = 'topo'; config.lugares = {}; }
     salvar(); aplicarModo(); desenharAbas(); desenharApps(); desenharConteudo();
@@ -2347,6 +2348,7 @@
     var se = e.target.closest('[data-secao]');
     var ji = e.target.closest('[data-aj-ir]'); if (ji) { ajIr(ajAchados[+ji.dataset.ajIr]); return; }
     if (se) { ajBusca = ''; config.secaoAjustes = paginaAjustes(se.dataset.secao); seletorAberto = false; salvar(); desenharConteudo(); return; }
+    var atv = e.target.closest('[data-alttab-visual]'); if (atv) { if (atv.dataset.alttabVisual === 'palco') config.altTabVisual = 'palco'; else delete config.altTabVisual; salvar(); desenharConteudo(); return; }
     var bwn = e.target.closest('[data-barra-win]');
     if (bwn) { var mant = bwn.dataset.barraWin === 'manter'; if (mant && config.barraWin !== 'manter') config.modelo = 'compacta'; config.barraWin = mant ? 'manter' : 'esconder'; salvar(); aplicarModo(); desenharConteudo(); return; }
     var bab = e.target.closest('button[data-barra-abrir]');
@@ -3853,7 +3855,7 @@
       enviar({ tipo: 'miniaturas', itens: [] }); reenviarForma(); return;
     }
     esconderDica(); esconderPop(); fecharMenu(); if (miniAberta) fecharMiniaturas(true); if (aberta || buscando || notificando || bandejando || calendariando) fechar(); dockFecharVol();
-    trocaLista = l;
+    trocaLista = l; trocaEl.classList.toggle('por-app', trocaPorApp()); if (trocaPorApp()) { trocarPorApp(l, i); return; }
     var W = window.innerWidth, H = window.innerHeight, b = baseLugar(), n = l.length;
     var cols = Math.min(n, 12), linhas = Math.ceil(n / cols), h = Math.min(H * .56, W * .56 * .6, 620), w = Math.max(h / .6, 340), topo = b.cima ? 0 : Math.max(0, b.iy);
     var ic = Math.max(24, Math.min(44, Math.floor((w - 8) / cols) - 14));
@@ -3866,9 +3868,45 @@
       l.map(function (j, k) { return '<button class="tr-item" role="option" tabindex="-1" data-tr="' + k + '" aria-label="' + esc(j.titulo) + '"><i' + (j.icone ? ' style="background-image:url(' + j.icone + ')"' : '') + '>' + (j.icone ? '' : esc((j.app || j.titulo || '?').charAt(0).toUpperCase())) + '</i></button>'; }).join('') + '</div>';
     trocaEl.hidden = false; document.body.classList.add('trocando'); trocaPronta = performance.now() + 190; trocaSel(i); enviar({ tipo: 'topo' }); reenviarForma();
   }
+  // "Por app": as janelas do mesmo app juntas num cartão, todas vivas, no meio da tela. O programa já manda a lista agrupada.
+  function trocaPorApp() { return config.altTabVisual !== 'palco'; }
+  function trocarPorApp(l, i) {
+    var W = window.innerWidth, H = window.innerHeight, st = trocaEl.style, grupos = [];
+    l.forEach(function (j, k) { var g = grupos[grupos.length - 1], nome = j.app || j.titulo; if (!g || g.nome.toLowerCase() !== nome.toLowerCase()) grupos.push(g = { nome: nome, l: [] }); g.l.push(k); });
+    trocaEl.innerHTML = '<div class="ta-grupos">' + grupos.map(function (g) {
+      var a = l[g.l[0]];
+      return '<div class="ta-app" role="group" aria-label="' + esc(g.nome) + '"><div class="ta-cab"><i' + (a.icone ? ' style="background-image:url(' + a.icone + ')"' : '') + '>' + (a.icone ? '' : esc(g.nome.charAt(0).toUpperCase())) + '</i><b>' + esc(g.nome) + '</b><span></span></div><div class="ta-jans">' + g.l.map(function (k) {
+        var j = l[k], foto = j.min && j.foto, r = Math.max(.6, Math.min(2.2, j.forma || 1.6)), fundo = foto || j.icone;
+        return '<button class="tr-item' + (j.min ? ' min' : '') + (foto ? ' foto' : '') + '" role="option" tabindex="-1" data-tr="' + k + '" aria-label="' + esc(j.titulo) + '" style="--r:' + r + (fundo ? ';background-image:url(' + fundo + ')' : '') + '"></button>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+    trocaEl.classList.remove('de-baixo'); st.top = st.left = '0'; st.bottom = 'auto'; st.width = Math.min(W - 24, Math.max(W * .78, 560)) + 'px'; st.setProperty('--tr-ox', '50%');
+    trocaEl.hidden = false;
+    // o maior tamanho em que tudo cabe
+    var caixa = trocaEl.firstChild, alto = Math.min(H * .78, H - 130), h = Math.min(190, H * .175);
+    for (; ; h -= 8) { st.setProperty('--ta-h', h + 'px'); if (h <= 48 || (caixa.offsetHeight + 32 <= alto && caixa.scrollWidth <= caixa.clientWidth)) break; }
+    // encolhe a caixa até a fileira mais larga
+    var x0 = 1e9, x1 = 0; caixa.querySelectorAll('.ta-app').forEach(function (x) { x0 = Math.min(x0, x.offsetLeft); x1 = Math.max(x1, x.offsetLeft + x.offsetWidth); });
+    var w = Math.ceil(x1 - x0) + 33; st.width = w + 'px'; st.left = Math.round((W - w) / 2) + 'px'; st.top = Math.round((H - trocaEl.offsetHeight) / 2) + 'px';
+    trocaPronta = performance.now() + 190; trocaSel(i); enviar({ tipo: 'topo' }); reenviarForma();
+    // as imagens vivas entram quando a caixa terminou de crescer; mudar a escolha não mexe nelas
+    clearTimeout(trocaFoto); trocaFoto = setTimeout(function () {
+      if (trocaEl.hidden) return; var k = window.devicePixelRatio || 1, v = [];
+      trocaEl.querySelectorAll('.tr-item').forEach(function (b) {
+        var j = trocaLista[+b.dataset.tr]; if (!j || j.min) return; var r = b.getBoundingClientRect(); b.classList.add('viva');
+        v.push({ id: j.id, x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.round(r.width * k), h: Math.round(r.height * k) });
+      });
+      enviar({ tipo: 'miniaturas', itens: v });
+    }, 190);
+  }
   function trocaSel(i) {
     var j = trocaLista[i]; if (!j) return;
     trocaEl.querySelectorAll('.tr-item').forEach(function (x, n) { x.classList.toggle('sel', n === i); x.setAttribute('aria-selected', n === i); });
+    if (trocaPorApp()) {
+      // o título aparece no cartão da escolhida
+      trocaEl.querySelectorAll('.ta-app').forEach(function (g) { var s = !!g.querySelector('.sel'); g.classList.toggle('sel', s); g.querySelector('.ta-cab span').textContent = s && j.titulo !== j.app ? j.titulo : ''; });
+      return;
+    }
     $('.tr-tit').textContent = j.titulo; $('.tr-app').textContent = j.app && j.app !== j.titulo ? j.app : '';
     var cols = +trocaEl.dataset.cols || 1; $('.tr-olhos').style.transform = 'translateX(' + (cols > 1 ? ((i % cols) / (cols - 1) - .5) * 8 : 0).toFixed(1) + 'px)';
     var q = $('.tr-quadro'), foto = j.min && j.foto; q.style.backgroundImage = foto || j.icone ? 'url(' + (foto || j.icone) + ')' : ''; q.classList.toggle('min', !!j.min); q.classList.toggle('foto', !!foto); q.dataset.id = j.min ? '' : j.id;
@@ -3879,6 +3917,12 @@
     }, Math.max(0, trocaPronta - performance.now()));
   }
   function trocaLinha(d) {
+    if (trocaPorApp()) {
+      // a fileira vizinha, na janela mais perto de cima ou de baixo desta
+      var at = trocaEl.querySelector('.tr-item.sel'); if (!at) return; var ra = at.getBoundingClientRect(), cx = ra.left + ra.width / 2, melhor = null, nota = 1e9;
+      trocaEl.querySelectorAll('.tr-item').forEach(function (x) { var r = x.getBoundingClientRect(), dy = (r.top - ra.top) * d; if (dy < 8) return; var v = dy * 10 + Math.abs(r.left + r.width / 2 - cx); if (v < nota) { nota = v; melhor = x; } });
+      if (melhor) { trocaSel(+melhor.dataset.tr); enviar({ tipo: 'trocaIr', i: +melhor.dataset.tr }); } return;
+    }
     var l = trocaEl.querySelectorAll('.tr-item'), i = [].findIndex.call(l, function (x) { return x.classList.contains('sel'); }) + d * (+trocaEl.dataset.cols || 1);
     if (i < 0 || !l.length) return; if (i >= l.length) { if (d > 0 && Math.floor(i / trocaEl.dataset.cols) > Math.floor((l.length - 1) / trocaEl.dataset.cols)) return; i = l.length - 1; }
     trocaSel(i); enviar({ tipo: 'trocaIr', i: i });

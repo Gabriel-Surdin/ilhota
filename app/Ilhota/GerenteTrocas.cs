@@ -22,12 +22,13 @@ sealed partial class Gerente
             // trocando a janela do Windows pela nossa, o registro atrapalha: por ele o Windows só conta a pasta, sem o arquivo a marcar
             tPastas = pastas; bool registro = pastas && !tJanelas;
             if (registro != comRegistro || !pastasLidas) { comRegistro = registro; pastasLidas = true; Task.Run(() => Sistema.Pastas.Abrir(registro)); }
+            tPorApp = !(d.RootElement.TryGetProperty("altTabVisual", out var av) && av.ValueKind == JsonValueKind.String && av.GetString() == "palco");
             AcertarTrocas();
             Sistema.Cuidados.Config(d.RootElement); AcertarMesa(d.RootElement); foreach (var x in frentes) x.Config(json);
         }
         catch (Exception e) { Dados.Log("trocas: " + e.Message); }
     }
-    bool encaixeLido, pastasLidas, comRegistro;
+    bool encaixeLido, pastasLidas, comRegistro, tPorApp = true;
     // 0.35: com filme ou jogo em tela cheia continua valendo (Janela.Visitar); só na tela cheia exclusiva tudo volta a ser do Windows
     void AcertarTrocas()
     {
