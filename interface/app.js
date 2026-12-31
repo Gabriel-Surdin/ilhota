@@ -3751,7 +3751,7 @@
     if (!dockLigada()) return;
     var l = $('#apps-lista'), passo = dockCfg().alt - 14, outras = 0;
     [].forEach.call(dockEl.children, function (x) { if (x.id !== 'apps' && x.id !== 'dock-vol' && x.offsetWidth) outras += x.offsetWidth + 4; });
-    if (naDock(l)) l.style.maxWidth = Math.max(2, Math.floor((window.innerWidth - 80 - outras) / passo)) * passo + 'px';
+    if (naDock(l)) l.style.maxWidth = Math.max(2, Math.floor((window.innerWidth - 80 - outras) / passo)) * passo + 8 + 'px'; // + a folga dos lados (12), - o vão depois do último (4)
     var f = JSON.stringify(dockPartes()); if (f !== dockForma) { dockForma = f; reenviarForma(); }
   }
   new ResizeObserver(function () { medirDock(); if (caixaNaDock()) posicionarCaixaBarra(); }).observe(dockEl);

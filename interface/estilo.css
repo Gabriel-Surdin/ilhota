@@ -1256,7 +1256,7 @@ button.lz-parte { cursor: pointer; } button.lz-parte:hover, .lz-item:hover:not(:
 .dock .app-aberto { background-size: calc(var(--ico) * .74); } .dock .app-aberto:hover { background-color: var(--sobre); }
 .dock .app-aberto.aberto::after { bottom: calc((var(--dock-alt) - var(--ico)) / -2 + 3px); }
 .dock .pilula-sino b { box-shadow: 0 0 0 2px var(--card); } .dock .qtd-janelas { box-shadow: 0 0 0 2px var(--card); }
-.dock #apps { margin: 0; position: relative; } .dock #apps-lista { padding: 4px 0; margin: 0; overflow-x: hidden; overflow-y: visible; height: var(--dock-alt); align-items: center; }
+.dock #apps { margin: 0; position: relative; } /* 0.37.1: folga dos lados para o número de janelas do último app; sem ela o número era cortado e contava como falta de espaço */ .dock #apps-lista > * { pointer-events: auto; } .dock #apps-lista { pointer-events: none; padding: 4px 6px; margin: 0 -6px; overflow-x: hidden; overflow-y: visible; height: var(--dock-alt); align-items: center; }
 .dock .dock-hora { width: auto; padding: 0 10px; flex-direction: column; gap: 2px; line-height: 1.1; border-radius: 12px; } .dock-hora b { font: 700 14px 'Space Grotesk', sans-serif; } .dock-hora span { font-size: 11.5px; color: var(--fraco); white-space: nowrap; }
 .lixeira-bt.alvo { background: #e5484d; color: #fff; }
 .dock-vol { position: absolute; bottom: calc(100% + 8px); width: 300px; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 11px; border-radius: 20px; background: var(--painel-bg); animation: caixa-solta-abre .28s var(--mola); } .dock-vol[hidden] { display: none; } .dock-vol .deslizante { flex: 1; }
